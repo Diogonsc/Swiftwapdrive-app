@@ -17,7 +17,7 @@
 
 <br/>
 
-![SwiftWapDrive — hero](./docs/hero.png)
+![SwiftWapDrive — hero](./doc/hero.png)
 
 ---
 
