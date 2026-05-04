@@ -51,6 +51,65 @@ function getFileType(mime: string): 'image' | 'video' | 'audio' | 'document' {
   return 'document'
 }
 
+/**
+ * Gera um nome de arquivo legível e organizado.
+ *
+ * Formato: {remetente}_{YYYY-MM-DD}_{HHmm}_{sequencial}.{ext}
+ * Exemplos:
+ *   João_Silva_2025-05-03_1423_001.jpg
+ *   5511999999999_2025-05-03_0900_001.pdf
+ *   desconhecido_2025-05-03_1830_001.mp4
+ *
+ * Regras:
+ * - Usa sender_name se disponível; cai para sender_phone (sem "whatsapp:"); cai para "desconhecido"
+ * - Remove acentos, caracteres especiais e espaços extras do nome (substitui espaço por _)
+ * - Trunca o nome do remetente em 30 caracteres
+ * - Data e hora são derivadas do timestamp atual (UTC)
+ * - O sequencial (index i do loop de mídias) é formatado com 3 dígitos: 001, 002...
+ * - Extensão vem da função getExtensionFromMime já existente
+ *
+ * @param senderName  profileName do webhook (pode ser vazio)
+ * @param senderPhone from.replace('whatsapp:', '') do webhook
+ * @param mimeType    mime type da mídia
+ * @param index       índice da mídia no loop (0-based)
+ * @param timestamp   ISO string do momento do recebimento
+ */
+function buildFileName(
+  senderName: string,
+  senderPhone: string,
+  mimeType: string,
+  index: number,
+  timestamp: string,
+): string {
+  const normalized = senderName
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 30)
+
+  let senderPart = normalized
+  if (!senderPart || /^_+$/.test(senderPart)) {
+    const digits = senderPhone.replace(/\D/g, '')
+    senderPart = digits || 'desconhecido'
+  }
+
+  const d = new Date(timestamp)
+  const y = d.getUTCFullYear()
+  const mo = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  const dateStr = `${y}-${mo}-${day}`
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  const timeCompact = `${hh}${mm}`
+
+  const seq = String(index + 1).padStart(3, '0')
+  const ext = getExtensionFromMime(mimeType)
+  return `${senderPart}_${dateStr}_${timeCompact}_${seq}.${ext}`
+}
+
 // Envia mensagem de resposta automática via Twilio
 async function sendTwilioReply(
   to: string,   // número de quem enviou (From)
@@ -226,10 +285,10 @@ Deno.serve(async (req) => {
       .maybeSingle()
     if (exists) continue
 
-    const fileType = getFileType(mimeType)
-    const extension = getExtensionFromMime(mimeType)
-    const filename = `${fileType}_${messageSid}_${i}.${extension}`
     const senderPhone = from.replace('whatsapp:', '')
+    const fileType = getFileType(mimeType)
+    const webhookProfileName = (params.get('ProfileName') ?? '').trim()
+    const filename = buildFileName(webhookProfileName, senderPhone, mimeType, i, timestamp)
 
     const { data: mediaFile } = await supabase
       .from('media_files')
