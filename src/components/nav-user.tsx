@@ -135,6 +135,7 @@ export function NavUser({
               Sair
             </DropdownMenuItem>
           </DropdownMenuContent>
+
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>

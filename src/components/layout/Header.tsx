@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { MobileSidebar } from "./MobileSidebar";
 import { Link } from "react-router-dom";
 import logo from "@/assets/logo.png";
+import { ModeToggle } from "@/components/mode-toogle"
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -68,6 +69,8 @@ export function Header({ onMenuClick }: HeaderProps) {
             </Button>
           </Link>
 
+          <ModeToggle />
+          
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="rounded-full">
@@ -90,6 +93,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
         </div>
       </div>
     </header>

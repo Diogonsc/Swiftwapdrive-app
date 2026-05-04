@@ -29,11 +29,13 @@ import AdminMedia from "./pages/admin/AdminMedia";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminFinancial from "./pages/admin/AdminFinancial";
+import { ThemeProvider } from "@/components/theme-provider"
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -77,6 +79,7 @@ const App = () => (
       </BrowserRouter>
       </OfflineGate>
     </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

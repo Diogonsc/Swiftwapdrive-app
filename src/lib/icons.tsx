@@ -85,6 +85,8 @@ import {
   LuWifi,
   LuX,
   LuZap,
+  LuMoon,
+  LuSun,
 } from "react-icons/lu";
 
 export { FaWhatsapp };
@@ -180,3 +182,6 @@ export const ChartBarOutline = LuChartBar;
 export const HomeOutline = LuHouse;
 export const UserCircleOutline = LuCircleUser;
 export const WifiOutline = LuWifi;
+
+export const Moon = LuMoon;
+export const Sun = LuSun;

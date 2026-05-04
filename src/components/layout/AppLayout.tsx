@@ -8,6 +8,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { ModeToggle } from "@/components/mode-toogle";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { Settings, ShieldCheck } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               </TooltipProvider>
             )}
             <NotificationBell />
+            <ModeToggle />
             <Link to="/settings">
               <Button variant="ghost" size="icon">
                 <Settings className="h-5 w-5" />
