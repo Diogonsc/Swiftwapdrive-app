@@ -17,6 +17,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -24,7 +25,6 @@ import { toast } from "sonner";
 import {
   FolderOpen, Shield, Search, RefreshCw, RotateCcw, Eye, Loader2,
   ChevronLeft, ChevronRight, CheckCircle2, XCircle, Clock,
-  Image, Video, FileAudio, FileText,
 } from "@/lib/icons";
 
 const PAGE_SIZE = 20;
@@ -54,14 +54,6 @@ function formatBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-const MediaIcon = ({ type }: { type: string }) => {
-  const cls = "h-4 w-4";
-  if (type === "image") return <Image className={`${cls} text-blue-500`} />;
-  if (type === "video") return <Video className={`${cls} text-purple-500`} />;
-  if (type === "audio") return <FileAudio className={`${cls} text-orange-500`} />;
-  return <FileText className={`${cls} text-emerald-500`} />;
-};
 
 const StatusBadge = ({ status, isPermanent }: { status: string; isPermanent?: boolean }) => {
   if (status === "completed")
@@ -225,7 +217,7 @@ export default function AdminMedia() {
                           <TableRow key={file.id}>
                             <TableCell>
                               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                                <MediaIcon type={file.file_type} />
+                                <MediaTypeIcon type={file.file_type} />
                               </div>
                             </TableCell>
                             <TableCell>

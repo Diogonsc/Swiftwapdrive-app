@@ -38,6 +38,7 @@ import type { MediaType } from "@/components/ui/ActivityLog";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import {
   Filter,
   RefreshCw,
@@ -50,28 +51,8 @@ import {
   ChevronRight,
   Shield,
   ScrollText,
-  Image,
-  Video,
-  FileAudio,
-  FileText,
 } from "@/lib/icons";
 import { toast } from "sonner";
-
-const MediaIcon = ({ type }: { type: MediaType }) => {
-  const iconClass = "h-4 w-4";
-  switch (type) {
-    case "image":
-      return <Image className={cn(iconClass, "text-blue-500")} />;
-    case "video":
-      return <Video className={cn(iconClass, "text-purple-500")} />;
-    case "audio":
-      return <FileAudio className={cn(iconClass, "text-orange-500")} />;
-    case "document":
-      return <FileText className={cn(iconClass, "text-emerald-500")} />;
-    default:
-      return <FileText className={iconClass} />;
-  }
-};
 
 const mapMediaType = (fileType: string): MediaType => {
   if (fileType === "image" || fileType === "video" || fileType === "audio" || fileType === "document") {
@@ -345,7 +326,7 @@ export default function AdminLogs() {
                           <TableRow key={r.id}>
                             <TableCell>
                               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                                <MediaIcon type={inferMediaTypeFromSyncLog(r)} />
+                                <MediaTypeIcon type={inferMediaTypeFromSyncLog(r)} />
                               </div>
                             </TableCell>
                             <TableCell className="text-muted-foreground whitespace-nowrap">
@@ -412,7 +393,7 @@ export default function AdminLogs() {
         <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
-              {detail && <MediaIcon type={inferMediaTypeFromSyncLog(detail)} />}
+              {detail && <MediaTypeIcon type={inferMediaTypeFromSyncLog(detail)} />}
               Detalhe do log
             </SheetTitle>
             <SheetDescription>
@@ -433,7 +414,7 @@ export default function AdminLogs() {
                 <span className="text-sm text-muted-foreground">Tipo</span>
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <MediaIcon type={inferMediaTypeFromSyncLog(detail)} />
+                    <MediaTypeIcon type={inferMediaTypeFromSyncLog(detail)} />
                   </div>
                   <span className="text-sm font-medium capitalize">
                     {inferMediaTypeFromSyncLog(detail)}

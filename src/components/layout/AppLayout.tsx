@@ -8,7 +8,8 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Settings, ShieldCheck } from "@/lib/icons";
+import { NotificationBell } from "@/components/layout/NotificationBell";
+import { Settings, ShieldCheck } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -73,10 +74,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </Tooltip>
               </TooltipProvider>
             )}
-            <Button variant="ghost" size="icon" className="relative">
-              <Bell className="h-5 w-5" />
-              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary" />
-            </Button>
+            <NotificationBell />
             <Link to="/settings">
               <Button variant="ghost" size="icon">
                 <Settings className="h-5 w-5" />

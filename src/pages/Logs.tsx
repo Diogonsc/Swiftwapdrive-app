@@ -32,15 +32,12 @@ import { Separator } from "@/components/ui/separator"
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import {
   Search,
   Calendar as CalendarIcon,
   RefreshCw,
   Download,
-  Image,
-  Video,
-  FileAudio,
-  FileText,
   CheckCircle2,
   XCircle,
   Clock,
@@ -70,22 +67,6 @@ const statusOptions = [
   { value: "pending", label: "Pendente" },
   { value: "error", label: "Erro" },
 ];
-
-const MediaIcon = ({ type }: { type: string }) => {
-  const iconClass = "h-4 w-4";
-  switch (type) {
-    case "image":
-      return <Image className={cn(iconClass, "text-blue-500")} />;
-    case "video":
-      return <Video className={cn(iconClass, "text-purple-500")} />;
-    case "audio":
-      return <FileAudio className={cn(iconClass, "text-orange-500")} />;
-    case "document":
-      return <FileText className={cn(iconClass, "text-emerald-500")} />;
-    default:
-      return <FileText className={iconClass} />;
-  }
-};
 
 const StatusBadge = ({ status }: { status: string }) => {
   switch (status) {
@@ -162,7 +143,7 @@ const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProp
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-            <MediaIcon type={log.mediaType} />
+            <MediaTypeIcon type={log.mediaType} />
           </div>
           <div className="min-w-0">
             <p className="font-medium text-foreground truncate">{truncateFileNameForMobile(log.fileName)}</p>
@@ -587,7 +568,7 @@ export default function Logs() {
                         <TableRow key={log.id}>
                           <TableCell>
                             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                              <MediaIcon type={log.mediaType} />
+                              <MediaTypeIcon type={log.mediaType} />
                             </div>
                           </TableCell>
                           <TableCell>
@@ -666,7 +647,7 @@ export default function Logs() {
             <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">
-                  {selectedLog && <MediaIcon type={selectedLog.file_type} />}
+                  {selectedLog && <MediaTypeIcon type={selectedLog.file_type} />}
                   Detalhes do Arquivo
                 </SheetTitle>
                 <SheetDescription>
