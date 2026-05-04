@@ -17,6 +17,10 @@ verify_jwt = false
 [functions.process-media]
 verify_jwt = false
 
+# Send Push - Interno (chamado pelo process-media)
+[functions.send-push]
+verify_jwt = false
+
 # WhatsApp Test Connection - Autenticado (testa credenciais na Meta)
 [functions.whatsapp-test-connection]
 verify_jwt = true

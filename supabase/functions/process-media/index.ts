@@ -532,7 +532,9 @@ Deno.serve(async (req) => {
     // User settings control which media types are processed
     const { data: settings } = await supabase
       .from("user_settings")
-      .select("auto_sync_enabled, sync_images, sync_videos, sync_audio, sync_documents, folder_structure")
+      .select(
+        "auto_sync_enabled, sync_images, sync_videos, sync_audio, sync_documents, folder_structure, notification_on_success",
+      )
       .eq("user_id", userId)
       .maybeSingle();
 
@@ -693,6 +695,35 @@ Deno.serve(async (req) => {
       },
       source: "process-media",
     });
+
+    try {
+      if (settings?.notification_on_success) {
+        const fileTypeLabels: Record<string, string> = {
+          image: "Imagem",
+          video: "Vídeo",
+          audio: "Áudio",
+          document: "Documento",
+        };
+        const typeLabel = fileTypeLabels[media.file_type as string] || "Arquivo";
+        const senderLabel = (media.sender_name as string | null)?.trim() ||
+          (media.sender_phone as string | null)?.trim() ||
+          "contato desconhecido";
+        const fileSizeKb = fileBuffer.byteLength > 0
+          ? ` · ${Math.round(fileBuffer.byteLength / 1024)} KB`
+          : "";
+
+        await supabase.functions.invoke("send-push", {
+          body: {
+            userId,
+            title: `${typeLabel} de ${senderLabel}`,
+            body: `${media.file_name}${fileSizeKb}`,
+            url: "/",
+          },
+        });
+      }
+    } catch (pushErr) {
+      console.warn("[process-media] Falha ao enviar push notification (não bloqueante):", pushErr);
+    }
 
     return new Response(
       JSON.stringify({ success: true, message: "Arquivo processado com sucesso" }),

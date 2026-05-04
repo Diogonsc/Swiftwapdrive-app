@@ -12,6 +12,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { PushNotificationToggle } from "@/components/pwa/PushNotificationToggle";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhatsAppConnectButton } from "@/components/whatsapp/WhatsAppConnectButton";
@@ -760,6 +762,8 @@ export default function Settings() {
                   }
                 />
               </div>
+              <Separator />
+              <PushNotificationToggle />
             </CardContent>
           </Card>
 
