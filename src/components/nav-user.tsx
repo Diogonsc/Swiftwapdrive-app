@@ -122,9 +122,11 @@ export function NavUser({
                   Configurações
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <HelpCircle />
-                Ajuda
+              <DropdownMenuItem asChild>
+                <Link to="/help">
+                  <HelpCircle />
+                  Ajuda
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

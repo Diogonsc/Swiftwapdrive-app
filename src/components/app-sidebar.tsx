@@ -3,6 +3,7 @@ import {
   Activity,
   Cloud,
   FolderOpen,
+  HelpCircle,
   LayoutDashboard,
   Link2,
   Settings2,
@@ -44,6 +45,7 @@ const baseNavItems = [
   { title: "Arquivos", url: "/files", icon: FolderOpen },
   { title: "Logs", url: "/logs", icon: Activity },
   { title: "Configurações", url: "/settings", icon: Settings2 },
+  { title: "Ajuda", url: "/help", icon: HelpCircle },
 ]
 
 const adminNavItem = {

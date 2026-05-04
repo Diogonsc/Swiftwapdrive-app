@@ -351,19 +351,20 @@ export default function Signup() {
                     {PLANS.map((plan) => {
                       const selected = selectedPlanSlug === plan.slug;
                       return (
-                        <button
+                        <Button
                           key={plan.slug}
                           type="button"
+                          variant="outline"
                           disabled={loading}
                           onClick={() => setSelectedPlanSlug(plan.slug)}
                           className={cn(
-                            "rounded-lg border-2 p-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "h-auto min-h-0 w-full flex-col items-stretch gap-0 rounded-lg border-2 p-4 text-left font-normal shadow-none transition-colors",
                             selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40",
                           )}
                         >
                           <div className="font-semibold text-lg">{plan.name}</div>
                           <div className="mt-1 text-primary font-medium">{plan.priceLabel}</div>
-                          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                          <ul className="mt-3 w-full space-y-2 text-sm text-muted-foreground">
                             {plan.features.map((f) => (
                               <li key={f} className="flex gap-2">
                                 <Check className="h-4 w-4 shrink-0 text-primary mt-0.5" />
@@ -371,7 +372,7 @@ export default function Signup() {
                               </li>
                             ))}
                           </ul>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>

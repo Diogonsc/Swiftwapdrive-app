@@ -99,15 +99,18 @@ export function OnboardingWizard({
                 const isDone = i < currentStep;
                 return (
                   <div key={step.id} className="flex flex-1 items-center gap-2">
-                    <button
+                    <Button
+                      type="button"
+                      variant="ghost"
                       onClick={() => setCurrentStep(i)}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : isDone
-                          ? "bg-primary/5 text-primary/70"
-                          : "bg-muted text-muted-foreground"
+                        "h-auto w-full flex-1 justify-start gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                        isActive &&
+                          "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
+                        isDone &&
+                          !isActive &&
+                          "bg-primary/5 text-primary/70 hover:bg-primary/10 hover:text-primary/80",
+                        !isActive && !isDone && "bg-muted text-muted-foreground hover:bg-muted/90 hover:text-muted-foreground",
                       )}
                     >
                       {isDone ? (
@@ -116,7 +119,7 @@ export function OnboardingWizard({
                         <Icon className="h-4 w-4 shrink-0" />
                       )}
                       <span className="hidden sm:inline truncate">{step.title}</span>
-                    </button>
+                    </Button>
                   </div>
                 );
               })}

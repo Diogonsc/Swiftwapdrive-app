@@ -3,6 +3,13 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -192,18 +199,21 @@ export function WhatsAppConnectButton({
 
         <div className="space-y-1.5">
           <Label htmlFor="countryCode">País do número a ser atribuído</Label>
-          <select
-            id="countryCode"
+          <Select
             value={countryCode}
-            onChange={e => setCountryCode(e.target.value)}
+            onValueChange={setCountryCode}
             disabled={isProcessing}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
-            <option value="BR">🇧🇷 Brasil</option>
-            <option value="US">🇺🇸 Estados Unidos</option>
-            <option value="PT">🇵🇹 Portugal</option>
-            <option value="GB">🇬🇧 Reino Unido</option>
-          </select>
+            <SelectTrigger id="countryCode" className="w-full">
+              <SelectValue placeholder="Selecione o país" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="BR">🇧🇷 Brasil</SelectItem>
+              <SelectItem value="US">🇺🇸 Estados Unidos</SelectItem>
+              <SelectItem value="PT">🇵🇹 Portugal</SelectItem>
+              <SelectItem value="GB">🇬🇧 Reino Unido</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

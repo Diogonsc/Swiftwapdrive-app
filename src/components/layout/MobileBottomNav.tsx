@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ChartBarOutline,
   FolderOpen,
+  HelpCircle,
   HomeOutline,
   Link2,
   LogOut,
@@ -154,11 +155,17 @@ export function MobileBottomNav() {
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                <Button className="flex-1" variant="outline" onClick={() => navigate("/settings")}>
-                  Configurações
-                </Button>
-                <Button className="flex-1" variant="destructive" onClick={handleLogout}>
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <Button className="flex-1" variant="outline" onClick={() => navigate("/settings")}>
+                    Configurações
+                  </Button>
+                  <Button className="flex-1" variant="outline" onClick={() => navigate("/help")}>
+                    <HelpCircle className="mr-2 h-4 w-4" />
+                    Ajuda
+                  </Button>
+                </div>
+                <Button className="w-full" variant="destructive" onClick={handleLogout}>
                   <LogOut className="mr-2 h-4 w-4" />
                   Sair
                 </Button>
