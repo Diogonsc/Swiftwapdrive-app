@@ -792,7 +792,7 @@
             }
           },
           "400": {
-            "description": "Credenciais Twilio ausentes/inválidas",
+            "description": "Credenciais da integração ausentes/inválidas",
             "content": {
               "application/json": {
                 "schema": {
@@ -800,7 +800,7 @@
                 },
                 "example": {
                   "success": false,
-                  "error": "Credenciais Twilio não configuradas na plataforma."
+                  "error": "Credenciais da integração não configuradas na plataforma."
                 }
               }
             }

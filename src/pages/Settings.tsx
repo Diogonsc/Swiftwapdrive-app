@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhatsAppConnectButton } from "@/components/whatsapp/WhatsAppConnectButton";
 import { useAuth } from "@/contexts/AuthContext";
+import type { ConnectionStatus } from "@/hooks/useConnections";
 import { useConnections } from "@/hooks/useConnections";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -38,6 +39,21 @@ import { toast } from "sonner";
 const VALID_TABS = ["whatsapp", "google", "routing", "general"] as const;
 type SettingsTab = (typeof VALID_TABS)[number];
 type RuleFileType = "image" | "video" | "audio" | "document" | "all";
+
+/** Linha da tabela `whatsapp_connections` na aba Configurações (Meta + compat. Twilio legado). */
+interface WhatsAppConnection {
+  id: string;
+  label: string | null;
+  phone_number_id: string | null;
+  meta_phone_number_id: string | null;
+  meta_waba_id: string | null;
+  status: ConnectionStatus;
+  connected_at: string | null;
+  provider: string | null;
+  twilio_whatsapp_number?: string | null;
+  twilio_subaccount_sid?: string | null;
+  customer_phone_number?: string | null;
+}
 
 interface SubscriptionInfo {
   plan: string;
@@ -81,7 +97,30 @@ export default function Settings() {
     whatsappConnections,
     googleAccounts,
     routingRules,
+    refetch: refetchConnections,
   } = useConnections(user?.id);
+  const [whatsappRows, setWhatsappRows] = useState<WhatsAppConnection[]>([]);
+
+  const loadWhatsAppRows = useCallback(async () => {
+    if (!user?.id) return;
+    const { data, error } = await supabase
+      .from("whatsapp_connections")
+      .select(
+        "id, label, phone_number_id, meta_phone_number_id, meta_waba_id, status, connected_at, provider, twilio_whatsapp_number, twilio_subaccount_sid, customer_phone_number",
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error(error);
+      return;
+    }
+    setWhatsappRows((data || []) as WhatsAppConnection[]);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || isLoadingConnections) return;
+    loadWhatsAppRows();
+  }, [user?.id, isLoadingConnections, loadWhatsAppRows]);
   const [generalConfig, setGeneralConfig] = useState<GeneralConfigState>({
     autoSyncEnabled: true,
     syncImages: true,
@@ -248,6 +287,8 @@ export default function Settings() {
   };
 
   const handleWhatsAppConnected = async () => {
+    await refetchConnections();
+    await loadWhatsAppRows();
     await loadConfig();
     toast.success("Conexão WhatsApp atualizada!");
   };
@@ -261,10 +302,19 @@ export default function Settings() {
           twilio_account_sid: null,
           twilio_auth_token: null,
           twilio_whatsapp_number: null,
+          twilio_subaccount_sid: null,
+          twilio_subaccount_auth_token: null,
+          meta_phone_number_id: null,
+          meta_access_token: null,
+          meta_waba_id: null,
+          meta_token_expires_at: null,
+          meta_webhook_verify_token: null,
           connected_at: null,
         })
         .eq("id", connectionId);
       if (error) throw error;
+      await refetchConnections();
+      await loadWhatsAppRows();
       await loadConfig();
       toast.success("Número WhatsApp desconectado.");
     } catch (error) {
@@ -411,11 +461,51 @@ export default function Settings() {
     return "Documentos";
   };
 
+  const whatsappCardRows: WhatsAppConnection[] =
+    whatsappRows.length > 0
+      ? whatsappRows
+      : whatsappConnections.map((c) => ({
+          id: c.id,
+          label: c.label,
+          phone_number_id: c.phone_number_id,
+          meta_phone_number_id: null,
+          meta_waba_id: null,
+          status: c.status,
+          connected_at: c.connected_at,
+          provider: null,
+          twilio_whatsapp_number: c.twilio_whatsapp_number,
+          twilio_subaccount_sid: c.twilio_subaccount_sid,
+          customer_phone_number: c.customer_phone_number,
+        }));
+
   const whatsappLabelById = (id: string) =>
-    whatsappConnections.find((item) => item.id === id)?.label ||
-    whatsappConnections.find((item) => item.id === id)?.twilio_whatsapp_number ||
-    whatsappConnections.find((item) => item.id === id)?.phone_number_id ||
+    whatsappCardRows.find((item) => item.id === id)?.label ||
+    whatsappCardRows.find((item) => item.id === id)?.twilio_whatsapp_number ||
+    whatsappCardRows.find((item) => item.id === id)?.phone_number_id ||
     id;
+
+  const displayWhatsAppNumber = (item: WhatsAppConnection) => {
+    if (item.twilio_whatsapp_number) return item.twilio_whatsapp_number;
+    if (item.label?.startsWith("WhatsApp ")) {
+      const rest = item.label.slice("WhatsApp ".length);
+      if (rest.trim()) return rest.trim();
+    }
+    if (item.label?.trim()) return item.label.trim();
+    return item.meta_phone_number_id || item.phone_number_id || "—";
+  };
+
+  const metaOrDisplayId = (item: WhatsAppConnection) =>
+    item.meta_phone_number_id || item.phone_number_id || "—";
+
+  const primaryWhatsapp = whatsappConnections.find(
+    (c) => c.status === "connected" || c.status === "pending",
+  );
+  const primaryDisplayNumber =
+    primaryWhatsapp?.twilio_whatsapp_number ||
+    (primaryWhatsapp?.label?.startsWith("WhatsApp ")
+      ? primaryWhatsapp.label.slice("WhatsApp ".length)
+      : primaryWhatsapp?.label) ||
+    primaryWhatsapp?.phone_number_id;
 
   const googleLabelById = (id: string) =>
     googleAccounts.find((item) => item.id === id)?.label ||
@@ -471,34 +561,56 @@ export default function Settings() {
               {/* O Plano Essencial inclui 1 número WhatsApp — sem alerta de limite */}
             </CardHeader>
             <CardContent className="space-y-4">
-              <WhatsAppConnectButton onSuccess={handleWhatsAppConnected} currentStatus={"disconnected"} />
+              <WhatsAppConnectButton
+                onSuccess={handleWhatsAppConnected}
+                currentStatus={primaryWhatsapp ? "connected" : "disconnected"}
+                connectedNumber={primaryDisplayNumber || undefined}
+              />
               <div className="space-y-3">
-                {whatsappConnections.length === 0 && (
+                {whatsappCardRows.length === 0 && (
                   <p className="text-sm text-muted-foreground">Nenhum número conectado.</p>
                 )}
-                {whatsappConnections.map((item) => (
-                  <div key={item.id} className="rounded-lg border p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{item.label || `WhatsApp ${(item.twilio_whatsapp_number || item.phone_number_id).slice(-4)}`}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Número atribuído: {item.twilio_whatsapp_number || "—"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Seu número: {item.customer_phone_number || "—"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Subaccount: ...{item.twilio_subaccount_sid?.slice(-6) || "------"}
-                        </p>
+                {whatsappCardRows.map((item) => {
+                  const twilioProvisioned = !!(item.twilio_subaccount_sid || item.twilio_whatsapp_number);
+                  return (
+                    <div key={item.id} className="rounded-lg border p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">
+                            {item.label ||
+                              `WhatsApp ${(item.twilio_whatsapp_number || item.phone_number_id || "").slice(-4)}`}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Número: {displayWhatsAppNumber(item)}
+                          </p>
+                          {item.provider === "meta" || (!twilioProvisioned && item.meta_phone_number_id) ? (
+                            <p className="text-xs text-muted-foreground font-mono">
+                              Phone Number ID (Meta): {metaOrDisplayId(item)}
+                            </p>
+                          ) : null}
+                          {twilioProvisioned ? (
+                            <>
+                              <p className="text-xs text-muted-foreground">
+                                Número da integração: {item.twilio_whatsapp_number || "—"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Seu número: {item.customer_phone_number || "—"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Subaccount: ...{item.twilio_subaccount_sid?.slice(-6) || "------"}
+                              </p>
+                            </>
+                          ) : null}
+                        </div>
+                        {statusBadge(item.status)}
                       </div>
-                      {statusBadge(item.status)}
+                      <Button variant="destructive" size="sm" onClick={() => handleDisconnectWhatsApp(item.id)}>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Desconectar
+                      </Button>
                     </div>
-                    <Button variant="destructive" size="sm" onClick={() => handleDisconnectWhatsApp(item.id)}>
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Desconectar
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

@@ -66,7 +66,17 @@ async function searchAvailableNumber(countryCode: string): Promise<string> {
     const res2 = await twilioRequest(
       `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_MAIN_ACCOUNT_SID}/AvailablePhoneNumbers/${countryCode}/Local.json?SmsEnabled=true&Limit=1`,
     )
-    if (!res2.ok) throw new Error(`Nenhum número disponível em ${countryCode}`)
+    if (!res2.ok) {
+      // Fallback para US quando país solicitado não tem número disponível
+      console.warn(`[PROVISION] Sem número em ${countryCode}, tentando US como fallback`)
+      const res3 = await twilioRequest(
+        `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_MAIN_ACCOUNT_SID}/AvailablePhoneNumbers/US/Local.json?SmsEnabled=true&Limit=1`,
+      )
+      if (!res3.ok) throw new Error(`Nenhum número disponível em ${countryCode} ou US`)
+      const data3 = await res3.json()
+      if (!data3.available_phone_numbers?.length) throw new Error(`Nenhum número disponível`)
+      return data3.available_phone_numbers[0].phone_number
+    }
     const data2 = await res2.json()
     if (!data2.available_phone_numbers?.length) throw new Error(`Nenhum número disponível em ${countryCode}`)
     return data2.available_phone_numbers[0].phone_number

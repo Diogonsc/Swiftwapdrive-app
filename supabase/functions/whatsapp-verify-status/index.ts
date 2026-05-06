@@ -67,85 +67,68 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // =========================
-    // Load connection
-    // =========================
     const { data: connectionData } = await supabaseAdmin
       .from("whatsapp_connections")
-      .select("id, twilio_account_sid, twilio_auth_token, twilio_whatsapp_number")
+      .select("id, meta_phone_number_id, meta_access_token")
       .eq("user_id", user.id)
       .in("status", ["connected", "pending"])
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
 
-    const connection = {
-      whatsapp_connection_id: connectionData?.id as string | undefined,
-      twilio_account_sid: connectionData?.twilio_account_sid as string | null,
-      twilio_auth_token: connectionData?.twilio_auth_token as string | null,
-      twilio_whatsapp_number: connectionData?.twilio_whatsapp_number as string | null,
-    }
-
-    // Credenciais Twilio: usa da conexão (modelo subaccount) ou fallback
-    // para os Secrets globais (modelo compartilhado atual)
-    const twilioAccountSid = (
-      connection.twilio_account_sid?.trim() ||
-      Deno.env.get('TWILIO_ACCOUNT_SID') ||
-      ''
-    )
-    const twilioAuthToken = (
-      connection.twilio_auth_token?.trim() ||
-      Deno.env.get('TWILIO_AUTH_TOKEN') ||
-      ''
+    const phoneNumberId = connectionData?.meta_phone_number_id as string | null
+    const accessToken = (
+      (connectionData?.meta_access_token as string | null)?.trim() ||
+      Deno.env.get("META_ACCESS_TOKEN") ||
+      ""
     )
 
-    if (!twilioAccountSid || !twilioAuthToken) {
+    if (!phoneNumberId || !accessToken) {
       return json(
         {
           success: false,
-          error: 'Credenciais Twilio não configuradas na plataforma.',
+          error: "WhatsApp não configurado. Configure nas Configurações.",
         },
         400,
-      )
+      );
     }
 
-    const credentials = btoa(`${twilioAccountSid}:${twilioAuthToken}`)
     const res = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${twilioAccountSid}.json`,
-      { headers: { Authorization: `Basic ${credentials}` } },
-    )
+      `https://graph.facebook.com/v21.0/${phoneNumberId}?fields=display_phone_number,verified_name,quality_rating,status`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
 
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      const message = data?.message || "Credenciais Twilio inválidas ou expiradas"
-
       await supabaseAdmin
         .from("whatsapp_connections")
         .update({ status: "disconnected" })
-        .eq("id", connection.whatsapp_connection_id)
+        .eq("id", connectionData?.id);
 
-      return json({ success: false, error: message }, 400);
+      return json(
+        {
+          success: false,
+          error: data?.error?.message || "Token Meta inválido. Reconecte o WhatsApp.",
+        },
+        400,
+      );
     }
 
-    // Atualizar status para connected
     await supabaseAdmin
       .from("whatsapp_connections")
       .update({
         status: "connected",
         connected_at: new Date().toISOString(),
       })
-      .eq("id", connection.whatsapp_connection_id)
+      .eq("id", connectionData?.id);
 
     return json({
       success: true,
-      friendly_name: data.friendly_name,
-      twilio_status: data.status,
-      whatsapp_number: (
-        connection.twilio_whatsapp_number ||
-        Deno.env.get('TWILIO_WHATSAPP_NUMBER') ||
-        null
-      ),
+      display_phone_number: data.display_phone_number,
+      verified_name: data.verified_name,
+      quality_rating: data.quality_rating,
+      status: data.status,
     })
   } catch (e) {
     console.error("whatsapp-verify-status error:", e);

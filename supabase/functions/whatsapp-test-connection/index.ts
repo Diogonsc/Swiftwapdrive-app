@@ -1,5 +1,5 @@
 // supabase/functions/whatsapp-test-connection/index.ts
-// Valida AccountSid + AuthToken na API da Twilio
+// Valida token de acesso Meta + Phone Number ID
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -7,10 +7,7 @@ const corsHeaders = {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
-  }
-
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
@@ -19,32 +16,27 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { accountSid, authToken, whatsappNumber } = (await req.json()) as {
-      accountSid?: string
-      authToken?: string
-      whatsappNumber?: string
+    const { accessToken, phoneNumberId } = (await req.json()) as {
+      accessToken?: string
+      phoneNumberId?: string
     }
 
-    if (!accountSid?.trim() || !authToken?.trim()) {
+    if (!accessToken?.trim() || !phoneNumberId?.trim()) {
       return new Response(
-        JSON.stringify({ error: 'accountSid e authToken são obrigatórios' }),
+        JSON.stringify({ error: 'accessToken e phoneNumberId são obrigatórios' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
 
-    // Testa credenciais chamando a Accounts API da Twilio
-    const credentials = btoa(`${accountSid.trim()}:${authToken.trim()}`)
     const res = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${accountSid.trim()}.json`,
-      {
-        headers: { Authorization: `Basic ${credentials}` },
-      },
+      `https://graph.facebook.com/v21.0/${phoneNumberId.trim()}?fields=display_phone_number,verified_name,quality_rating,status`,
+      { headers: { Authorization: `Bearer ${accessToken.trim()}` } },
     )
 
     const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      const message = data?.message || 'Credenciais inválidas. Verifique seu Account SID e Auth Token.'
+      const message = data?.error?.message || 'Token inválido ou Phone Number ID incorreto.'
       return new Response(
         JSON.stringify({ success: false, error: message }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -54,14 +46,14 @@ Deno.serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         success: true,
-        friendly_name: data.friendly_name,
+        display_phone_number: data.display_phone_number,
+        verified_name: data.verified_name,
+        quality_rating: data.quality_rating,
         status: data.status,
-        whatsapp_number: whatsappNumber || null,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (e) {
-    console.error('whatsapp-test-connection error:', e)
     return new Response(
       JSON.stringify({ success: false, error: (e as Error).message }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },

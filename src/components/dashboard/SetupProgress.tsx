@@ -41,7 +41,9 @@ export function SetupProgress({
     {
       id: "whatsapp",
       label: "WhatsApp conectado",
-      description: whatsappConfigured ? "Integração ativa" : "Conecte em 1 clique",
+      description: whatsappConfigured
+        ? "Integração ativa (API Meta)"
+        : "Token Meta + Phone Number ID em Configurações",
       icon: FaWhatsapp,
       completed: whatsappConfigured,
       cta: !whatsappConfigured ? 'whatsapp' : null,

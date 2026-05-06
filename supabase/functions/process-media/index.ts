@@ -80,20 +80,59 @@ async function refreshGoogleAccessToken(
   return res.json();
 }
 
-async function downloadTwilioMedia(
-  mediaUrl: string,
-  accountSid: string,
-  authToken: string,
+async function resolveMetaCredentials(media: Record<string, unknown>): Promise<{
+  accessToken: string
+}> {
+  const whatsappConnectionId = media.whatsapp_connection_id as string | null
+
+  if (whatsappConnectionId) {
+    const { data } = await supabase
+      .from('whatsapp_connections')
+      .select('meta_access_token')
+      .eq('id', whatsappConnectionId)
+      .maybeSingle()
+
+    if (data?.meta_access_token) {
+      return { accessToken: data.meta_access_token as string }
+    }
+  }
+
+  const accessToken = Deno.env.get('META_ACCESS_TOKEN')
+  if (accessToken) return { accessToken }
+
+  throw new Error('Token de acesso Meta não encontrado. Reconecte o WhatsApp.')
+}
+
+async function downloadMetaMedia(
+  mediaId: string,
+  accessToken: string,
 ): Promise<{ buffer: ArrayBuffer; contentType: string }> {
-  const credentials = btoa(`${accountSid}:${authToken}`)
-  const res = await fetch(mediaUrl, {
-    headers: { Authorization: `Basic ${credentials}` },
+  const metaRes = await fetch(
+    `https://graph.facebook.com/v21.0/${mediaId}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+
+  if (!metaRes.ok) {
+    throw new Error(`Falha ao obter URL da mídia Meta: HTTP ${metaRes.status}`)
+  }
+
+  const metaData = await metaRes.json()
+  const mediaUrl = metaData?.url
+
+  if (!mediaUrl) {
+    throw new Error('URL da mídia não encontrada na resposta da Meta')
+  }
+
+  const downloadRes = await fetch(mediaUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
   })
 
-  if (!res.ok) throw new Error(`Falha ao baixar mídia: HTTP ${res.status}`)
+  if (!downloadRes.ok) {
+    throw new Error(`Falha ao baixar mídia da Meta: HTTP ${downloadRes.status}`)
+  }
 
-  const buffer = await res.arrayBuffer()
-  const contentType = res.headers.get('content-type') || 'application/octet-stream'
+  const buffer = await downloadRes.arrayBuffer()
+  const contentType = downloadRes.headers.get('content-type') || 'application/octet-stream'
   return { buffer, contentType }
 }
 
@@ -315,36 +354,6 @@ async function uploadToGoogleDrive(
   return { fileId: json.id, webViewLink: json.webViewLink || "" };
 }
 
-async function resolveTwilioCredentials(media: Record<string, unknown>): Promise<{
-  accountSid: string
-  authToken: string
-}> {
-  const whatsappConnectionId = media.whatsapp_connection_id as string | null
-
-  if (whatsappConnectionId) {
-    const { data } = await supabase
-      .from('whatsapp_connections')
-      .select('twilio_subaccount_sid, twilio_subaccount_auth_token')
-      .eq('id', whatsappConnectionId)
-      .maybeSingle()
-
-    // Usa credenciais da subaccount do cliente se disponíveis
-    if (data?.twilio_subaccount_sid && data?.twilio_subaccount_auth_token) {
-      return {
-        accountSid: data.twilio_subaccount_sid as string,
-        authToken: data.twilio_subaccount_auth_token as string,
-      }
-    }
-  }
-
-  // Fallback: credenciais globais (sandbox/teste)
-  const accountSid = Deno.env.get('TWILIO_ACCOUNT_SID')
-  const authToken = Deno.env.get('TWILIO_AUTH_TOKEN')
-  if (accountSid && authToken) return { accountSid, authToken }
-
-  throw new Error('Credenciais Twilio não encontradas.')
-}
-
 async function resolveGoogleAccount(media: Record<string, unknown>) {
   const userId = media.user_id as string;
   const whatsappConnectionId = media.whatsapp_connection_id as string | null;
@@ -553,11 +562,10 @@ Deno.serve(async (req) => {
       throw new Error(`Sincronização de ${fileType} desativada nas configurações.`);
     }
 
-    const { accountSid, authToken } = await resolveTwilioCredentials(media as Record<string, unknown>)
-    const { buffer: fileBuffer, contentType } = await downloadTwilioMedia(
-      media.whatsapp_media_id,
-      accountSid,
-      authToken,
+    const { accessToken } = await resolveMetaCredentials(media as Record<string, unknown>)
+    const { buffer: fileBuffer, contentType } = await downloadMetaMedia(
+      media.whatsapp_media_id as string,
+      accessToken,
     )
 
     const googleClientId = Deno.env.get("GOOGLE_CLIENT_ID");

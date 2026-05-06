@@ -138,51 +138,82 @@ async function checkUserHealth(userId: string) {
 }
 
 async function checkWhatsApp(conn: any, userId: string, logs: any[]) {
-  // Busca conexão ativa na tabela whatsapp_connections (modelo atual)
   const { data: waConn } = await supabase
     .from("whatsapp_connections")
-    .select("id, status, twilio_whatsapp_number, twilio_subaccount_sid, twilio_account_sid, twilio_auth_token")
+    .select(
+      "id, status, provider, meta_phone_number_id, meta_access_token, twilio_whatsapp_number, twilio_subaccount_sid, twilio_subaccount_auth_token, twilio_account_sid, twilio_auth_token",
+    )
     .eq("user_id", userId)
     .in("status", ["connected", "pending"])
     .order("created_at", { ascending: true })
     .limit(1)
-    .maybeSingle()
+    .maybeSingle();
 
-  // Sem conexão ativa na nova tabela — verifica legada como fallback
   if (!waConn) {
     if (conn.whatsapp_status !== "connected") {
-      return { status: "unknown", message: "WhatsApp não conectado" }
+      return { status: "unknown", message: "WhatsApp não conectado" };
     }
-    // Legada conectada mas sem credenciais Twilio
-    return { status: "warning", message: "Conexão legada detectada. Reconecte o WhatsApp." }
+    return { status: "warning", message: "Conexão legada detectada. Reconecte o WhatsApp nas Configurações." };
   }
 
-  // Conexão encontrada na tabela nova
   if (waConn.status === "pending") {
-    return { status: "warning", message: "WhatsApp aguardando confirmação" }
+    return { status: "warning", message: "WhatsApp aguardando confirmação (ex.: primeira mídia recebida)." };
   }
 
-  // No modelo compartilhado, credenciais ficam nos Secrets globais — sempre saudável
-  const hasSubaccountCredentials = waConn.twilio_subaccount_sid && waConn.twilio_auth_token
-  const hasGlobalCredentials = !!Deno.env.get("TWILIO_ACCOUNT_SID") && !!Deno.env.get("TWILIO_AUTH_TOKEN")
+  const isMetaIntegration =
+    waConn.provider === "meta" ||
+    (waConn.meta_phone_number_id != null && String(waConn.meta_phone_number_id).trim() !== "");
 
-  if (!hasSubaccountCredentials && !hasGlobalCredentials) {
+  if (isMetaIntegration) {
+    const rowToken = typeof waConn.meta_access_token === "string" ? waConn.meta_access_token.trim() : "";
+    const envToken = (Deno.env.get("META_ACCESS_TOKEN") || "").trim();
+    if (!rowToken && !envToken) {
+      logs.push({
+        user_id: userId,
+        check_type: "whatsapp_critical",
+        status: "critical",
+        message: "Token de acesso Meta ausente.",
+      });
+      return {
+        status: "critical",
+        message: "Token da API Meta não configurado. Adicione o token nas Configurações ou defina META_ACCESS_TOKEN nos secrets.",
+      };
+    }
+    logs.push({
+      user_id: userId,
+      check_type: "whatsapp_token",
+      status: "healthy",
+      message: "WhatsApp conectado (API oficial Meta)",
+    });
+    return { status: "healthy", message: "WhatsApp funcionando normalmente (API Meta)" };
+  }
+
+  const hasSubaccountCredentials =
+    waConn.twilio_subaccount_sid && waConn.twilio_subaccount_auth_token;
+  const hasRowTwilioCredentials = waConn.twilio_account_sid && waConn.twilio_auth_token;
+  const hasGlobalTwilioCredentials =
+    !!Deno.env.get("TWILIO_ACCOUNT_SID") && !!Deno.env.get("TWILIO_AUTH_TOKEN");
+
+  if (!hasSubaccountCredentials && !hasRowTwilioCredentials && !hasGlobalTwilioCredentials) {
     logs.push({
       user_id: userId,
       check_type: "whatsapp_critical",
       status: "critical",
-      message: "Credenciais Twilio não configuradas.",
-    })
-    return { status: "critical", message: "Credenciais Twilio não configuradas. Reconecte o WhatsApp." }
+      message: "Credenciais da integração WhatsApp ausentes.",
+    });
+    return {
+      status: "critical",
+      message: "Credenciais da integração não configuradas. Reconecte o WhatsApp nas Configurações.",
+    };
   }
 
   logs.push({
     user_id: userId,
     check_type: "whatsapp_token",
     status: "healthy",
-    message: "WhatsApp conectado via Twilio",
-  })
-  return { status: "healthy", message: "WhatsApp funcionando normalmente" }
+    message: "WhatsApp conectado (integração legada)",
+  });
+  return { status: "healthy", message: "WhatsApp funcionando normalmente (integração legada)" };
 }
 
 async function checkGoogle(conn: any, userId: string, logs: any[]) {

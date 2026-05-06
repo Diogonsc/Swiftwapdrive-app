@@ -57,6 +57,30 @@ const Index = () => {
 
   const whatsappPrimaryConnection = whatsappConnections[0];
   const whatsappStatus = getOverallConnectionStatus(whatsappConnections);
+
+  const whatsappDisplayNumber = (() => {
+    const wa = whatsappPrimaryConnection;
+    if (!wa) return undefined;
+    if (wa.twilio_whatsapp_number) return wa.twilio_whatsapp_number;
+    const rawLabel = wa.label?.trim();
+    if (rawLabel?.startsWith("WhatsApp ") && rawLabel.length > "WhatsApp ".length) {
+      return rawLabel.slice("WhatsApp ".length).trim();
+    }
+    return rawLabel || wa.phone_number_id || undefined;
+  })();
+
+  const whatsappOverviewNumber =
+    whatsappDisplayNumber ?? whatsappPrimaryConnection?.phone_number_id ?? undefined;
+
+  const twilioSidForDashboard =
+    whatsappPrimaryConnection?.twilio_account_sid || whatsappPrimaryConnection?.twilio_subaccount_sid || undefined;
+
+  const showTwilioSidInDetails = Boolean(
+    twilioSidForDashboard &&
+      whatsappPrimaryConnection?.twilio_whatsapp_number !== undefined &&
+      whatsappPrimaryConnection.twilio_whatsapp_number !== null &&
+      whatsappPrimaryConnection.twilio_whatsapp_number.trim() !== "",
+  );
   const googleDriveStatus = getOverallConnectionStatus(googleAccounts);
 
   // Carregar somente última mídia recebida; status vem do hook centralizado de conexões
@@ -379,8 +403,6 @@ const Index = () => {
     await refetchConnections();
   };
 
-  const callbackUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/whatsapp-webhook`;
-
   return (
     <AppLayout>
       {/* Onboarding Wizard */}
@@ -430,7 +452,7 @@ const Index = () => {
           <ConnectionsOverview
             whatsappStatus={whatsappStatus}
             googleDriveStatus={googleDriveStatus}
-            whatsappNumber={whatsappPrimaryConnection?.phone_number_id || undefined}
+            whatsappNumber={whatsappOverviewNumber}
             googleDriveEmail={googleDriveStatus === "connected" ? user?.email : undefined}
             onConnectWhatsApp={handleConnectWhatsApp}
             onConnectGoogleDrive={handleConnectGoogleDrive}
@@ -442,8 +464,8 @@ const Index = () => {
           <div className="mb-8 animate-fade-in min-w-0" style={{ animationDelay: "150ms" }}>
             <WhatsAppStatusDetails
               status={whatsappStatus}
-              twilioNumber={whatsappPrimaryConnection?.twilio_whatsapp_number || whatsappPrimaryConnection?.phone_number_id}
-              accountSid={whatsappPrimaryConnection?.twilio_account_sid || undefined}
+              businessNumber={whatsappDisplayNumber || whatsappPrimaryConnection?.phone_number_id}
+              twilioAccountSid={showTwilioSidInDetails ? twilioSidForDashboard : undefined}
               connectedAt={whatsappPrimaryConnection?.connected_at || undefined}
               lastMessageAt={lastMediaReceivedAt || undefined}
               onRefresh={handleRefreshWhatsAppStatus}

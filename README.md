@@ -23,9 +23,11 @@
 
 ## O que é
 
-SwiftWapDrive é um SaaS brasileiro que conecta o **WhatsApp Business API** ao **Google Drive** e sincroniza automaticamente todos os arquivos recebidos — imagens, vídeos, áudios e documentos — organizando-os em pastas por remetente, data e tipo, sem nenhuma intervenção manual.
+SwiftWapDrive é um SaaS brasileiro que conecta o **WhatsApp Business** ao **Google Drive** usando a **API oficial Meta (WhatsApp Cloud API)** e sincroniza automaticamente os arquivos recebidos — imagens, vídeos, áudios e documentos — organizando-os em pastas por remetente, data e tipo, sem intervenção manual.
 
-O usuário recebe um arquivo pelo WhatsApp → o SwiftWapDrive captura, processa e salva no Drive em segundos → uma notificação confirma que o arquivo está disponível.
+O cliente envia um arquivo para o **mesmo número WhatsApp Business** que você já usa → o SwiftWapDrive recebe o evento pela Cloud API, processa e salva no Drive em segundos → uma notificação pode confirmar que o arquivo está disponível.
+
+> **Legado / opcional:** integrações baseadas em **Twilio** (por exemplo subaccounts com número dedicado) podem coexistir em cenários de migração ou clientes específicos; o fluxo principal descrito no produto é **Meta direto**.
 
 ---
 
@@ -39,7 +41,8 @@ O usuário recebe um arquivo pelo WhatsApp → o SwiftWapDrive captura, processa
 - **Reprocessamento de falhas** — arquivos com erro podem ser reprocessados manualmente pelo dashboard
 
 ### Integrações
-- **WhatsApp Business API** via Twilio (modelo de subaccounts — número dedicado por cliente)
+- **WhatsApp Cloud API (Meta)** — webhook `whatsapp-webhook`, token de sistema e Phone Number ID por conta
+- **Twilio (opcional / legado)** — funções `twilio-provision-number` e `twilio-deprovision-number` para modelo por subaccount e número dedicado
 - **Google Drive OAuth2** — conexão segura com refresh token automático
 - **Múltiplas conexões** — suporte a vários números WhatsApp e várias contas Google Drive por usuário
 - **Regras de roteamento** — definir qual conexão WhatsApp envia para qual conta do Drive, por tipo de arquivo
@@ -72,7 +75,8 @@ O usuário recebe um arquivo pelo WhatsApp → o SwiftWapDrive captura, processa
 |---|---|
 | Supabase Edge Functions (Deno) | API serverless — cada função é um caso de uso |
 | PostgreSQL + RLS | Banco de dados com segurança por linha por usuário |
-| Twilio WhatsApp API | Recepção de mídia via webhook HMAC-assinado |
+| Meta WhatsApp Cloud API | Webhooks JSON + assinatura `x-hub-signature-256` quando `META_APP_SECRET` está definido |
+| Twilio WhatsApp API (opcional) | Recepção legada via webhook com assinatura Twilio |
 | Google Drive API v3 | Upload, criação de pastas e OAuth2 |
 | Stripe | Checkout, assinaturas e webhooks de pagamento |
 | Resend | Alertas de saúde por e-mail |
@@ -83,7 +87,8 @@ O usuário recebe um arquivo pelo WhatsApp → o SwiftWapDrive captura, processa
 |---|---|
 | Supabase | Banco, auth, storage, Edge Functions |
 | Vercel | Deploy do frontend (SPA) |
-| Twilio Subaccounts | Número WhatsApp dedicado por cliente |
+| Meta Developers / Business Suite | App, WABA, token permanente e webhook da Cloud API |
+| Twilio Subaccounts (opcional) | Número WhatsApp dedicado por cliente onde esse modelo for usado |
 
 ---
 
@@ -91,17 +96,17 @@ O usuário recebe um arquivo pelo WhatsApp → o SwiftWapDrive captura, processa
 
 ```
 WhatsApp (usuário final)
-    │  envia arquivo
+    │  envia arquivo para o número Business do cliente
     ▼
-Twilio Subaccount (número dedicado por cliente)
-    │  webhook POST assinado HMAC
+Meta WhatsApp Cloud API (webhook configurado no app)
+    │  POST JSON · verificação opcional HMAC-SHA256 (cabeçalho Meta)
     ▼
 whatsapp-webhook (Edge Function)
     │  insere media_files (status: pending)
     │  invoca →
     ▼
 process-media (Edge Function)
-    ├── baixa mídia da Twilio com auth
+    ├── baixa mídia na Graph API (Bearer) — legado Twilio quando aplicável
     ├── renova token Google se necessário
     ├── cria/reutiliza estrutura de pastas (cache + advisory lock)
     ├── faz upload para o Google Drive
@@ -115,14 +120,14 @@ process-media (Edge Function)
 
 | Função | Descrição |
 |---|---|
-| `whatsapp-webhook` | Recebe eventos do Twilio, valida assinatura HMAC, enfileira mídia |
-| `process-media` | Baixa mídia, faz upload ao Drive, atualiza status |
+| `whatsapp-webhook` | Recebe eventos da **Meta Cloud API** (GET challenge + POST), valida assinatura quando configurado, enfileira mídia |
+| `process-media` | Obtém URL da mídia na Graph API, baixa com Bearer, faz upload ao Drive, atualiza status |
 | `reprocess-media` | Reprocessa arquivos com falha manualmente |
 | `google-oauth` | Fluxo OAuth2 (authorize / callback / refresh) |
 | `twilio-provision-number` | Provisiona número WhatsApp dedicado via Twilio Subaccount |
 | `twilio-deprovision-number` | Remove número e libera recursos Twilio |
-| `whatsapp-test-connection` | Testa validade das credenciais WhatsApp |
-| `whatsapp-verify-status` | Verifica status do webhook no Meta |
+| `whatsapp-test-connection` | Valida token + Phone Number ID na Graph API (Meta) |
+| `whatsapp-verify-status` | Verifica status do número na Graph API e atualiza conexão no banco |
 | `send-push` | Criptografia Web Push (RFC 8291 + VAPID) e entrega de notificações |
 | `health-check` | Verifica saúde das integrações e registra estado |
 | `send-health-alert` | Dispara alerta por e-mail com cooldown |
@@ -178,7 +183,8 @@ process-media (Edge Function)
 
 - Node.js 18+ e npm
 - Conta Supabase (projeto criado)
-- Conta Twilio com WhatsApp Sandbox ou número aprovado
+- App **Meta for Developers** com produto WhatsApp e Cloud API habilitados (fluxo principal)
+- Conta **Twilio** apenas se for usar o provisionamento legado por subaccount
 - Projeto no Google Cloud com Google Drive API habilitada
 - Conta Stripe (para fluxo de pagamento)
 
@@ -221,8 +227,17 @@ SUPABASE_URL
 SUPABASE_SERVICE_ROLE_KEY
 GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
+
+# WhatsApp — API Meta (Cloud API) — fluxo principal
+META_APP_ID
+META_APP_SECRET
+META_WEBHOOK_VERIFY_TOKEN
+META_ACCESS_TOKEN      # opcional: fallback global se o token não estiver só na linha da conexão
+
+# WhatsApp — Twilio (somente se usar integração Twilio)
 TWILIO_ACCOUNT_SID
 TWILIO_AUTH_TOKEN
+
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 RESEND_API_KEY
@@ -308,7 +323,7 @@ SwiftWapDrive/
 ## Segurança
 
 - **RLS (Row Level Security)** em todas as tabelas — nenhum dado cruza entre usuários
-- **Validação HMAC** em todos os webhooks Twilio (`x-twilio-signature`)
+- **Validação de webhook** — assinatura **Meta** (`x-hub-signature-256`) quando `META_APP_SECRET` está definido; integrações **Twilio** legadas continuam usando `x-twilio-signature` onde aplicável
 - **Tokens OAuth2 criptografados** no banco — nunca expostos ao frontend
 - **Refresh automático** de tokens Google antes do upload
 - **VAPID** para push notifications — sem servidor de push proprietário

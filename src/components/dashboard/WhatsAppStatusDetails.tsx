@@ -6,8 +6,10 @@ import { WhatsAppConnectButton } from "@/components/whatsapp/WhatsAppConnectButt
 
 interface WhatsAppStatusDetailsProps {
   status: "connected" | "disconnected" | "pending" | "error";
-  twilioNumber?: string;
-  accountSid?: string;
+  /** Número de exibição (Meta: E.164 do perfil ou rótulo) ou formato Twilio `whatsapp:+...` */
+  businessNumber?: string;
+  /** Apenas integrações Twilio: SID da conta/subaccount para sufixo exibido */
+  twilioAccountSid?: string;
   connectedAt?: string;
   lastMessageAt?: string;
   onRefresh?: () => void;
@@ -17,8 +19,8 @@ interface WhatsAppStatusDetailsProps {
 
 export function WhatsAppStatusDetails({
   status,
-  twilioNumber,
-  accountSid,
+  businessNumber,
+  twilioAccountSid,
   connectedAt,
   lastMessageAt,
   onRefresh,
@@ -104,18 +106,20 @@ export function WhatsAppStatusDetails({
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Connection details */}
-        {status === 'connected' && (twilioNumber || accountSid) && (
+        {status === 'connected' && (businessNumber || twilioAccountSid) && (
           <div className="grid gap-2 text-sm">
-            {twilioNumber && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Número WhatsApp:</span>
-                <code className="text-xs bg-muted px-2 py-0.5 rounded">{twilioNumber}</code>
+            {businessNumber && (
+              <div className="flex justify-between gap-2">
+                <span className="text-muted-foreground shrink-0">Número / exibição:</span>
+                <code className="text-xs bg-muted px-2 py-0.5 rounded text-right break-all">
+                  {businessNumber}
+                </code>
               </div>
             )}
-            {accountSid && (
+            {twilioAccountSid && (
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Account SID (últimos 4):</span>
-                <code className="text-xs bg-muted px-2 py-0.5 rounded">{accountSid.slice(-4)}</code>
+                <span className="text-muted-foreground">ID da conexão (últimos 4):</span>
+                <code className="text-xs bg-muted px-2 py-0.5 rounded">{twilioAccountSid.slice(-4)}</code>
               </div>
             )}
           </div>
@@ -139,7 +143,8 @@ export function WhatsAppStatusDetails({
         {status === 'disconnected' && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Conecte seu WhatsApp Business em 1 clique para começar a receber mídias automaticamente.
+              Conecte seu WhatsApp Business com a API oficial da Meta (token permanente + Phone Number ID).
+              Suas mídias continuam sendo recebidas no mesmo número dos seus clientes.
             </p>
             <WhatsAppConnectButton
               onSuccess={onWhatsAppConnected}

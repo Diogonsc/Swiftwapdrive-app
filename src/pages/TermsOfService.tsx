@@ -54,7 +54,14 @@ export default function TermsOfService() {
                 Business para o Google Drive do usuário. O serviço:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li>Recebe webhooks de mídias do WhatsApp Business (via Twilio).</li>
+                <li>
+                  Recebe eventos da <strong>API oficial Meta (WhatsApp Cloud API)</strong> para
+                  mídias enviadas ao seu número WhatsApp Business (webhook assinado).
+                </li>
+                <li>
+                  Em cenários compatíveis, pode utilizar infraestrutura <strong>Twilio</strong> como
+                  alternativa técnica; nesse caso também se aplicam os termos da Twilio.
+                </li>
                 <li>Processa e faz upload dos arquivos para o Google Drive conectado.</li>
                 <li>Mantém logs de sincronização para auditoria.</li>
               </ul>
@@ -70,7 +77,11 @@ export default function TermsOfService() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>Ter pelo menos 18 anos de idade.</li>
                 <li>Possuir uma conta Google válida para conexão do Google Drive.</li>
-                <li>Ter acesso a uma conta WhatsApp Business (via Twilio ou similar).</li>
+                <li>
+                  Ter acesso a uma conta <strong>WhatsApp Business</strong> configurada para a{" "}
+                  <strong>API oficial da Meta</strong>, ou obedecer aos requisitos do provedor
+                  alternativo caso utilize integração compatível (por exemplo Twilio).
+                </li>
                 <li>Fornecer informações precisas e completas durante o cadastro.</li>
                 <li>Manter a segurança de suas credenciais de acesso.</li>
               </ul>
@@ -100,18 +111,25 @@ export default function TermsOfService() {
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
-                O Serviço integra-se com plataformas de terceiros (Google, Twilio/WhatsApp).
-                O uso dessas integrações está sujeito aos termos de serviço dessas plataformas:
+                O Serviço integra-se com plataformas de terceiros (principalmente{" "}
+                <strong>Meta (Facebook / WhatsApp Cloud API)</strong>, <strong>Google</strong> e,
+                quando aplicável, <strong>Twilio</strong>). O uso está sujeito aos termos e políticas
+                dessas plataformas:
               </p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>
-                  <strong>Google:</strong> Termos de Serviço do Google e Política de APIs.
+                  <strong>Meta:</strong> Termos para Desenvolvedores, Políticas da Plataforma e
+                  requisitos da <strong>WhatsApp Business Platform / Cloud API</strong>.
                 </li>
                 <li>
-                  <strong>Twilio:</strong> Termos de Serviço da Twilio.
+                  <strong>WhatsApp:</strong> Política de Negócios do WhatsApp e condições de uso da API.
                 </li>
                 <li>
-                  <strong>WhatsApp:</strong> Política de Negócios do WhatsApp.
+                  <strong>Google:</strong> Termos de Serviço do Google e Política de APIs (Google Drive).
+                </li>
+                <li>
+                  <strong>Twilio:</strong> Termos de Serviço da Twilio (somente onde essa integração for
+                  utilizada).
                 </li>
               </ul>
               <p className="mt-4">
