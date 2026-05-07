@@ -132,11 +132,11 @@ export function OnboardingWizard({
             {currentStep === 0 && (
               <div className="space-y-4">
                 <div className="rounded-lg border bg-muted/20 p-4">
-                  <h3 className="font-medium text-sm mb-1">Como funciona</h3>
+                  <h3 className="font-medium text-sm mb-1">Simples e seguro</h3>
                   <p className="text-sm text-muted-foreground">
-                    Conecte seu número WhatsApp Business usando a API oficial da Meta. Seus clientes continuam
-                    enviando arquivos para o mesmo número de sempre — e tudo é salvo automaticamente no seu
-                    Google Drive.
+                    Clique no botão abaixo, faça login com o Facebook da sua empresa e selecione
+                    seu número WhatsApp Business. Seus clientes continuam usando o mesmo número
+                    de sempre — e os arquivos são salvos automaticamente no Google Drive.
                   </p>
                 </div>
                 <WhatsAppConnectButton
