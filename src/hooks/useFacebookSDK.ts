@@ -5,7 +5,9 @@ declare global {
     FB: {
       init: (options: Record<string, unknown>) => void
       login: (
-        callback: (response: { authResponse?: { accessToken: string } }) => void,
+        callback: (response: {
+          authResponse?: { code?: string; accessToken?: string; userID?: string }
+        }) => void,
         options?: Record<string, unknown>,
       ) => void
     }

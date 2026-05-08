@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
@@ -9,11 +10,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    ...(mode === "development" ? { https: {} } : {}),
     hmr: {
       overlay: false,
     },
   },
   plugins: [
+    mode === "development" && basicSsl(),
     react(),
     mode === "development" && componentTagger(),
     VitePWA({

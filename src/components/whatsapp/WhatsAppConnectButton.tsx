@@ -8,25 +8,6 @@ import { supabase } from '@/integrations/supabase/client'
 import { cn } from '@/lib/utils'
 import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 
-declare global {
-  interface Window {
-    FB: {
-      init: (options: Record<string, unknown>) => void
-      login: (
-        callback: (response: {
-          authResponse?: {
-            code?: string
-            accessToken?: string
-            userID?: string
-          }
-        }) => void,
-        options?: Record<string, unknown>,
-      ) => void
-    }
-    fbAsyncInit: () => void
-  }
-}
-
 type ConnectStep = 'idle' | 'opening' | 'processing' | 'saving' | 'success' | 'error'
 
 interface WhatsAppConnectButtonProps {
@@ -68,45 +49,61 @@ export function WhatsAppConnectButton({
       return
     }
 
+    if (window.location.protocol !== 'https:') {
+      const msg =
+        'O login Meta só funciona em HTTPS. Em desenvolvimento use a URL https:// do Vite (porta 8080) e aceite o certificado no navegador.'
+      setErrorMessage(msg)
+      onError?.(msg)
+      toast.error(msg)
+      return
+    }
+
     setStep('opening')
 
+    // FB.login exige callback síncrono (não async); o SDK rejeita AsyncFunction.
+    const processFacebookLogin = async (response: {
+      authResponse?: { code?: string; accessToken?: string; userID?: string }
+    }) => {
+      if (!response.authResponse?.code) {
+        setStep('idle')
+        return
+      }
+
+      try {
+        setStep('processing')
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+        if (!session) throw new Error('Sessão expirada. Faça login novamente.')
+
+        const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
+          body: {
+            code: response.authResponse.code,
+          },
+        })
+
+        if (error) throw new Error(error.message || 'Erro ao processar autorização')
+        if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+
+        setStep('success')
+        toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
+        onSuccess?.({
+          phone_number: data.display_phone_number,
+          status: 'connected',
+        })
+      } catch (err: unknown) {
+        const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
+        setStep('error')
+        setErrorMessage(msg)
+        toast.error(msg)
+        onError?.(msg)
+      }
+    }
+
     window.FB.login(
-      async (response) => {
-        if (!response.authResponse?.code) {
-          setStep('idle')
-          return
-        }
-
-        try {
-          setStep('processing')
-
-          const {
-            data: { session },
-          } = await supabase.auth.getSession()
-          if (!session) throw new Error('Sessão expirada. Faça login novamente.')
-
-          const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
-            body: {
-              code: response.authResponse.code,
-            },
-          })
-
-          if (error) throw new Error(error.message || 'Erro ao processar autorização')
-          if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
-
-          setStep('success')
-          toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
-          onSuccess?.({
-            phone_number: data.display_phone_number,
-            status: 'connected',
-          })
-        } catch (err: unknown) {
-          const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
-          setStep('error')
-          setErrorMessage(msg)
-          toast.error(msg)
-          onError?.(msg)
-        }
+      (response) => {
+        void processFacebookLogin(response)
       },
       {
         config_id: metaConfigId,
