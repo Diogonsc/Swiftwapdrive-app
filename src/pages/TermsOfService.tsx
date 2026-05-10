@@ -58,10 +58,6 @@ export default function TermsOfService() {
                   Recebe eventos da <strong>API oficial Meta (WhatsApp Cloud API)</strong> para
                   mídias enviadas ao seu número WhatsApp Business (webhook assinado).
                 </li>
-                <li>
-                  Em cenários compatíveis, pode utilizar infraestrutura <strong>Twilio</strong> como
-                  alternativa técnica; nesse caso também se aplicam os termos da Twilio.
-                </li>
                 <li>Processa e faz upload dos arquivos para o Google Drive conectado.</li>
                 <li>Mantém logs de sincronização para auditoria.</li>
               </ul>
@@ -79,8 +75,7 @@ export default function TermsOfService() {
                 <li>Possuir uma conta Google válida para conexão do Google Drive.</li>
                 <li>
                   Ter acesso a uma conta <strong>WhatsApp Business</strong> configurada para a{" "}
-                  <strong>API oficial da Meta</strong>, ou obedecer aos requisitos do provedor
-                  alternativo caso utilize integração compatível (por exemplo Twilio).
+                  <strong>API oficial da Meta (WhatsApp Cloud API)</strong>.
                 </li>
                 <li>Fornecer informações precisas e completas durante o cadastro.</li>
                 <li>Manter a segurança de suas credenciais de acesso.</li>
@@ -112,9 +107,8 @@ export default function TermsOfService() {
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
                 O Serviço integra-se com plataformas de terceiros (principalmente{" "}
-                <strong>Meta (Facebook / WhatsApp Cloud API)</strong>, <strong>Google</strong> e,
-                quando aplicável, <strong>Twilio</strong>). O uso está sujeito aos termos e políticas
-                dessas plataformas:
+                <strong>Meta (Facebook / WhatsApp Cloud API)</strong> e <strong>Google</strong>). O uso
+                está sujeito aos termos e políticas dessas plataformas:
               </p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>
@@ -126,10 +120,6 @@ export default function TermsOfService() {
                 </li>
                 <li>
                   <strong>Google:</strong> Termos de Serviço do Google e Política de APIs (Google Drive).
-                </li>
-                <li>
-                  <strong>Twilio:</strong> Termos de Serviço da Twilio (somente onde essa integração for
-                  utilizada).
                 </li>
               </ul>
               <p className="mt-4">

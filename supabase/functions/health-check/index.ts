@@ -141,7 +141,7 @@ async function checkWhatsApp(conn: any, userId: string, logs: any[]) {
   const { data: waConn } = await supabase
     .from("whatsapp_connections")
     .select(
-      "id, status, provider, meta_phone_number_id, meta_access_token, twilio_whatsapp_number, twilio_subaccount_sid, twilio_subaccount_auth_token, twilio_account_sid, twilio_auth_token",
+      "id, status, provider, meta_phone_number_id, meta_access_token",
     )
     .eq("user_id", userId)
     .in("status", ["connected", "pending"])
@@ -188,32 +188,10 @@ async function checkWhatsApp(conn: any, userId: string, logs: any[]) {
     return { status: "healthy", message: "WhatsApp funcionando normalmente (API Meta)" };
   }
 
-  const hasSubaccountCredentials =
-    waConn.twilio_subaccount_sid && waConn.twilio_subaccount_auth_token;
-  const hasRowTwilioCredentials = waConn.twilio_account_sid && waConn.twilio_auth_token;
-  const hasGlobalTwilioCredentials =
-    !!Deno.env.get("TWILIO_ACCOUNT_SID") && !!Deno.env.get("TWILIO_AUTH_TOKEN");
-
-  if (!hasSubaccountCredentials && !hasRowTwilioCredentials && !hasGlobalTwilioCredentials) {
-    logs.push({
-      user_id: userId,
-      check_type: "whatsapp_critical",
-      status: "critical",
-      message: "Credenciais da integração WhatsApp ausentes.",
-    });
-    return {
-      status: "critical",
-      message: "Credenciais da integração não configuradas. Reconecte o WhatsApp nas Configurações.",
-    };
-  }
-
-  logs.push({
-    user_id: userId,
-    check_type: "whatsapp_token",
-    status: "healthy",
-    message: "WhatsApp conectado (integração legada)",
-  });
-  return { status: "healthy", message: "WhatsApp funcionando normalmente (integração legada)" };
+  return {
+    status: "warning",
+    message: "Provedor WhatsApp não reconhecido. Reconecte o WhatsApp nas Configurações.",
+  };
 }
 
 async function checkGoogle(conn: any, userId: string, logs: any[]) {

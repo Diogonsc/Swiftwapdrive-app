@@ -141,7 +141,6 @@ export default function Connections() {
 
   const waLabelById = (id: string) =>
     whatsappConnections.find((row) => row.id === id)?.label ||
-    whatsappConnections.find((row) => row.id === id)?.twilio_whatsapp_number ||
     whatsappConnections.find((row) => row.id === id)?.phone_number_id ||
     id;
 
@@ -225,8 +224,8 @@ export default function Connections() {
             {whatsappConnections.map((item) => (
               <div key={item.id} className="rounded-md border p-3 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium">{item.label || item.twilio_whatsapp_number || item.phone_number_id}</p>
-                  <p className="text-xs text-muted-foreground">{item.twilio_whatsapp_number || "—"}</p>
+                  <p className="text-sm font-medium">{item.label || item.phone_number_id}</p>
+                  <p className="text-xs text-muted-foreground">{item.phone_number_id || "—"}</p>
                 </div>
                 {getStatusBadge(item.status)}
               </div>

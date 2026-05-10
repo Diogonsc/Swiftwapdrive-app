@@ -14,7 +14,7 @@
 - **Camada de entrada HTTP:** cada `index.ts` de `supabase/functions/*` atua como handler HTTP.
 - **Camada de aplicação (implícita):** regras de negócio dentro das próprias funções (sem separação formal em classes/serviços).
 - **Camada de acesso a dados:** uso de `@supabase/supabase-js` para CRUD e RPC (`rpc('pg_advisory_lock')`, por exemplo).
-- **Integrações externas:** chamadas diretas com `fetch` para Twilio, Google APIs e Resend.
+- **Integrações externas:** chamadas diretas com `fetch` para Google APIs e Resend.
 
 ## Padrões identificados
 
@@ -56,14 +56,14 @@ flowchart TD
   - associar papéis (`admin`/`user`) ao `auth.users`;
   - controlar escopo de leitura/escrita por usuário e por perfil admin.
 
-## 2.2 Integrações WhatsApp (Twilio)
+## 2.2 Integrações WhatsApp (Meta Cloud API)
 
-- Funções: `twilio-provision-number`, `twilio-deprovision-number`, `whatsapp-test-connection`, `whatsapp-verify-status`, `whatsapp-webhook`.
+- Funções: `meta-embedded-signup`, `whatsapp-test-connection`, `whatsapp-verify-status`, `whatsapp-webhook`.
 - Tabelas principais: `whatsapp_connections`, `connections` (legada).
 - Responsabilidade:
-  - provisionar/desprovisionar conexão WhatsApp;
-  - validar credenciais Twilio;
-  - receber webhooks de mídia e iniciar processamento.
+  - registrar conexões com token e Phone Number ID da Meta;
+  - validar credenciais na Graph API;
+  - receber webhooks JSON de mídia e iniciar processamento.
 
 ## 2.3 Integrações Google Drive (OAuth + upload)
 
@@ -110,8 +110,6 @@ Base: `https://{project-ref}.supabase.co/functions/v1`
 - `POST /process-media`
 - `POST /reprocess-media`
 - `POST /send-health-alert`
-- `POST /twilio-provision-number`
-- `POST /twilio-deprovision-number`
 - `POST /whatsapp-test-connection`
 - `POST /whatsapp-verify-status`
 - `GET /whatsapp-webhook`
@@ -172,9 +170,6 @@ Esta seção consolida `supabase/sql/*.sql` (schema base + migrações complemen
   - `google_status` `connection_status`, nullable, default `'disconnected'`
   - `google_connected_at` TIMESTAMPTZ, nullable
   - `google_root_folder` TEXT, nullable, default `'/SwiftWapDrive'`
-  - `twilio_account_sid` TEXT, nullable (migração Twilio)
-  - `twilio_auth_token` TEXT, nullable (migração Twilio)
-  - `twilio_whatsapp_number` TEXT, nullable (migração Twilio)
   - `created_at` TIMESTAMPTZ, nullable, default `now()`
   - `updated_at` TIMESTAMPTZ, nullable, default `now()`
 - **Índices explícitos:**
@@ -353,20 +348,13 @@ Esta seção consolida `supabase/sql/*.sql` (schema base + migrações complemen
 - **Unique/constraints:**
   - `UNIQUE(user_id, phone_number_id)`
   - índice único parcial `ux_whatsapp_connections_active_phone (phone_number_id) WHERE status IN ('connected','pending')`
-  - índice único parcial `ux_whatsapp_connections_twilio_number_active (twilio_whatsapp_number) WHERE status IN ('connected','pending')`
 - **Colunas:**
   - `id` UUID, not null, default `gen_random_uuid()`
   - `user_id` UUID, not null
   - `label` TEXT, nullable
   - `phone_number_id` TEXT, nullable (já foi NOT NULL no passado)
   - `status` `connection_status`, not null, default `'pending'`
-  - `provider` TEXT, not null, default `'twilio'`
-  - `twilio_account_sid` TEXT, nullable
-  - `twilio_auth_token` TEXT, nullable
-  - `twilio_subaccount_sid` TEXT, nullable
-  - `twilio_subaccount_auth_token` TEXT, nullable
-  - `twilio_whatsapp_number` TEXT, nullable
-  - `twilio_number_sid` TEXT, nullable
+  - `provider` TEXT, not null
   - `customer_phone_number` TEXT, nullable
   - `connected_at` TIMESTAMPTZ, nullable
   - `created_at` TIMESTAMPTZ, not null, default `now()`
@@ -374,7 +362,6 @@ Esta seção consolida `supabase/sql/*.sql` (schema base + migrações complemen
 - **Índices explícitos:**
   - `idx_whatsapp_connections_user_id (user_id)`
   - `idx_whatsapp_connections_status (status)`
-  - `idx_whatsapp_connections_twilio_number (twilio_whatsapp_number) WHERE twilio_whatsapp_number IS NOT NULL`
   - `idx_whatsapp_connections_customer_phone (customer_phone_number) WHERE customer_phone_number IS NOT NULL`
 
 ### `google_drive_accounts`
@@ -518,11 +505,11 @@ erDiagram
 
 ```mermaid
 flowchart LR
-  T[Twilio Webhook POST] --> W[whatsapp-webhook]
+  T[Meta Cloud API Webhook POST] --> W[whatsapp-webhook]
   W --> M[(media_files: insert status=pending)]
   W --> P[Invoke process-media]
   P --> L[(media_files: status=processing)]
-  P --> TW[Download mídia na Twilio API]
+  P --> TW[Download mídia na Graph API Meta]
   P --> GA[Resolver conta/token Google]
   P --> FC[Resolver/criar pasta + cache + advisory lock]
   P --> GD[Upload para Google Drive]
@@ -532,15 +519,15 @@ flowchart LR
 
 Etapas observadas:
 
-1. Twilio envia `application/x-www-form-urlencoded` para `whatsapp-webhook`.
-2. Função identifica `whatsapp_connections` ativa pelo número de destino (`To`).
+1. A Meta envia payload JSON para `whatsapp-webhook` (assinatura opcional `x-hub-signature-256`).
+2. A função identifica `whatsapp_connections` ativa pelo `phone_number_id` do evento.
 3. Para cada mídia:
    - aplica idempotência (`whatsapp_message_id`);
    - insere em `media_files` com `status = pending`;
    - chama `process-media`.
 4. `process-media`:
    - muda status para `processing`;
-   - baixa arquivo na Twilio com credenciais resolvidas;
+   - baixa arquivo na Graph API com token Meta resolvido;
    - resolve conta Google por regra e fallback;
    - renova token se necessário;
    - usa cache de pastas + advisory lock para reduzir corrida;
@@ -577,16 +564,6 @@ Etapas observadas:
 
 ## 7) Integrações Externas
 
-## Twilio API
-
-- Uso:
-  - validar credenciais (`Accounts/{sid}.json`);
-  - receber webhook de mídia;
-  - (deprovision) suspender subaccount.
-- Endpoints externos observados:
-  - `https://api.twilio.com/2010-04-01/Accounts/...`
-- Auth: Basic Auth (`sid:token`).
-
 ## Google APIs
 
 - OAuth token exchange/refresh:
@@ -617,7 +594,7 @@ Etapas observadas:
 ## Como uploads são tratados
 
 - O sistema **não recebe upload direto de cliente** para storage próprio.
-- A mídia chega via webhook Twilio (`MediaUrlN`) e é baixada server-side por `process-media`.
+- A mídia chega via webhook da Meta Cloud API e é baixada server-side por `process-media` usando a Graph API.
 
 ## Validações e limites identificáveis
 
@@ -632,7 +609,7 @@ Etapas observadas:
 
 ## Estratégia de armazenamento
 
-- Fonte primária: mídia em URL Twilio (temporária).
+- Fonte primária: URL temporária retornada pela Graph API Meta para download da mídia.
 - Destino final: Google Drive (pasta calculada pela estratégia de organização).
 - Metadados e rastreabilidade no Postgres:
   - `media_files` (estado, ids, URL Drive, retries),
@@ -641,7 +618,7 @@ Etapas observadas:
 ## Processamento síncrono/assíncrono
 
 - `whatsapp-webhook` dispara `process-media` por mídia.
-- O processamento é assíncrono em relação ao remetente externo (webhook responde XML).
+- O processamento é assíncrono em relação ao remetente externo (webhook responde JSON).
 - Controle de concorrência:
   - lock consultivo por usuário (`pg_advisory_lock`) ao resolver/criar pastas;
   - cache de pasta (`drive_folder_cache`) para evitar duplicação.
@@ -652,7 +629,7 @@ Etapas observadas:
 
 ## Autenticação HTTP nas funções
 
-- Parte das funções valida `Authorization: Bearer ...` manualmente (`google-oauth`, `twilio-provision-number`, `twilio-deprovision-number`, `whatsapp-verify-status`).
+- Parte das funções valida `Authorization: Bearer ...` manualmente (`google-oauth`, `whatsapp-verify-status`).
 - Outras funções são abertas/internas por design (`whatsapp-webhook`, `process-media`, `health-check`, `send-health-alert`).
 - **Inconsistência observada:** `supabase/config.toml` marca `whatsapp-test-connection` com `verify_jwt = true`, porém o handler não valida usuário explicitamente. Dependência pode estar no gateway do Supabase; comportamento efetivo sem token é **uncertain** sem teste runtime.
 
@@ -672,7 +649,7 @@ Etapas observadas:
 - **Separar camadas**: `Controllers -> Application Services -> Domain Services -> Repositories`.
 - **Criar filas explícitas** para processamento de mídia (ex.: BullMQ/SQS) em vez de acoplamento direto webhook->processamento.
 - **Padronizar auth boundary**: centralizar guard JWT e escopos de acesso.
-- **External clients isolados**: Twilio/Google/Resend como adapters dedicados.
+- **External clients isolados**: Google/Resend como adapters dedicados.
 - **Observabilidade**: padronizar logs estruturados e tracing de correlação por `media_file_id`.
 - **Gestão de segredos**: remover tokens hardcoded de scripts SQL operacionais.
 

@@ -241,7 +241,7 @@
           "Media Processing"
         ],
         "summary": "Processa mídia do WhatsApp e envia para Drive",
-        "description": "Recebe `mediaFileId`, baixa mídia no Twilio, resolve conta/pasta no Google Drive, faz upload e atualiza status no banco.",
+        "description": "Recebe `mediaFileId`, baixa mídia na Graph API Meta, resolve conta/pasta no Google Drive, faz upload e atualiza status no banco.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -463,225 +463,13 @@
         }
       }
     },
-    "/twilio-provision-number": {
-      "post": {
-        "tags": [
-          "WhatsApp Twilio"
-        ],
-        "summary": "Provisiona conexão WhatsApp no modo shared",
-        "description": "Cria/atualiza `whatsapp_connections` para o usuário autenticado usando número Twilio global.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TwilioProvisionRequest"
-              },
-              "example": {
-                "customerPhone": "+5511999999999",
-                "countryCode": "BR",
-                "label": "WhatsApp Comercial"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Conexão criada ou já existente",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/TwilioProvisionResponse"
-                    },
-                    {
-                      "$ref": "#/components/schemas/TwilioExistingConnectionResponse"
-                    }
-                  ]
-                },
-                "examples": {
-                  "created": {
-                    "value": {
-                      "success": true,
-                      "twilio_number": "+14155238886",
-                      "twilio_whatsapp_number": "whatsapp:+14155238886",
-                      "status": "connected",
-                      "mode": "shared",
-                      "message": "WhatsApp conectado com sucesso!"
-                    }
-                  },
-                  "existing": {
-                    "value": {
-                      "success": true,
-                      "message": "Conexão já existe",
-                      "twilio_number": "whatsapp:+14155238886",
-                      "status": "connected"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Payload inválido",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "error": "customerPhone é obrigatório"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Não autorizado",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "missingAuth": {
-                    "value": {
-                      "error": "Não autorizado"
-                    }
-                  },
-                  "invalidSession": {
-                    "value": {
-                      "error": "Sessão inválida"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno ao provisionar",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SuccessErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "error": "TWILIO_WHATSAPP_NUMBER não configurado"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/twilio-deprovision-number": {
-      "post": {
-        "tags": [
-          "WhatsApp Twilio"
-        ],
-        "summary": "Desprovisiona conexão WhatsApp do usuário",
-        "description": "Suspende subaccount Twilio (quando houver) e marca `whatsapp_connections.status = disconnected`.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TwilioDeprovisionRequest"
-              },
-              "example": {
-                "connectionId": "8f6a8fbe-c102-4d17-b068-c43d80f63173"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Conexão removida com sucesso",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SuccessOnlyResponse"
-                },
-                "example": {
-                  "success": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "connectionId ausente",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "error": "connectionId obrigatório"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Não autorizado/sessão inválida",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "error": "Sessão inválida"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Conexão não encontrada para o usuário",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "error": "Conexão não encontrada"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro interno",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SuccessErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "error": "unknown"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/whatsapp-test-connection": {
       "post": {
         "tags": [
-          "WhatsApp Twilio"
+          "WhatsApp Meta"
         ],
-        "summary": "Testa credenciais Twilio",
-        "description": "Valida Account SID e Auth Token na API Twilio Accounts.",
+        "summary": "Testa credenciais na Graph API Meta",
+        "description": "Valida `accessToken` e `phoneNumberId` na Graph API (`GET /{phone-number-id}`).",
         "security": [],
         "requestBody": {
           "required": true,
@@ -691,9 +479,8 @@
                 "$ref": "#/components/schemas/WhatsAppTestConnectionRequest"
               },
               "example": {
-                "accountSid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-                "authToken": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-                "whatsappNumber": "whatsapp:+14155238886"
+                "accessToken": "EAAG...",
+                "phoneNumberId": "123456789012345"
               }
             }
           }
@@ -717,15 +504,16 @@
                   "valid": {
                     "value": {
                       "success": true,
-                      "friendly_name": "Main Account",
-                      "status": "active",
-                      "whatsapp_number": "whatsapp:+14155238886"
+                      "display_phone_number": "+55 11 99999-9999",
+                      "verified_name": "Minha Empresa",
+                      "quality_rating": "GREEN",
+                      "status": "CONNECTED"
                     }
                   },
                   "invalid": {
                     "value": {
                       "success": false,
-                      "error": "Credenciais inválidas. Verifique seu Account SID e Auth Token."
+                      "error": "Token inválido ou Phone Number ID incorreto."
                     }
                   }
                 }
@@ -740,7 +528,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "example": {
-                  "error": "accountSid e authToken são obrigatórios"
+                  "error": "accessToken e phoneNumberId são obrigatórios"
                 }
               }
             }
@@ -765,10 +553,10 @@
     "/whatsapp-verify-status": {
       "post": {
         "tags": [
-          "WhatsApp Twilio"
+          "WhatsApp Meta"
         ],
         "summary": "Verifica status real da conexão WhatsApp",
-        "description": "Valida JWT, consulta conexão WhatsApp do usuário e testa credenciais Twilio para atualizar status.",
+        "description": "Valida JWT, consulta conexão WhatsApp do usuário e testa credenciais na Graph API Meta para atualizar status.",
         "security": [
           {
             "bearerAuth": []
@@ -784,9 +572,10 @@
                 },
                 "example": {
                   "success": true,
-                  "friendly_name": "Main Account",
-                  "twilio_status": "active",
-                  "whatsapp_number": "whatsapp:+14155238886"
+                  "display_phone_number": "+55 11 99999-9999",
+                  "verified_name": "Minha Empresa",
+                  "quality_rating": "GREEN",
+                  "status": "CONNECTED"
                 }
               }
             }
@@ -874,34 +663,29 @@
         "tags": [
           "WhatsApp Webhook"
         ],
-        "summary": "Recebe mídia via webhook Twilio",
-        "description": "Recebe payload `application/x-www-form-urlencoded` da Twilio, persiste mídia em `media_files` e dispara `process-media`. Pode validar assinatura `x-twilio-signature` quando habilitado.",
+        "summary": "Recebe eventos da Meta Cloud API (mensagens com mídia)",
+        "description": "Recebe payload JSON da Meta, persiste mídia em `media_files` e dispara `process-media`. Quando `META_APP_SECRET` está definido, valida `x-hub-signature-256`.",
         "parameters": [
           {
-            "name": "x-twilio-signature",
+            "name": "x-hub-signature-256",
             "in": "header",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Assinatura Twilio (obrigatória quando validação de assinatura está habilitada)."
+            "description": "Assinatura HMAC-SHA256 da Meta (obrigatória quando `META_APP_SECRET` está configurado)."
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/x-www-form-urlencoded": {
+            "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WhatsAppWebhookRequest"
+                "$ref": "#/components/schemas/MetaWhatsAppWebhookPayload"
               },
               "example": {
-                "MessageSid": "SMxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-                "From": "whatsapp:+5511999999999",
-                "To": "whatsapp:+14155238886",
-                "ProfileName": "Contato",
-                "NumMedia": "1",
-                "MediaUrl0": "https://api.twilio.com/2010-04-01/Accounts/AC.../Messages/MM.../Media/ME...",
-                "MediaContentType0": "image/jpeg"
+                "object": "whatsapp_business_account",
+                "entry": []
               }
             }
           }
@@ -910,16 +694,23 @@
           "200": {
             "description": "Webhook processado",
             "content": {
-              "text/xml": {
+              "application/json": {
                 "schema": {
-                  "type": "string",
-                  "example": "<Response></Response>"
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
                 }
               }
             }
           },
           "403": {
-            "description": "Assinatura Twilio inválida",
+            "description": "Assinatura Meta inválida",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1235,112 +1026,21 @@
           "reason"
         ]
       },
-      "TwilioProvisionRequest": {
-        "type": "object",
-        "properties": {
-          "customerPhone": {
-            "type": "string",
-            "description": "Número do cliente. Aceita com ou sem +; será normalizado."
-          },
-          "countryCode": {
-            "type": "string",
-            "default": "BR"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "customerPhone"
-        ]
-      },
-      "TwilioProvisionResponse": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "twilio_number": {
-            "type": "string"
-          },
-          "twilio_whatsapp_number": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ConnectionStatus"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "shared"
-            ]
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "success",
-          "twilio_number",
-          "twilio_whatsapp_number",
-          "status",
-          "mode",
-          "message"
-        ]
-      },
-      "TwilioExistingConnectionResponse": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "twilio_number": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ConnectionStatus"
-          }
-        },
-        "required": [
-          "success",
-          "message",
-          "twilio_number",
-          "status"
-        ]
-      },
-      "TwilioDeprovisionRequest": {
-        "type": "object",
-        "properties": {
-          "connectionId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "connectionId"
-        ]
-      },
       "WhatsAppTestConnectionRequest": {
         "type": "object",
         "properties": {
-          "accountSid": {
+          "accessToken": {
             "type": "string",
             "minLength": 1
           },
-          "authToken": {
+          "phoneNumberId": {
             "type": "string",
             "minLength": 1
-          },
-          "whatsappNumber": {
-            "type": "string"
           }
         },
         "required": [
-          "accountSid",
-          "authToken"
+          "accessToken",
+          "phoneNumberId"
         ]
       },
       "WhatsAppTestConnectionSuccessResponse": {
@@ -1349,13 +1049,25 @@
           "success": {
             "type": "boolean"
           },
-          "friendly_name": {
-            "type": "string"
+          "display_phone_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verified_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quality_rating": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
-            "type": "string"
-          },
-          "whatsapp_number": {
             "type": [
               "string",
               "null"
@@ -1363,10 +1075,7 @@
           }
         },
         "required": [
-          "success",
-          "friendly_name",
-          "status",
-          "whatsapp_number"
+          "success"
         ]
       },
       "WhatsAppVerifyStatusSuccessResponse": {
@@ -1375,13 +1084,25 @@
           "success": {
             "type": "boolean"
           },
-          "friendly_name": {
-            "type": "string"
+          "display_phone_number": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "twilio_status": {
-            "type": "string"
+          "verified_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "whatsapp_number": {
+          "quality_rating": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
             "type": [
               "string",
               "null"
@@ -1389,46 +1110,12 @@
           }
         },
         "required": [
-          "success",
-          "friendly_name",
-          "twilio_status",
-          "whatsapp_number"
+          "success"
         ]
       },
-      "WhatsAppWebhookRequest": {
+      "MetaWhatsAppWebhookPayload": {
         "type": "object",
-        "description": "Twilio envia campos dinâmicos MediaUrlN e MediaContentTypeN conforme NumMedia.",
-        "properties": {
-          "MessageSid": {
-            "type": "string"
-          },
-          "From": {
-            "type": "string"
-          },
-          "To": {
-            "type": "string"
-          },
-          "ProfileName": {
-            "type": "string"
-          },
-          "NumMedia": {
-            "type": "string",
-            "pattern": "^[0-9]+$"
-          },
-          "MediaUrl0": {
-            "type": "string",
-            "format": "uri"
-          },
-          "MediaContentType0": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "MessageSid",
-          "From",
-          "To",
-          "NumMedia"
-        ],
+        "description": "Payload JSON da Meta Cloud API para notificações de WhatsApp (estrutura variável; inclui `entry` e `changes`).",
         "additionalProperties": true
       },
       "ConnectionStatus": {
@@ -1593,24 +1280,6 @@
             "format": "date-time"
           },
           "google_root_folder": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_account_sid": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_auth_token": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_whatsapp_number": {
             "type": [
               "string",
               "null"
@@ -2004,45 +1673,9 @@
           },
           "provider": {
             "type": "string",
-            "default": "twilio"
+            "default": "meta"
           },
           "customer_phone_number": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_account_sid": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_auth_token": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_subaccount_sid": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_subaccount_auth_token": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_whatsapp_number": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "twilio_number_sid": {
             "type": [
               "string",
               "null"

@@ -7,10 +7,7 @@ export interface WhatsAppConnection {
   id: string;
   label: string | null;
   phone_number_id: string;
-  twilio_account_sid: string | null;
   customer_phone_number: string | null;
-  twilio_whatsapp_number: string | null;
-  twilio_subaccount_sid: string | null;
   status: ConnectionStatus;
   connected_at: string | null;
 }
@@ -74,7 +71,7 @@ export function useConnections(userId?: string): UseConnectionsResult {
         supabase
           .from("whatsapp_connections")
           .select(
-            "id, label, phone_number_id, customer_phone_number, twilio_whatsapp_number, twilio_subaccount_sid, twilio_account_sid, status, connected_at",
+            "id, label, phone_number_id, customer_phone_number, status, connected_at",
           )
           .eq("user_id", userId)
           .order("created_at", { ascending: true }),

@@ -39,7 +39,7 @@ export default function PrivacyPolicy() {
                 O SwiftwapdriveSync ("nós", "nosso" ou "Serviço") está comprometido em proteger
                 sua privacidade. Esta Política de Privacidade explica como coletamos, usamos,
                 divulgamos e protegemos suas informações quando você usa nosso serviço de
-                sincronização de mídias entre o WhatsApp Business (via API Meta ou provedor compatível)
+                sincronização de mídias entre o WhatsApp Business (via API Meta / WhatsApp Cloud API)
                 e o Google Drive.
               </p>
             </CardContent>
@@ -62,9 +62,8 @@ export default function PrivacyPolicy() {
                 </li>
                 <li>
                   <strong>Credenciais WhatsApp:</strong> Identificadores e tokens necessários para
-                  conectar sua conta à <strong>API oficial Meta (WhatsApp Cloud API)</strong>, ou dados
-                  equivalentes quando a integração for feita por provedor compatível (por exemplo
-                  Twilio). O Serviço prioriza metadados e o processamento de <strong>mídias</strong>
+                  conectar sua conta à <strong>API oficial Meta (WhatsApp Cloud API)</strong>. O Serviço
+                  prioriza metadados e o processamento de <strong>mídias</strong>
                   sincronizadas ao Drive; mensagens apenas de texto podem não ser persistidas pela
                   plataforma quando não fazem parte do fluxo contratado.
                 </li>
@@ -113,11 +112,6 @@ export default function PrivacyPolicy() {
                   <strong>Meta (WhatsApp Cloud API):</strong> Para receber e processar eventos de
                   mensagens e mídias enviados ao seu número WhatsApp Business, conforme a
                   configuração do seu app e permissões concedidas.
-                </li>
-                <li>
-                  <strong>Twilio (quando aplicável):</strong> Para receber webhooks de mensagens em
-                  integrações que utilizem a Twilio como camada de entrega; o tratamento de dados
-                  segue também as políticas da Twilio.
                 </li>
                 <li>
                   <strong>Obrigações legais:</strong> Quando exigido por lei ou ordem judicial.

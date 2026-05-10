@@ -40,7 +40,7 @@ const VALID_TABS = ["whatsapp", "google", "routing", "general"] as const;
 type SettingsTab = (typeof VALID_TABS)[number];
 type RuleFileType = "image" | "video" | "audio" | "document" | "all";
 
-/** Linha da tabela `whatsapp_connections` na aba Configurações (Meta + compat. Twilio legado). */
+/** Linha da tabela `whatsapp_connections` na aba Configurações (Meta). */
 interface WhatsAppConnection {
   id: string;
   label: string | null;
@@ -50,8 +50,6 @@ interface WhatsAppConnection {
   status: ConnectionStatus;
   connected_at: string | null;
   provider: string | null;
-  twilio_whatsapp_number?: string | null;
-  twilio_subaccount_sid?: string | null;
   customer_phone_number?: string | null;
 }
 
@@ -106,7 +104,7 @@ export default function Settings() {
     const { data, error } = await supabase
       .from("whatsapp_connections")
       .select(
-        "id, label, phone_number_id, meta_phone_number_id, meta_waba_id, status, connected_at, provider, twilio_whatsapp_number, twilio_subaccount_sid, customer_phone_number",
+        "id, label, phone_number_id, meta_phone_number_id, meta_waba_id, status, connected_at, provider, customer_phone_number",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: true });
@@ -299,11 +297,6 @@ export default function Settings() {
         .from("whatsapp_connections")
         .update({
           status: "disconnected",
-          twilio_account_sid: null,
-          twilio_auth_token: null,
-          twilio_whatsapp_number: null,
-          twilio_subaccount_sid: null,
-          twilio_subaccount_auth_token: null,
           meta_phone_number_id: null,
           meta_access_token: null,
           meta_waba_id: null,
@@ -473,19 +466,15 @@ export default function Settings() {
           status: c.status,
           connected_at: c.connected_at,
           provider: null,
-          twilio_whatsapp_number: c.twilio_whatsapp_number,
-          twilio_subaccount_sid: c.twilio_subaccount_sid,
           customer_phone_number: c.customer_phone_number,
         }));
 
   const whatsappLabelById = (id: string) =>
     whatsappCardRows.find((item) => item.id === id)?.label ||
-    whatsappCardRows.find((item) => item.id === id)?.twilio_whatsapp_number ||
     whatsappCardRows.find((item) => item.id === id)?.phone_number_id ||
     id;
 
   const displayWhatsAppNumber = (item: WhatsAppConnection) => {
-    if (item.twilio_whatsapp_number) return item.twilio_whatsapp_number;
     if (item.label?.startsWith("WhatsApp ")) {
       const rest = item.label.slice("WhatsApp ".length);
       if (rest.trim()) return rest.trim();
@@ -501,7 +490,6 @@ export default function Settings() {
     (c) => c.status === "connected" || c.status === "pending",
   );
   const primaryDisplayNumber =
-    primaryWhatsapp?.twilio_whatsapp_number ||
     (primaryWhatsapp?.label?.startsWith("WhatsApp ")
       ? primaryWhatsapp.label.slice("WhatsApp ".length)
       : primaryWhatsapp?.label) ||
@@ -571,35 +559,26 @@ export default function Settings() {
                   <p className="text-sm text-muted-foreground">Nenhum número conectado.</p>
                 )}
                 {whatsappCardRows.map((item) => {
-                  const twilioProvisioned = !!(item.twilio_subaccount_sid || item.twilio_whatsapp_number);
                   return (
                     <div key={item.id} className="rounded-lg border p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-medium">
                             {item.label ||
-                              `WhatsApp ${(item.twilio_whatsapp_number || item.phone_number_id || "").slice(-4)}`}
+                              `WhatsApp ${(item.phone_number_id || "").slice(-4)}`}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Número: {displayWhatsAppNumber(item)}
                           </p>
-                          {item.provider === "meta" || (!twilioProvisioned && item.meta_phone_number_id) ? (
+                          {(item.meta_phone_number_id || item.phone_number_id) ? (
                             <p className="text-xs text-muted-foreground font-mono">
                               Phone Number ID (Meta): {metaOrDisplayId(item)}
                             </p>
                           ) : null}
-                          {twilioProvisioned ? (
-                            <>
-                              <p className="text-xs text-muted-foreground">
-                                Número da integração: {item.twilio_whatsapp_number || "—"}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Seu número: {item.customer_phone_number || "—"}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Subaccount: ...{item.twilio_subaccount_sid?.slice(-6) || "------"}
-                              </p>
-                            </>
+                          {item.customer_phone_number ? (
+                            <p className="text-xs text-muted-foreground">
+                              Seu número: {item.customer_phone_number}
+                            </p>
                           ) : null}
                         </div>
                         {statusBadge(item.status)}
@@ -706,7 +685,7 @@ export default function Settings() {
                     <SelectContent>
                       {whatsappConnections.map((item) => (
                         <SelectItem key={item.id} value={item.id}>
-                          {item.label || item.twilio_whatsapp_number || item.phone_number_id}
+                          {item.label || item.phone_number_id}
                         </SelectItem>
                       ))}
                     </SelectContent>

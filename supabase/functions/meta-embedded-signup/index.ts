@@ -121,11 +121,6 @@ Deno.serve(async (req) => {
           provider: 'meta',
           status: 'connected',
           connected_at: new Date().toISOString(),
-          twilio_whatsapp_number: null,
-          twilio_subaccount_sid: null,
-          twilio_subaccount_auth_token: null,
-          twilio_account_sid: null,
-          twilio_auth_token: null,
         },
         { onConflict: 'user_id,phone_number_id' },
       )

@@ -61,7 +61,6 @@ const Index = () => {
   const whatsappDisplayNumber = (() => {
     const wa = whatsappPrimaryConnection;
     if (!wa) return undefined;
-    if (wa.twilio_whatsapp_number) return wa.twilio_whatsapp_number;
     const rawLabel = wa.label?.trim();
     if (rawLabel?.startsWith("WhatsApp ") && rawLabel.length > "WhatsApp ".length) {
       return rawLabel.slice("WhatsApp ".length).trim();
@@ -72,15 +71,6 @@ const Index = () => {
   const whatsappOverviewNumber =
     whatsappDisplayNumber ?? whatsappPrimaryConnection?.phone_number_id ?? undefined;
 
-  const twilioSidForDashboard =
-    whatsappPrimaryConnection?.twilio_account_sid || whatsappPrimaryConnection?.twilio_subaccount_sid || undefined;
-
-  const showTwilioSidInDetails = Boolean(
-    twilioSidForDashboard &&
-      whatsappPrimaryConnection?.twilio_whatsapp_number !== undefined &&
-      whatsappPrimaryConnection.twilio_whatsapp_number !== null &&
-      whatsappPrimaryConnection.twilio_whatsapp_number.trim() !== "",
-  );
   const googleDriveStatus = getOverallConnectionStatus(googleAccounts);
 
   // Carregar somente última mídia recebida; status vem do hook centralizado de conexões
@@ -465,7 +455,6 @@ const Index = () => {
             <WhatsAppStatusDetails
               status={whatsappStatus}
               businessNumber={whatsappDisplayNumber || whatsappPrimaryConnection?.phone_number_id}
-              twilioAccountSid={showTwilioSidInDetails ? twilioSidForDashboard : undefined}
               connectedAt={whatsappPrimaryConnection?.connected_at || undefined}
               lastMessageAt={lastMediaReceivedAt || undefined}
               onRefresh={handleRefreshWhatsAppStatus}
