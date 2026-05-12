@@ -25,7 +25,6 @@ function normalizePhone(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
-// Busca todas as WABAs do portfólio e encontra o número informado
 async function findPhoneNumberId(
   phoneNumber: string,
   accessToken: string,
@@ -37,90 +36,43 @@ async function findPhoneNumberId(
 } | null> {
   const normalizedInput = normalizePhone(phoneNumber)
 
-  // Busca as WABAs associadas ao token
-  const wabaRes = await fetch(
-    `https://graph.facebook.com/v21.0/me/businesses?fields=id,name&access_token=${accessToken}`,
+  // Usa WABA ID conhecido diretamente (não precisa de /me/businesses)
+  const knownWabaId = Deno.env.get('META_WABA_ID') || ''
+  if (!knownWabaId) {
+    throw new Error('META_WABA_ID não configurado. Contate o suporte.')
+  }
+
+  // Busca números diretamente na WABA conhecida
+  const numbersRes = await fetch(
+    `https://graph.facebook.com/v21.0/${knownWabaId}/phone_numbers` +
+      `?fields=id,display_phone_number,verified_name,quality_rating,status` +
+      `&access_token=${accessToken}`,
   )
 
-  if (!wabaRes.ok) {
-    console.error('[META] Falha ao buscar businesses:', await wabaRes.text())
-    throw new Error('Token de acesso inválido ou expirado. Contate o suporte.')
+  if (!numbersRes.ok) {
+    const errData = await numbersRes.json().catch(() => ({}))
+    const errMsg = errData?.error?.message || numbersRes.status
+    console.error('[META] Falha ao buscar números da WABA:', errMsg)
+    throw new Error('Token de acesso inválido ou sem permissão para acessar a WABA.')
   }
 
-  const wabaData = await wabaRes.json()
-  const businesses = wabaData?.data || []
+  const numbersData = await numbersRes.json()
+  const numbers = numbersData?.data || []
 
-  console.log(`[META] Encontrados ${businesses.length} businesses`)
+  console.log(`[META] Números encontrados na WABA: ${numbers.length}`)
 
-  for (const business of businesses) {
-    // Busca WABAs do business
-    const accountsRes = await fetch(
-      `https://graph.facebook.com/v21.0/${business.id}/owned_whatsapp_business_accounts` +
-        `?fields=id,name&access_token=${accessToken}`,
-    )
-
-    if (!accountsRes.ok) continue
-    const accountsData = await accountsRes.json()
-    const accounts = accountsData?.data || []
-
-    for (const account of accounts) {
-      // Busca números da WABA
-      const numbersRes = await fetch(
-        `https://graph.facebook.com/v21.0/${account.id}/phone_numbers` +
-          `?fields=id,display_phone_number,verified_name,quality_rating,status` +
-          `&access_token=${accessToken}`,
-      )
-
-      if (!numbersRes.ok) continue
-      const numbersData = await numbersRes.json()
-      const numbers = numbersData?.data || []
-
-      for (const num of numbers) {
-        const normalizedNum = normalizePhone(num.display_phone_number || '')
-        // Compara os últimos 8 dígitos para ser mais flexível com prefixos
-        if (
-          normalizedNum === normalizedInput ||
-          normalizedNum.endsWith(normalizedInput.slice(-8)) ||
-          normalizedInput.endsWith(normalizedNum.slice(-8))
-        ) {
-          return {
-            phoneNumberId: num.id,
-            wabaId: account.id,
-            displayPhone: num.display_phone_number,
-            verifiedName: num.verified_name || 'WhatsApp Business',
-          }
-        }
-      }
-    }
-  }
-
-  // Tenta buscar diretamente na WABA conhecida (fallback)
-  const knownWabaId = Deno.env.get('META_WABA_ID') || ''
-  if (knownWabaId) {
-    const directRes = await fetch(
-      `https://graph.facebook.com/v21.0/${knownWabaId}/phone_numbers` +
-        `?fields=id,display_phone_number,verified_name,quality_rating,status` +
-        `&access_token=${accessToken}`,
-    )
-
-    if (directRes.ok) {
-      const directData = await directRes.json()
-      const numbers = directData?.data || []
-
-      for (const num of numbers) {
-        const normalizedNum = normalizePhone(num.display_phone_number || '')
-        if (
-          normalizedNum === normalizedInput ||
-          normalizedNum.endsWith(normalizedInput.slice(-8)) ||
-          normalizedInput.endsWith(normalizedNum.slice(-8))
-        ) {
-          return {
-            phoneNumberId: num.id,
-            wabaId: knownWabaId,
-            displayPhone: num.display_phone_number,
-            verifiedName: num.verified_name || 'WhatsApp Business',
-          }
-        }
+  for (const num of numbers) {
+    const normalizedNum = normalizePhone(num.display_phone_number || '')
+    if (
+      normalizedNum === normalizedInput ||
+      normalizedNum.endsWith(normalizedInput.slice(-8)) ||
+      normalizedInput.endsWith(normalizedNum.slice(-8))
+    ) {
+      return {
+        phoneNumberId: num.id,
+        wabaId: knownWabaId,
+        displayPhone: num.display_phone_number,
+        verifiedName: num.verified_name || 'WhatsApp Business',
       }
     }
   }
