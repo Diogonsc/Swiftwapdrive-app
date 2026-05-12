@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle2, FaWhatsapp, Loader2, XCircle } from '@/lib/icons'
 import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { cn } from '@/lib/utils'
-import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 
-type ConnectStep = 'idle' | 'opening' | 'processing' | 'saving' | 'success' | 'error'
+type ConnectStep = 'idle' | 'connecting' | 'success' | 'error'
 
 interface WhatsAppConnectButtonProps {
   onSuccess?: (data: { phone_number?: string; status: string }) => void
@@ -17,6 +18,14 @@ interface WhatsAppConnectButtonProps {
   variant?: 'default' | 'compact'
   currentStatus?: 'connected' | 'disconnected' | 'pending' | 'error'
   connectedNumber?: string
+}
+
+// Formata número removendo caracteres não numéricos e garantindo formato E.164
+function formatPhoneNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('55') && digits.length >= 12) return `+${digits}`
+  if (!digits.startsWith('55') && digits.length >= 10) return `+55${digits}`
+  return `+${digits}`
 }
 
 export function WhatsAppConnectButton({
@@ -29,110 +38,62 @@ export function WhatsAppConnectButton({
 }: WhatsAppConnectButtonProps) {
   const [step, setStep] = useState<ConnectStep>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const metaAppId = import.meta.env.VITE_META_APP_ID || ''
-  const metaConfigId = import.meta.env.VITE_META_CONFIG_ID || ''
-  const { isLoaded: sdkReady, error: sdkError } = useFacebookSDK({ appId: metaAppId })
+  const [phoneNumber, setPhoneNumber] = useState('')
   const compactBox = variant === 'compact'
 
-  const handleConnect = () => {
+  const handleConnect = async () => {
     setErrorMessage(null)
 
-    if (!metaConfigId) {
-      const msg = 'META_CONFIG_ID não configurado no ambiente.'
-      setErrorMessage(msg)
-      onError?.(msg)
+    const rawPhone = phoneNumber.trim()
+    if (!rawPhone) {
+      setErrorMessage('Informe seu número de WhatsApp Business.')
       return
     }
 
-    if (!sdkReady || !window.FB) {
-      setErrorMessage('Facebook SDK ainda carregando. Aguarde um momento e tente novamente.')
+    const formattedPhone = formatPhoneNumber(rawPhone)
+
+    // Validação básica: mínimo 12 dígitos com +55
+    if (formattedPhone.replace(/\D/g, '').length < 12) {
+      setErrorMessage('Número inválido. Use o formato: +55 21 99999-9999')
       return
     }
 
-    if (window.location.protocol !== 'https:') {
-      const msg =
-        'O login Meta só funciona em HTTPS. Em desenvolvimento use a URL https:// do Vite (porta 8080) e aceite o certificado no navegador.'
+    try {
+      setStep('connecting')
+
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('Sessão expirada. Faça login novamente.')
+
+      const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
+        body: { phoneNumber: formattedPhone },
+      })
+
+      if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
+      if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+
+      setStep('success')
+      toast.success(`WhatsApp ${data.display_phone_number || formattedPhone} conectado!`)
+      onSuccess?.({
+        phone_number: data.display_phone_number || formattedPhone,
+        status: 'connected',
+      })
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
+      setStep('error')
       setErrorMessage(msg)
-      onError?.(msg)
       toast.error(msg)
-      return
+      onError?.(msg)
     }
-
-    setStep('opening')
-
-    // FB.login exige callback síncrono (não async); o SDK rejeita AsyncFunction.
-    const processFacebookLogin = async (response: {
-      authResponse?: { code?: string; accessToken?: string; userID?: string }
-    }) => {
-      if (!response.authResponse?.code) {
-        setStep('idle')
-        return
-      }
-
-      try {
-        setStep('processing')
-
-        const {
-          data: { session },
-        } = await supabase.auth.getSession()
-        if (!session) throw new Error('Sessão expirada. Faça login novamente.')
-
-        const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
-          body: {
-            code: response.authResponse.code,
-          },
-        })
-
-        if (error) throw new Error(error.message || 'Erro ao processar autorização')
-        if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
-
-        setStep('success')
-        toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
-        onSuccess?.({
-          phone_number: data.display_phone_number,
-          status: 'connected',
-        })
-      } catch (err: unknown) {
-        const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
-        setStep('error')
-        setErrorMessage(msg)
-        toast.error(msg)
-        onError?.(msg)
-      }
-    }
-
-    window.FB.login(
-      (response) => {
-        void processFacebookLogin(response)
-      },
-      {
-        config_id: metaConfigId,
-        response_type: 'code',
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-          featureName: 'whatsapp_embedded_signup',
-          sessionInfoVersion: '3',
-        },
-      },
-    )
   }
 
+  // Já conectado
   if (currentStatus === 'connected' && step === 'idle') {
     return (
-      <div
-        className={cn(
-          'rounded-lg bg-primary/5 p-4 space-y-2',
-          compactBox && 'p-3 text-sm',
-          className,
-        )}
-      >
+      <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', compactBox && 'p-3 text-sm', className)}>
         <div className="flex items-center gap-2 text-primary">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
           <span className="font-medium text-sm">WhatsApp conectado</span>
-          <Badge variant="default" className="ml-auto">
-            Ativo
-          </Badge>
+          <Badge variant="default" className="ml-auto">Ativo</Badge>
         </div>
         {connectedNumber && (
           <p className="text-xs text-muted-foreground pl-7">
@@ -154,8 +115,8 @@ export function WhatsAppConnectButton({
           <span className="font-medium text-sm">WhatsApp conectado com sucesso!</span>
         </div>
         <p className="text-xs text-muted-foreground pl-7">
-          Seus clientes já podem enviar arquivos para o seu número e eles serão salvos automaticamente no seu
-          Google Drive.
+          Seus clientes já podem enviar arquivos para o seu número e eles serão
+          salvos automaticamente no Google Drive.
         </p>
       </div>
     )
@@ -163,16 +124,13 @@ export function WhatsAppConnectButton({
 
   if (step === 'error') {
     return (
-      <div className={cn('space-y-3', compactBox && 'max-w-md', className)}>
+      <div className={cn('space-y-3', className)}>
         <Alert variant="destructive">
           <XCircle className="h-4 w-4" />
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
         <Button
-          onClick={() => {
-            setStep('idle')
-            setErrorMessage(null)
-          }}
+          onClick={() => { setStep('idle'); setErrorMessage(null) }}
           variant="outline"
           className="w-full"
         >
@@ -182,36 +140,30 @@ export function WhatsAppConnectButton({
     )
   }
 
-  const isProcessing = step === 'opening' || step === 'processing' || step === 'saving'
-
-  const getButtonLabel = () => {
-    if (step === 'opening') return 'Abrindo Facebook...'
-    if (step === 'processing') return 'Conectando WhatsApp...'
-    if (step === 'saving') return 'Salvando...'
-    return 'Conectar WhatsApp Business'
-  }
+  const isConnecting = step === 'connecting'
 
   return (
-    <div className={cn('space-y-4', compactBox && 'max-w-md space-y-3', className)}>
-      <div
-        className={cn(
-          'rounded-lg border bg-muted/30 p-4 space-y-2 text-sm',
-          compactBox && 'p-3 text-xs space-y-1.5',
-        )}
-      >
-        <p className="font-medium">Como funciona:</p>
-        <ol className="space-y-1.5 text-muted-foreground list-decimal list-inside">
-          <li>Clique em &quot;Conectar WhatsApp Business&quot;</li>
-          <li>Faça login com o Facebook da sua empresa</li>
-          <li>Selecione seu número WhatsApp Business</li>
-          <li>Autorize o acesso — pronto!</li>
-        </ol>
-        <p className={cn('text-xs text-muted-foreground', compactBox && 'text-[11px]')}>
-          🔒 Autorização segura via Meta — sem senhas ou tokens manuais
+    <div className={cn('space-y-4', compactBox && 'space-y-3', className)}>
+      {/* Campo único — número do WhatsApp */}
+      <div className="space-y-1.5">
+        <Label htmlFor="whatsapp-phone">
+          Número do WhatsApp Business
+        </Label>
+        <Input
+          id="whatsapp-phone"
+          placeholder="+55 21 99999-9999"
+          value={phoneNumber}
+          onChange={e => setPhoneNumber(e.target.value)}
+          disabled={isConnecting}
+          type="tel"
+          autoComplete="tel"
+        />
+        <p className="text-xs text-muted-foreground">
+          Digite o número com DDD que está cadastrado no WhatsApp Business
         </p>
       </div>
 
-      {errorMessage && !isProcessing && (
+      {errorMessage && !isConnecting && (
         <Alert variant="destructive">
           <XCircle className="h-4 w-4" />
           <AlertDescription>{errorMessage}</AlertDescription>
@@ -220,23 +172,17 @@ export function WhatsAppConnectButton({
 
       <Button
         onClick={handleConnect}
-        disabled={isProcessing || !sdkReady}
+        disabled={isConnecting}
         className="w-full gap-2"
         size={compactBox ? 'sm' : 'default'}
       >
-        {isProcessing ? (
+        {isConnecting ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <FaWhatsapp className="h-4 w-4" />
         )}
-        {getButtonLabel()}
+        {isConnecting ? 'Conectando...' : 'Conectar WhatsApp Business'}
       </Button>
-
-      {(sdkError || (!sdkReady && !isProcessing)) && (
-        <p className="text-xs text-center text-muted-foreground">
-          {sdkError || 'Carregando SDK do Facebook...'}
-        </p>
-      )}
     </div>
   )
 }

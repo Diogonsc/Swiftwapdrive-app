@@ -43,7 +43,7 @@ export function SetupProgress({
       label: "WhatsApp conectado",
       description: whatsappConfigured
         ? "Integração ativa (API Meta)"
-        : "Token Meta + Phone Number ID em Configurações",
+        : "Informe seu número WhatsApp Business",
       icon: FaWhatsapp,
       completed: whatsappConfigured,
       cta: !whatsappConfigured ? 'whatsapp' : null,
