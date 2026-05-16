@@ -41,6 +41,17 @@ serve(async (req) => {
     const isStaleProcessing =
       media.status === "processing" && lastAttemptTs > 0 && Date.now() - lastAttemptTs > processingStaleMs;
 
+    if (media.status === "skipped") {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message:
+            "Arquivo ignorado por política de automação. Remova o bloqueio nas configurações antes de reprocessar.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 422 },
+      );
+    }
+
     if (media.status === "processing" && !isStaleProcessing) {
       return new Response(
         JSON.stringify({

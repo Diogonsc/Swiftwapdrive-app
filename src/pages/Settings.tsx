@@ -30,13 +30,15 @@ import {
   RefreshCw,
   Save,
   Shield,
+  ShieldX,
   Trash2,
 } from "@/lib/icons";
+import { AutomationSettingsTab } from "@/components/settings/AutomationSettingsTab";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-const VALID_TABS = ["whatsapp", "google", "routing", "general"] as const;
+const VALID_TABS = ["whatsapp", "google", "routing", "automation", "general"] as const;
 type SettingsTab = (typeof VALID_TABS)[number];
 type RuleFileType = "image" | "video" | "audio" | "document" | "all";
 
@@ -51,6 +53,9 @@ interface WhatsAppConnection {
   connected_at: string | null;
   provider: string | null;
   customer_phone_number?: string | null;
+  automation_paused: boolean;
+  automation_paused_at: string | null;
+  automation_pause_reason: string | null;
 }
 
 interface SubscriptionInfo {
@@ -104,7 +109,7 @@ export default function Settings() {
     const { data, error } = await supabase
       .from("whatsapp_connections")
       .select(
-        "id, label, phone_number_id, meta_phone_number_id, meta_waba_id, status, connected_at, provider, customer_phone_number",
+        "id, label, phone_number_id, meta_phone_number_id, meta_waba_id, status, connected_at, provider, customer_phone_number, automation_paused, automation_paused_at, automation_pause_reason",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: true });
@@ -467,6 +472,9 @@ export default function Settings() {
           connected_at: c.connected_at,
           provider: null,
           customer_phone_number: c.customer_phone_number,
+          automation_paused: c.automation_paused,
+          automation_paused_at: c.automation_paused_at,
+          automation_pause_reason: c.automation_pause_reason,
         }));
 
   const whatsappLabelById = (id: string) =>
@@ -522,7 +530,7 @@ export default function Settings() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full max-w-2xl grid-cols-4 overflow-x-auto">
+        <TabsList className="grid w-full max-w-2xl grid-cols-5 overflow-x-auto">
           <TabsTrigger value="whatsapp" className="gap-2">
             <FaWhatsapp className="h-4 w-4" />
             <span className="hidden sm:inline">WhatsApp</span>
@@ -534,6 +542,10 @@ export default function Settings() {
           <TabsTrigger value="routing" className="gap-2">
             <LinkIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Roteamento</span>
+          </TabsTrigger>
+          <TabsTrigger value="automation" className="gap-2">
+            <ShieldX className="h-4 w-4" />
+            <span className="hidden sm:inline">Automação</span>
           </TabsTrigger>
           <TabsTrigger value="general" className="gap-2">
             <FolderTree className="h-4 w-4" />
@@ -771,6 +783,25 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="automation" className="space-y-6">
+          <AutomationSettingsTab
+            userId={user?.id}
+            whatsappConnections={whatsappRows.map((item) => ({
+              id: item.id,
+              label: item.label,
+              phone_number_id: item.phone_number_id ?? null,
+              meta_phone_number_id: item.meta_phone_number_id ?? null,
+              customer_phone_number: item.customer_phone_number ?? null,
+              status: item.status,
+              connected_at: item.connected_at,
+              automation_paused: item.automation_paused,
+              automation_paused_at: item.automation_paused_at,
+              automation_pause_reason: item.automation_pause_reason,
+            }))}
+            onRefresh={loadWhatsAppRows}
+          />
         </TabsContent>
 
         <TabsContent value="general" className="space-y-6">

@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 type MediaType = "image" | "video" | "audio" | "document";
-type LogStatus = "success" | "error" | "pending";
+type LogStatus = "success" | "error" | "pending" | "skipped";
 
 interface LogEntry {
   id: string;
@@ -50,6 +50,7 @@ const statusConfig: Record<LogStatus, { icon: LucideIcon; color: string; label: 
   success: { icon: CheckCircle2, color: "text-success", label: "Salvo" },
   error: { icon: XCircle, color: "text-destructive", label: "Erro" },
   pending: { icon: Clock, color: "text-warning", label: "Processando" },
+  skipped: { icon: XCircle, color: "text-muted-foreground", label: "Ignorado" },
 };
 
 function formatTime(date: Date): string {

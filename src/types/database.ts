@@ -13,7 +13,8 @@ export type HealthCheckType = 'whatsapp_token' | 'whatsapp_webhook' | 'google_to
 export type HealthStatus = 'healthy' | 'warning' | 'critical' | 'unknown'
 export type MediaType = 'image' | 'video' | 'audio' | 'document'
 export type PlanType = 'free' | 'starter' | 'pro' | 'business' | 'professional' | 'scale'
-export type SyncStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type SyncStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'skipped'
+export type ContactSyncRule = 'block' | 'allow'
 
 export interface Database {
   public: {
@@ -265,6 +266,103 @@ export interface Database {
           created_at?: string
         }
       }
+      whatsapp_connections: {
+        Row: {
+          id: string
+          user_id: string
+          label: string | null
+          phone_number_id: string
+          customer_phone_number: string | null
+          meta_phone_number_id: string | null
+          meta_waba_id: string | null
+          status: ConnectionStatus
+          connected_at: string | null
+          provider: string | null
+          automation_paused: boolean
+          automation_paused_at: string | null
+          automation_pause_reason: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          label?: string | null
+          phone_number_id: string
+          customer_phone_number?: string | null
+          meta_phone_number_id?: string | null
+          meta_waba_id?: string | null
+          status?: ConnectionStatus
+          connected_at?: string | null
+          provider?: string | null
+          automation_paused?: boolean
+          automation_paused_at?: string | null
+          automation_pause_reason?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          label?: string | null
+          phone_number_id?: string
+          customer_phone_number?: string | null
+          meta_phone_number_id?: string | null
+          meta_waba_id?: string | null
+          status?: ConnectionStatus
+          connected_at?: string | null
+          provider?: string | null
+          automation_paused?: boolean
+          automation_paused_at?: string | null
+          automation_pause_reason?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      contact_sync_blocks: {
+        Row: {
+          id: string
+          user_id: string
+          whatsapp_connection_id: string | null
+          sender_phone_normalized: string
+          sender_display_name: string | null
+          rule: ContactSyncRule
+          reason: string | null
+          blocked_until: string | null
+          source: string
+          created_at: string
+          updated_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          whatsapp_connection_id?: string | null
+          sender_phone_normalized: string
+          sender_display_name?: string | null
+          rule?: ContactSyncRule
+          reason?: string | null
+          blocked_until?: string | null
+          source?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          whatsapp_connection_id?: string | null
+          sender_phone_normalized?: string
+          sender_display_name?: string | null
+          rule?: ContactSyncRule
+          reason?: string | null
+          blocked_until?: string | null
+          source?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+        }
+      }
       subscriptions: {
         Row: {
           id: string
@@ -338,6 +436,14 @@ export interface Database {
           p_user_id: string
         }
         Returns: void
+      }
+      check_media_automation_allowed: {
+        Args: {
+          p_user_id: string
+          p_connection_id: string
+          p_sender_phone: string
+        }
+        Returns: Json
       }
     }
   }

@@ -10,6 +10,9 @@ export interface WhatsAppConnection {
   customer_phone_number: string | null;
   status: ConnectionStatus;
   connected_at: string | null;
+  automation_paused: boolean;
+  automation_paused_at: string | null;
+  automation_pause_reason: string | null;
 }
 
 export interface GoogleDriveAccount {
@@ -71,7 +74,7 @@ export function useConnections(userId?: string): UseConnectionsResult {
         supabase
           .from("whatsapp_connections")
           .select(
-            "id, label, phone_number_id, customer_phone_number, status, connected_at",
+            "id, label, phone_number_id, customer_phone_number, status, connected_at, automation_paused, automation_paused_at, automation_pause_reason",
           )
           .eq("user_id", userId)
           .order("created_at", { ascending: true }),

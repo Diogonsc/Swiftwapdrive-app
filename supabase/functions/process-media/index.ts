@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -538,6 +539,43 @@ Deno.serve(async (req) => {
     // Plan limits (files/month)
     const planState = await enforcePlanBeforeProcessing(userId);
 
+    const gate = await assertAutomationAllowed(supabase, {
+      userId,
+      connectionId: media.whatsapp_connection_id as string | null,
+      senderPhone: media.sender_phone as string | null,
+    });
+
+    if (!gate.allowed) {
+      await supabase
+        .from("media_files")
+        .update({
+          status: "skipped",
+          error_message: gate.reason,
+          is_permanent_failure: true,
+        })
+        .eq("id", mediaFileId);
+
+      await supabase.from("sync_logs").insert({
+        user_id: userId,
+        media_file_id: mediaFileId,
+        action: "automation_skipped",
+        status: "completed",
+        message: gate.reason,
+        metadata: {
+          layer: gate.layer,
+          reason: gate.reason,
+          sender_phone: media.sender_phone,
+          connection_id: media.whatsapp_connection_id,
+        },
+        source: "process-media",
+      });
+
+      return new Response(
+        JSON.stringify({ success: true, message: `Arquivo ignorado por política: ${gate.reason}` }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // User settings control which media types are processed
     const { data: settings } = await supabase
       .from("user_settings")
@@ -749,7 +787,7 @@ Deno.serve(async (req) => {
 
       const retryCount = (currentMedia?.retry_count || 0) + 1;
       const rawMessage = String(err);
-      const policyFailure = /Limite do plano|desativada nas configurações|desativado nas configurações/i.test(
+      const policyFailure = /Limite do plano|desativada nas configurações|desativado nas configurações|Automação pausada|Contato bloqueado|Conta desativada/i.test(
         rawMessage,
       );
       const isPermanentFailure = policyFailure || retryCount >= 3;

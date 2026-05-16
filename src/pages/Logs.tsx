@@ -47,6 +47,7 @@ import {
   Eye,
   Loader2,
   ExternalLink,
+  ShieldX,
 } from "@/lib/icons";
 import { LogEntry, MediaType } from "@/components/ui/ActivityLog";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,6 +67,7 @@ const statusOptions = [
   { value: "success", label: "Sucesso" },
   { value: "pending", label: "Pendente" },
   { value: "error", label: "Erro" },
+  { value: "skipped", label: "Ignorado" },
 ];
 
 const StatusBadge = ({ status }: { status: string }) => {
@@ -89,6 +91,13 @@ const StatusBadge = ({ status }: { status: string }) => {
         <Badge variant="outline" className="gap-1 bg-destructive/10 text-destructive border-destructive/30">
           <XCircle className="h-3 w-3" />
           Erro
+        </Badge>
+      );
+    case "skipped":
+      return (
+        <Badge variant="outline" className="gap-1 bg-slate-500/10 text-slate-500 border-slate-500/30">
+          <ShieldX className="h-3 w-3" />
+          Ignorado
         </Badge>
       );
     default:
@@ -185,9 +194,10 @@ export default function Logs() {
   const itemsPerPage = 10;
 
   // Função para mapear status do banco para o tipo LogStatus
-  const mapStatus = (status: string): "success" | "error" | "pending" => {
+  const mapStatus = (status: string): "success" | "error" | "pending" | "skipped" => {
     if (status === 'completed') return 'success';
     if (status === 'failed') return 'error';
+    if (status === 'skipped') return 'skipped';
     return 'pending';
   };
 
@@ -214,9 +224,12 @@ export default function Logs() {
           success: 'completed',
           error: 'failed',
           pending: 'pending',
+          skipped: 'skipped',
         };
         if (statusFilter === 'pending') {
           query = query.in('status', ['pending', 'processing']);
+        } else if (statusFilter === 'skipped') {
+          query = query.eq('status', 'skipped');
         } else {
           query = query.eq('status', statusMap[statusFilter]);
         }
@@ -667,7 +680,8 @@ export default function Logs() {
                     <span className="text-sm text-muted-foreground">Status</span>
                     <StatusBadge status={
                       selectedLog.status === 'completed' ? 'success' :
-                      selectedLog.status === 'failed' ? 'error' : 'pending'
+                      selectedLog.status === 'failed' ? 'error' :
+                      selectedLog.status === 'skipped' ? 'skipped' : 'pending'
                     } />
                   </div>
 

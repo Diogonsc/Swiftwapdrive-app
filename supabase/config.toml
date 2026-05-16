@@ -12,10 +12,12 @@ enabled = true
 # WhatsApp Webhook - Público (recebe webhooks do Meta)
 [functions.whatsapp-webhook]
 verify_jwt = false
+import_map = "./functions/import_map.json"
 
 # Process Media - Interno (chamado pelo webhook)
 [functions.process-media]
 verify_jwt = false
+import_map = "./functions/import_map.json"
 
 # Send Push - Interno (chamado pelo process-media)
 [functions.send-push]

@@ -2,6 +2,7 @@
 // Swiftwapdrive - Webhook Meta Cloud API WhatsApp
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { assertAutomationAllowed, logAutomationSkip } from '../_shared/automationPolicy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -171,6 +172,45 @@ Deno.serve(async (req) => {
           .maybeSingle()
 
         if (exists) continue
+
+        const gate = await assertAutomationAllowed(supabase, {
+          userId: activeConnection.user_id,
+          connectionId: activeConnection.id,
+          senderPhone: from,
+        })
+
+        if (!gate.allowed) {
+          if (gate.layer === 'system') {
+            await supabase.from('sync_logs').insert({
+              user_id: activeConnection.user_id,
+              media_file_id: null,
+              action: 'automation_policy_check_failed',
+              status: 'completed',
+              message: gate.reason,
+              metadata: {
+                layer: gate.layer,
+                reason: gate.reason,
+                sender_phone: from,
+                sender_name: profileName,
+                whatsapp_message_id: messageId,
+                whatsapp_connection_id: activeConnection.id,
+                meta_phone_number_id: phoneNumberId,
+              },
+              source: 'whatsapp-webhook',
+            })
+          } else {
+            await logAutomationSkip(supabase, {
+              userId: activeConnection.user_id,
+              connectionId: activeConnection.id,
+              senderPhone: from,
+              senderName: profileName,
+              whatsappMessageId: messageId,
+              metaPhoneNumberId: phoneNumberId ?? null,
+              policy: gate,
+            })
+            continue
+          }
+        }
 
         const { data: mediaFile } = await supabase
           .from('media_files')
