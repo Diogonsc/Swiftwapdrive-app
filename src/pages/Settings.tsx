@@ -870,18 +870,26 @@ export default function Settings() {
                 <Label>Notificar em erros</Label>
                 <Switch
                   checked={generalConfig.notificationOnError}
-                  onCheckedChange={(checked) =>
+                  onCheckedChange={async (checked) => {
                     setGeneralConfig((prev) => ({ ...prev, notificationOnError: checked }))
-                  }
+                    await supabase
+                      .from('user_settings')
+                      .update({ notification_on_error: checked })
+                      .eq('user_id', user?.id)
+                  }}
                 />
               </div>
               <div className="flex items-center justify-between">
                 <Label>Notificar em sucesso</Label>
                 <Switch
                   checked={generalConfig.notificationOnSuccess}
-                  onCheckedChange={(checked) =>
+                  onCheckedChange={async (checked) => {
                     setGeneralConfig((prev) => ({ ...prev, notificationOnSuccess: checked }))
-                  }
+                    await supabase
+                      .from('user_settings')
+                      .update({ notification_on_success: checked })
+                      .eq('user_id', user?.id)
+                  }}
                 />
               </div>
               <Separator />

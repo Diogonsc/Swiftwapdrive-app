@@ -309,6 +309,58 @@ async function cacheFolderId(
     .select()
 }
 
+function buildFileName(params: {
+  fileType: string
+  receivedAt: string
+  senderName: string | null | undefined
+  senderPhone: string | null | undefined
+  originalFileName: string | null | undefined
+}): string {
+  const { fileType, receivedAt, senderName, senderPhone, originalFileName } = params
+
+  // 1. Data de recebimento em ISO 8601
+  const date = new Date(receivedAt)
+  const datePart = date.toISOString().slice(0, 10) // YYYY-MM-DD
+
+  // 2. Remetente: nome com fallback para telefone, fallback para Unknown
+  let senderPart = 'Unknown'
+  if (senderName && senderName.trim().length > 0) {
+    senderPart = senderName
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') // remove acentos
+      .replace(/[^a-zA-Z0-9\s-]/g, '') // remove caracteres especiais
+      .trim()
+      .replace(/\s+/g, '-')            // espaços → hífens
+  } else if (senderPhone && senderPhone.trim().length > 0) {
+    senderPart = senderPhone.trim().replace(/\D/g, '') // só dígitos
+  }
+
+  // 3. Extensão: extrair do nome original ou inferir do tipo
+  const extensionMap: Record<string, string> = {
+    image: '.jpg',
+    video: '.mp4',
+    audio: '.bin',
+    document: '.bin',
+  }
+  let extension = extensionMap[fileType] ?? '.bin'
+  if (originalFileName) {
+    const dotIndex = originalFileName.lastIndexOf('.')
+    if (dotIndex !== -1 && dotIndex < originalFileName.length - 1) {
+      const ext = originalFileName.slice(dotIndex).toLowerCase()
+      // Aceitar extensão original apenas se for legível (não wamid)
+      if (ext.length <= 5 && !originalFileName.includes('wamid')) {
+        extension = ext
+      }
+    }
+  }
+
+  // 4. Tipo normalizado
+  const typePart = fileType || 'file'
+
+  return `${typePart}_${datePart}_${senderPart}${extension}`
+}
+
 async function uploadToGoogleDrive(
   token: string,
   fileName: string,
@@ -760,9 +812,17 @@ Deno.serve(async (req) => {
       await releaseUserLock(userId)
     }
 
+    const fileName = buildFileName({
+      fileType: media.file_type as string,
+      receivedAt: (media as { received_at?: string }).received_at ?? new Date().toISOString(),
+      senderName: media.sender_name as string | null,
+      senderPhone: media.sender_phone as string | null,
+      originalFileName: media.file_name as string | null,
+    })
+
     const { fileId: driveFileId, webViewLink } = await uploadToGoogleDrive(
       googleToken!,
-      media.file_name,
+      fileName,
       fileBuffer,
       media.mime_type || contentType,
       targetFolderId,
@@ -772,6 +832,7 @@ Deno.serve(async (req) => {
       .from("media_files")
       .update({
         status: "completed",
+        file_name: fileName,
         google_drive_file_id: driveFileId,
         google_drive_url: webViewLink,
         google_drive_folder_id: targetFolderId,
