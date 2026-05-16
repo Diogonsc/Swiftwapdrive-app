@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -458,6 +459,24 @@ async function enforcePlanBeforeProcessing(userId: string) {
   return { limit, usedBefore, overageEnabled, planName }
 }
 
+async function getOverageSubscriptionItemId(userId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('subscriptions')
+    .select('overage_subscription_item_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  return data?.overage_subscription_item_id ?? null
+}
+
+async function getStripeCustomerId(userId: string): Promise<string> {
+  const { data } = await supabase
+    .from('subscriptions')
+    .select('stripe_customer_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  return data?.stripe_customer_id ?? ''
+}
+
 async function registerPlanUsage(
   userId: string,
   mediaFileId: string,
@@ -467,6 +486,25 @@ async function registerPlanUsage(
 ) {
   // Incremento atômico via RPC — evita race condition em webhooks paralelos
   await supabase.rpc('increment_files_used', { p_user_id: userId })
+
+  // Se está em excedente, reportar meter event ao Stripe
+  if (usedBefore >= (limit ?? Infinity)) {
+    try {
+      const stripeSecretKey = Deno.env.get('STRIPE_SECRET_KEY')!
+      const stripe = new Stripe(stripeSecretKey, { apiVersion: '2024-11-20' })
+      await stripe.billing.meterEvents.create({
+        event_name: 'arquivos_excedentes',
+        payload: {
+          value: '1',
+          stripe_customer_id: await getStripeCustomerId(userId),
+        },
+        timestamp: Math.floor(Date.now() / 1000),
+      })
+    } catch (stripeErr) {
+      // Não bloquear o fluxo por falha no reporte — logar e seguir
+      console.error('[registerPlanUsage] Falha ao reportar meter event:', stripeErr)
+    }
+  }
 
   if (!limit || limit <= 0) return
 
@@ -538,6 +576,35 @@ Deno.serve(async (req) => {
 
     // Plan limits (files/month)
     const planState = await enforcePlanBeforeProcessing(userId);
+
+    // Bloquear se limite atingido e overage desativado
+    if (planState.usedBefore >= planState.limit && !planState.overageEnabled) {
+      await supabase.from('media_files').update({
+        status: 'skipped',
+        error_message: `Limite do plano atingido (${planState.usedBefore}/${planState.limit}). Excedente desativado para esta conta.`,
+        is_permanent_failure: true,
+      }).eq('id', mediaFileId)
+
+      await supabase.from('sync_logs').insert({
+        user_id: userId,
+        media_file_id: mediaFileId,
+        action: 'automation_skipped',
+        status: 'completed',
+        message: `Limite do plano atingido — excedente desativado`,
+        metadata: {
+          layer: 'plan',
+          used: planState.usedBefore,
+          limit: planState.limit,
+          overage_enabled: false,
+        },
+        source: 'process-media',
+      })
+
+      return new Response(
+        JSON.stringify({ success: true, message: 'Arquivo ignorado: limite do plano atingido e excedente desativado' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
 
     const gate = await assertAutomationAllowed(supabase, {
       userId,

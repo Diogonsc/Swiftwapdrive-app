@@ -106,9 +106,17 @@ Deno.serve(async (req: Request) => {
   })
 
   try {
+    const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID')
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      { price: priceId, quantity: 1 },
+    ]
+    if (overagePriceId) {
+      lineItems.push({ price: overagePriceId })
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: lineItems,
       customer_email: email,
       client_reference_id: userId,
       success_url: 'https://www.swiftwapdrive.com/dashboard?checkout=success',

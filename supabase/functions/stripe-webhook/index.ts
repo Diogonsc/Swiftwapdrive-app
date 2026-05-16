@@ -14,28 +14,36 @@ const PRICE_TO_PLAN: Record<
     plan: string
     plan_name: string
     plan_price: number
-    monthly_file_limit: number | null
+    monthly_file_limit: number
   }
 > = {
   price_1TSQUV0sgLseC26AakPcHCSo: {
     plan: 'starter',
     plan_name: 'Starter',
-    plan_price: 9700,
-    monthly_file_limit: 500,
+    plan_price: 5900,
+    monthly_file_limit: 80,
   },
   price_1TSQVY0sgLseC26ANk1YOutv: {
     plan: 'professional',
     plan_name: 'Profissional',
-    plan_price: 19700,
-    monthly_file_limit: 2000,
+    plan_price: 9700,
+    monthly_file_limit: 200,
   },
   price_1TSQWQ0sgLseC26AFTt3xkRc: {
     plan: 'scale',
     plan_name: 'Scale',
-    plan_price: 39700,
-    monthly_file_limit: null,
+    plan_price: 24700,
+    monthly_file_limit: 600,
   },
 }
+
+/** Eventos Stripe tratados por este webhook (configurar os mesmos no Dashboard) */
+const HANDLED_STRIPE_EVENTS = [
+  'checkout.session.completed',
+  'invoice.paid',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+] as const
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -131,6 +139,8 @@ Deno.serve(async (req: Request) => {
         monthly_file_limit: planData.monthly_file_limit,
         files_used_current_month: 0,
         overage_enabled: true,
+        status: 'active',
+        is_active: true,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' },
@@ -144,13 +154,95 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    // Buscar subscription do Stripe para salvar IDs do ciclo e item de excedente
+    if (session.subscription) {
+      const stripeSubscription = await stripe.subscriptions.retrieve(
+        session.subscription as string
+      )
+      const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
+      const overageItem = stripeSubscription.items.data.find(
+        item => item.price.id === overagePriceId
+      )
+      await supabase.from('subscriptions').update({
+        stripe_subscription_id: stripeSubscription.id,
+        stripe_customer_id: stripeSubscription.customer as string,
+        overage_subscription_item_id: overageItem?.id ?? null,
+        overage_price_id: overagePriceId || null,
+        current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+        current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+      }).eq('user_id', supabaseUserId)
+    }
+
     return new Response(JSON.stringify({ received: true }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 
-  // Demais eventos: acknowledge (handlers adicionais podem ser encadeados aqui)
+  if (event.type === 'invoice.paid') {
+    const invoice = event.data.object as Stripe.Invoice
+    const customerId = invoice.customer as string
+    const subscriptionId = invoice.subscription as string | null
+
+    if (!subscriptionId) {
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Buscar novo período da subscription
+    const stripeSubscription = await stripe.subscriptions.retrieve(subscriptionId)
+
+    // Resetar contador e atualizar período
+    const { error: resetError } = await supabase
+      .from('subscriptions')
+      .update({
+        files_used_current_month: 0,
+        current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+        current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('stripe_customer_id', customerId)
+
+    if (resetError) {
+      console.error('invoice.paid: erro ao resetar contador:', resetError)
+    }
+  }
+
+  if (event.type === 'customer.subscription.updated') {
+    const sub = event.data.object as Stripe.Subscription
+    const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
+    const overageItem = sub.items.data.find(item => item.price.id === overagePriceId)
+
+    await supabase
+      .from('subscriptions')
+      .update({
+        status: sub.status === 'active' ? 'active' : sub.status,
+        is_active: sub.status === 'active',
+        current_period_start: new Date(sub.current_period_start * 1000).toISOString(),
+        current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+        overage_subscription_item_id: overageItem?.id ?? null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('stripe_subscription_id', sub.id)
+  }
+
+  if (event.type === 'customer.subscription.deleted') {
+    const sub = event.data.object as Stripe.Subscription
+
+    await supabase
+      .from('subscriptions')
+      .update({
+        status: 'canceled',
+        is_active: false,
+        manually_disabled: false,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('stripe_subscription_id', sub.id)
+  }
+
+  // Demais eventos (não listados em HANDLED_STRIPE_EVENTS): acknowledge
   return new Response(JSON.stringify({ received: true }), {
     status: 200,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
