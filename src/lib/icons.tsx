@@ -50,6 +50,7 @@ import {
   LuInbox,
   LuInfo,
   LuLayoutDashboard,
+  LuLanguages,
   LuLink,
   LuLink2,
   LuLoaderCircle,
@@ -125,6 +126,7 @@ export const Shield = LuShieldHalf;
 export const Users = LuUsers;
 export const RefreshCw = LuRefreshCw;
 export const Info = LuInfo;
+export const Languages = LuLanguages;
 export const Link = LuLink;
 export const Link2 = LuLink2;
 export const Image = LuImage;

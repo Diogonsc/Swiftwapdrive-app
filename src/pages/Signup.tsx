@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from 'react-i18next'
 import { Link } from "react-router-dom";
 import { AuthBranding } from "@/components/auth/AuthBranding";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ function isPlanSlug(value: string | null): value is PlanSlug {
 }
 
 export default function Signup() {
+  const { t } = useTranslation()
   const [step, setStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,6 +90,7 @@ export default function Signup() {
   const goToStep2 = () => {
     if (!canAdvanceStep1) {
       if (!fullName.trim()) {
+        // TODO: i18n
         toast({ title: "Nome obrigatório", description: "Informe seu nome completo.", variant: "destructive" });
         return;
       }
@@ -227,7 +230,7 @@ export default function Signup() {
               <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
             </div>
             <h1 className="text-xl font-bold">Swiftwapdrive</h1>
-            <p className="text-sm text-muted-foreground">WhatsApp → Google Drive</p>
+            <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
           <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
@@ -240,7 +243,7 @@ export default function Signup() {
             {step === 1 ? (
               <>
                 <CardHeader className="space-y-1 pb-6">
-                  <CardTitle className="text-2xl font-bold">Criar conta</CardTitle>
+                  <CardTitle className="text-2xl font-bold">{t('auth.signup')}</CardTitle>
                   <CardDescription>Informe seus dados para continuar e escolher um plano.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -257,7 +260,7 @@ export default function Signup() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
+                    <Label htmlFor="email">{t('auth.email')}</Label>
                     <Input
                       id="email"
                       type="email"
@@ -269,7 +272,7 @@ export default function Signup() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password">Senha</Label>
+                    <Label htmlFor="password">{t('auth.password')}</Label>
                     <div className="relative">
                       <Input
                         id="password"
@@ -325,9 +328,9 @@ export default function Signup() {
                     Continuar
                   </Button>
                   <p className="text-sm text-muted-foreground text-center">
-                    Já tem uma conta?{" "}
+                    {t('auth.hasAccount')}{" "}
                     <Link to="/login" className="text-primary font-medium hover:underline">
-                      Fazer login
+                      {t('auth.login')}
                     </Link>
                   </p>
                 </CardFooter>
@@ -389,9 +392,9 @@ export default function Signup() {
                     )}
                   </Button>
                   <p className="text-sm text-muted-foreground text-center sm:text-left">
-                    Já tem uma conta?{" "}
+                    {t('auth.hasAccount')}{" "}
                     <Link to="/login" className="text-primary font-medium hover:underline">
-                      Fazer login
+                      {t('auth.login')}
                     </Link>
                   </p>
                 </CardFooter>

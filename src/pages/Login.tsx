@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { AuthBranding } from '@/components/auth/AuthBranding'
@@ -11,6 +12,7 @@ import { Loader2, Eye, EyeOff } from '@/lib/icons'
 import logo from "@/assets/logo.png"
 
 export default function Login() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -29,6 +31,7 @@ export default function Login() {
     const { error } = await signIn(email, password)
 
     if (error) {
+      // TODO: i18n
       toast({
         title: 'Erro ao fazer login',
         description: error.message,
@@ -38,6 +41,7 @@ export default function Login() {
       return
     }
 
+    // TODO: i18n
     toast({
       title: 'Login realizado!',
       description: 'Bem-vindo de volta ao Swiftwapdrive.',
@@ -61,12 +65,12 @@ export default function Login() {
                   <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
             <h1 className="text-xl font-bold">Swiftwapdrive</h1>
-            <p className="text-sm text-muted-foreground">WhatsApp → Google Drive</p>
+            <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
             <CardHeader className="space-y-1 pb-6">
-              <CardTitle className="text-2xl font-bold">Entrar</CardTitle>
+              <CardTitle className="text-2xl font-bold">{t('auth.login')}</CardTitle>
               <CardDescription>
                 Use seu email e senha para acessar sua conta.
               </CardDescription>
@@ -74,7 +78,7 @@ export default function Login() {
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('auth.email')}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -86,7 +90,7 @@ export default function Login() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Senha</Label>
+                  <Label htmlFor="password">{t('auth.password')}</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -118,22 +122,22 @@ export default function Login() {
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Entrando...
+                      {t('auth.sending')}
                     </>
                   ) : (
-                    'Entrar'
+                    t('auth.login')
                   )}
                 </Button>
                 <Link
                   to="/forgot-password"
                   className="text-sm text-muted-foreground hover:text-primary"
                 >
-                  Esqueci minha senha
+                  {t('auth.forgotPassword')}
                 </Link>
                 <p className="text-sm text-muted-foreground text-center">
-                  Não tem uma conta?{' '}
+                  {t('auth.noAccount')}{' '}
                   <Link to="/signup" className="text-primary font-medium hover:underline">
-                    Criar conta
+                    {t('auth.createAccount')}
                   </Link>
                 </p>
               </CardFooter>

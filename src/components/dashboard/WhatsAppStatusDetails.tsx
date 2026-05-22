@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Clock, AlertCircle, RefreshCw } from "@/lib/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,8 @@ export function WhatsAppStatusDetails({
   onWhatsAppConnected,
   isRefreshing,
 }: WhatsAppStatusDetailsProps) {
+  const { t, i18n } = useTranslation()
+
   const getStatusConfig = () => {
     switch (status) {
       case "connected":
@@ -31,7 +34,7 @@ export function WhatsAppStatusDetails({
           icon: CheckCircle2,
           color: "text-emerald-500",
           bgColor: "bg-emerald-500/10",
-          label: "Conectado",
+          label: t('dashboard.connected'),
           badgeVariant: "default" as const,
         };
       case "pending":
@@ -39,7 +42,7 @@ export function WhatsAppStatusDetails({
           icon: Clock,
           color: "text-amber-500",
           bgColor: "bg-amber-500/10",
-          label: "Configurando...",
+          label: "Configurando...", // TODO: i18n
           badgeVariant: "secondary" as const,
         };
       case "error":
@@ -47,7 +50,7 @@ export function WhatsAppStatusDetails({
           icon: AlertCircle,
           color: "text-destructive",
           bgColor: "bg-destructive/10",
-          label: "Erro",
+          label: t('connections.error'),
           badgeVariant: "destructive" as const,
         };
       default:
@@ -55,7 +58,7 @@ export function WhatsAppStatusDetails({
           icon: AlertCircle,
           color: "text-muted-foreground",
           bgColor: "bg-muted",
-          label: "Desconectado",
+          label: t('dashboard.disconnected'),
           badgeVariant: "outline" as const,
         };
     }
@@ -66,7 +69,7 @@ export function WhatsAppStatusDetails({
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return "—";
-    return new Date(dateString).toLocaleString("pt-BR", {
+    return new Date(dateString).toLocaleString(i18n.language === 'en' ? 'en-US' : 'pt-BR', {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -83,7 +86,7 @@ export function WhatsAppStatusDetails({
             <div className={`p-1.5 rounded-full ${config.bgColor}`}>
               <StatusIcon className={`h-4 w-4 ${config.color}`} />
             </div>
-            Status do WhatsApp
+            {t('dashboard.whatsappStatus')}
           </CardTitle>
           <div className="flex items-center gap-2">
             <Badge variant={config.badgeVariant}>{config.label}</Badge>
@@ -106,7 +109,7 @@ export function WhatsAppStatusDetails({
         {status === 'connected' && businessNumber && (
           <div className="grid gap-2 text-sm">
             <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground shrink-0">Número / exibição:</span>
+              <span className="text-muted-foreground shrink-0">{t('dashboard.number')}:</span>
               <code className="text-xs bg-muted px-2 py-0.5 rounded text-right break-all">
                 {businessNumber}
               </code>
@@ -118,11 +121,11 @@ export function WhatsAppStatusDetails({
         {status !== 'disconnected' && (
           <div className="grid gap-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Conectado em:</span>
+              <span className="text-muted-foreground">{t('dashboard.connectedAt')}:</span>
               <span>{formatDate(connectedAt)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Última mensagem:</span>
+              <span className="text-muted-foreground">{t('dashboard.lastMessage')}:</span>
               <span>{formatDate(lastMessageAt)}</span>
             </div>
           </div>
@@ -132,6 +135,7 @@ export function WhatsAppStatusDetails({
         {status === 'disconnected' && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
+              {/* TODO: i18n — texto longo de conexão Meta */}
               Conecte seu WhatsApp Business com a API oficial da Meta (token permanente + Phone Number ID).
               Suas mídias continuam sendo recebidas no mesmo número dos seus clientes.
             </p>
@@ -146,6 +150,7 @@ export function WhatsAppStatusDetails({
         {status === 'error' && (
           <div className="space-y-3">
             <p className="text-sm text-destructive">
+              {/* TODO: i18n */}
               Houve um problema com a conexão. Tente reconectar.
             </p>
             <WhatsAppConnectButton

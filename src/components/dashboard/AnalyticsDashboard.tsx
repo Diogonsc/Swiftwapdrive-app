@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -35,24 +36,6 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
-function formatRelativeTime(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "agora";
-  if (mins < 60) return `${mins}min atrás`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h atrás`;
-  const days = Math.floor(hours / 24);
-  return `${days}d atrás`;
-}
-
-const typeConfig = {
-  image: { icon: Image, label: "Imagens", color: "text-blue-500" },
-  video: { icon: Video, label: "Vídeos", color: "text-purple-500" },
-  audio: { icon: FileAudio, label: "Áudios", color: "text-amber-500" },
-  document: { icon: FileText, label: "Documentos", color: "text-emerald-500" },
-};
-
 function StatItem({ icon: Icon, label, value, subValue, iconColor }: {
   icon: typeof Timer;
   label: string;
@@ -75,9 +58,28 @@ function StatItem({ icon: Icon, label, value, subValue, iconColor }: {
 }
 
 export function AnalyticsDashboard() {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const formatRelativeTime = (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "agora"; // TODO: i18n
+    if (mins < 60) return `${mins}${t('dashboard.minutesAgo')}`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}${t('dashboard.hoursAgo')}`;
+    const days = Math.floor(hours / 24);
+    return `${days}${t('dashboard.daysAgo')}`;
+  };
+
+  const typeConfig = {
+    image: { icon: Image, label: t('dashboard.images'), color: "text-blue-500" },
+    video: { icon: Video, label: t('dashboard.videos'), color: "text-purple-500" },
+    audio: { icon: FileAudio, label: t('dashboard.audio'), color: "text-amber-500" },
+    document: { icon: FileText, label: t('dashboard.documents'), color: "text-emerald-500" },
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -86,7 +88,6 @@ export function AnalyticsDashboard() {
       try {
         const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-        // Fetch all media files for user
         const { data: allFiles } = await supabase
           .from("media_files")
           .select("file_type, status, file_size_bytes, file_name, error_message, received_at, processed_at")
@@ -99,7 +100,6 @@ export function AnalyticsDashboard() {
 
         const totalProcessed = allFiles.filter(f => f.status === "completed").length;
 
-        // Avg processing time (completed files with both timestamps)
         const withTimes = allFiles.filter(f => f.status === "completed" && f.received_at && f.processed_at);
         let avgMs = 0;
         if (withTimes.length > 0) {
@@ -115,35 +115,30 @@ export function AnalyticsDashboard() {
             ? `${(avgMs / 1000).toFixed(1)}s`
             : `${(avgMs / 60000).toFixed(1)}min`;
 
-        // Failed in last 24h
         const failedLast24h = allFiles.filter(
           f => f.status === "failed" && f.received_at && f.received_at >= since24h
         ).length;
 
-        // Success rate
         const total = allFiles.length;
         const successRate = total > 0 ? Math.round((totalProcessed / total) * 100) : 0;
 
-        // Last media
         const sorted = [...allFiles].sort((a, b) =>
           new Date(b.received_at).getTime() - new Date(a.received_at).getTime()
         );
         const lastMediaAt = sorted[0]?.received_at || null;
 
-        // Storage by type
         const typeMap: Record<string, { bytes: number; count: number }> = {};
         for (const f of allFiles) {
-          const t = f.file_type || "document";
-          if (!typeMap[t]) typeMap[t] = { bytes: 0, count: 0 };
-          typeMap[t].bytes += f.file_size_bytes || 0;
-          typeMap[t].count += 1;
+          const fileType = f.file_type || "document";
+          if (!typeMap[fileType]) typeMap[fileType] = { bytes: 0, count: 0 };
+          typeMap[fileType].bytes += f.file_size_bytes || 0;
+          typeMap[fileType].count += 1;
         }
         const storageByType = Object.entries(typeMap).map(([type, v]) => ({
           type,
           ...v,
         }));
 
-        // Recent errors (last 5)
         const recentErrors = allFiles
           .filter(f => f.status === "failed" && f.error_message)
           .sort((a, b) => new Date(b.received_at).getTime() - new Date(a.received_at).getTime())
@@ -177,63 +172,60 @@ export function AnalyticsDashboard() {
 
   return (
     <div className="space-y-4">
-      {/* Key Stats */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">Analytics Operacional</CardTitle>
+            <CardTitle className="text-base">{t('dashboard.operationalAnalytics')}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatItem
               icon={CheckCircle2}
-              label="Processados com sucesso"
+              label={t('dashboard.processedSuccess')}
               value={data.totalProcessed}
-              subValue={`${data.successRate}% taxa de sucesso`}
+              subValue={`${data.successRate}% ${t('dashboard.successRate')}`}
               iconColor="text-emerald-500"
             />
             <StatItem
               icon={Timer}
-              label="Tempo médio de processamento"
+              label={t('dashboard.avgProcessingTime')}
               value={data.avgProcessingTime}
               iconColor="text-blue-500"
             />
             <StatItem
               icon={XCircle}
-              label="Falhas nas últimas 24h"
+              label={t('dashboard.failuresLast24h')}
               value={data.failedLast24h}
               iconColor={data.failedLast24h > 0 ? "text-destructive" : "text-muted-foreground"}
             />
             <StatItem
               icon={Clock}
-              label="Última mídia recebida"
-              value={data.lastMediaAt ? formatRelativeTime(data.lastMediaAt) : "Nenhuma"}
+              label={t('dashboard.lastMediaReceived')}
+              value={data.lastMediaAt ? formatRelativeTime(data.lastMediaAt) : t('common.noResults')}
               iconColor="text-primary"
             />
           </div>
         </CardContent>
       </Card>
 
-      {/* Storage Breakdown + Recent Errors side by side */}
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Storage by Type */}
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <HardDrive className="h-4 w-4 text-primary" />
-              <CardTitle className="text-sm">Armazenamento por Tipo</CardTitle>
+              <CardTitle className="text-sm">{t('dashboard.storageByType')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.storageByType.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum arquivo ainda</p>
+              <p className="text-sm text-muted-foreground">{t('common.noResults')}</p>
             ) : (
               data.storageByType.map(({ type, bytes, count }) => {
                 const cfg = typeConfig[type as keyof typeof typeConfig] || typeConfig.document;
                 const TypeIcon = cfg.icon;
-                const totalBytes = data.storageByType.reduce((s, t) => s + t.bytes, 0);
+                const totalBytes = data.storageByType.reduce((s, item) => s + item.bytes, 0);
                 const pct = totalBytes > 0 ? Math.round((bytes / totalBytes) * 100) : 0;
 
                 return (
@@ -242,7 +234,7 @@ export function AnalyticsDashboard() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between text-xs mb-1">
                         <span className="font-medium text-foreground">{cfg.label}</span>
-                        <span className="text-muted-foreground">{count} arquivos · {formatBytes(bytes)}</span>
+                        <span className="text-muted-foreground">{count} {t('files.files')} · {formatBytes(bytes)}</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div
@@ -258,19 +250,18 @@ export function AnalyticsDashboard() {
           </CardContent>
         </Card>
 
-        {/* Recent Errors */}
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-destructive" />
-              <CardTitle className="text-sm">Erros Recentes</CardTitle>
+              <CardTitle className="text-sm">{t('dashboard.recentErrors')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             {data.recentErrors.length === 0 ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                Nenhum erro recente
+                {t('dashboard.noRecentErrors')}
               </div>
             ) : (
               <div className="space-y-2">

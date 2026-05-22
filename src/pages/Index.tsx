@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ConnectionsOverview } from "@/components/dashboard/ConnectionsOverview";
@@ -29,6 +30,7 @@ interface Metrics {
 }
 
 const Index = () => {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -306,6 +308,7 @@ const Index = () => {
       }
     } catch (error) {
       console.error('Error connecting Google Drive:', error);
+      // TODO: i18n
       toast.error("Erro ao conectar Google Drive");
     }
   };
@@ -314,9 +317,10 @@ const Index = () => {
     setIsRefreshing(true);
     try {
       await Promise.all([loadMetrics(), loadRecentActivity()]);
-      toast.success("Atividades atualizadas!");
+      toast.success(t('dashboard.update'));
     } catch (error) {
       console.error('Error refreshing:', error);
+      // TODO: i18n
       toast.error("Erro ao atualizar atividades");
     } finally {
       setIsRefreshing(false);
@@ -408,10 +412,10 @@ const Index = () => {
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Dashboard
+            {t('dashboard.title')}
           </h1>
           <p className="text-muted-foreground">
-            Monitore suas automações e gerencie conexões
+            {t('dashboard.subtitle')}
           </p>
         </div>
 
@@ -438,7 +442,7 @@ const Index = () => {
 
         {/* Connections */}
         <div className="mb-8 animate-fade-in min-w-0" style={{ animationDelay: "100ms" }}>
-          <h2 className="mb-4 text-lg font-semibold text-foreground">Conexões</h2>
+          <h2 className="mb-4 text-lg font-semibold text-foreground">{t('dashboard.connections')}</h2>
           <ConnectionsOverview
             whatsappStatus={whatsappStatus}
             googleDriveStatus={googleDriveStatus}
@@ -476,7 +480,7 @@ const Index = () => {
 
         {/* Metrics */}
         <div className="mb-8 animate-fade-in min-w-0" style={{ animationDelay: "300ms" }}>
-          <h2 className="mb-4 text-lg font-semibold text-foreground">Métricas</h2>
+          <h2 className="mb-4 text-lg font-semibold text-foreground">{t('dashboard.metrics')}</h2>
           <MetricsGrid metrics={metrics} />
         </div>
 

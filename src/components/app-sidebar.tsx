@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslation } from 'react-i18next'
 import {
   Activity,
   Cloud,
@@ -23,50 +24,60 @@ import {
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import logo from "@/assets/logo.png"
 
-// Dados do usuário e equipe
-const data = {
-  user: {
-    name: "Usuário",
-    email: "usuario@example.com",
-    avatar: "",
-  },
-  teams: [
-    {
-      name: "Swiftwapdrive",
-      logo: logo,
-      plan: " WhatsApp → Google Drive",
-    },
-  ],
-}
-
-const baseNavItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Conexões", url: "/connections", icon: Link2 },
-  { title: "Arquivos", url: "/files", icon: FolderOpen },
-  { title: "Logs", url: "/logs", icon: Activity },
-  { title: "Configurações", url: "/settings", icon: Settings2 },
-  { title: "Ajuda", url: "/help", icon: HelpCircle },
-]
-
-const adminNavItem = {
-  title: "Admin",
-  url: "/admin",
-  icon: Shield,
-  items: [
-    { title: "Dashboard", url: "/admin" },
-    { title: "Financeiro", url: "/admin/financial" },
-    { title: "Usuários", url: "/admin/users" },
-    { title: "Arquivos", url: "/admin/media" },
-    { title: "Logs", url: "/admin/logs" },
-    { title: "Configurações", url: "/admin/settings" },
-  ],
-}
-
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { t } = useTranslation()
   const { isAdmin } = useIsAdmin()
+
+  const data = React.useMemo(
+    () => ({
+      user: {
+        name: "Usuário",
+        email: "usuario@example.com",
+        avatar: "",
+      },
+      teams: [
+        {
+          name: "Swiftwapdrive",
+          logo: logo,
+          plan: ` ${t('header.tagline')}`,
+        },
+      ],
+    }),
+    [t],
+  )
+
+  const baseNavItems = React.useMemo(
+    () => [
+      { title: t('nav.dashboard'), url: "/", icon: LayoutDashboard },
+      { title: t('nav.connections'), url: "/connections", icon: Link2 },
+      { title: t('nav.files'), url: "/files", icon: FolderOpen },
+      { title: t('nav.logs'), url: "/logs", icon: Activity },
+      { title: t('nav.settings'), url: "/settings", icon: Settings2 },
+      { title: t('nav.help'), url: "/help", icon: HelpCircle },
+    ],
+    [t],
+  )
+
+  const adminNavItem = React.useMemo(
+    () => ({
+      title: t('nav.admin'),
+      url: "/admin",
+      icon: Shield,
+      items: [
+        { title: "Dashboard", url: "/admin" },
+        { title: "Financeiro", url: "/admin/financial" },
+        { title: "Usuários", url: "/admin/users" },
+        { title: "Arquivos", url: "/admin/media" },
+        { title: "Logs", url: "/admin/logs" },
+        { title: "Configurações", url: "/admin/settings" },
+      ],
+    }),
+    [t],
+  )
+
   const navItems = React.useMemo(
     () => (isAdmin ? [...baseNavItems, adminNavItem] : baseNavItems),
-    [isAdmin]
+    [isAdmin, baseNavItems, adminNavItem],
   )
 
   return (

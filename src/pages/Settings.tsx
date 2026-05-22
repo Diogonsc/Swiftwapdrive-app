@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -79,6 +80,7 @@ interface GeneralConfigState {
 }
 
 export default function Settings() {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = (VALID_TABS.includes(searchParams.get("tab") as SettingsTab)
@@ -259,7 +261,7 @@ export default function Settings() {
           notification_on_success: generalConfig.notificationOnSuccess,
         }, { onConflict: "user_id" });
       if (error) throw error;
-      toast.success("Configurações gerais salvas!");
+      toast.success(t('settings.general.saveSettings'));
     } catch (error) {
       console.error(error);
       toast.error("Erro ao salvar configurações");
@@ -445,18 +447,18 @@ export default function Settings() {
   };
 
   const statusBadge = (status: string) => {
-    if (status === "connected") return <Badge className="bg-primary/10 text-primary border-primary/20">Conectado</Badge>;
-    if (status === "pending") return <Badge variant="secondary">Pendente</Badge>;
-    if (status === "error") return <Badge variant="destructive">Erro</Badge>;
-    return <Badge variant="outline">Desconectado</Badge>;
+    if (status === "connected") return <Badge className="bg-primary/10 text-primary border-primary/20">{t('settings.google.connected')}</Badge>;
+    if (status === "pending") return <Badge variant="secondary">{t('connections.pending')}</Badge>;
+    if (status === "error") return <Badge variant="destructive">{t('connections.error')}</Badge>;
+    return <Badge variant="outline">{t('connections.disconnected')}</Badge>;
   };
 
   const ruleTypeLabel = (fileType: (typeof routingRules)[number]["file_type"]) => {
-    if (!fileType) return "Todos os tipos";
-    if (fileType === "image") return "Imagens";
-    if (fileType === "video") return "Vídeos";
-    if (fileType === "audio") return "Áudios";
-    return "Documentos";
+    if (!fileType) return t('logs.allTypes');
+    if (fileType === "image") return t('files.images');
+    if (fileType === "video") return t('files.videos');
+    if (fileType === "audio") return t('files.audio');
+    return t('files.documents');
   };
 
   const whatsappCardRows: WhatsAppConnection[] =
@@ -522,10 +524,10 @@ export default function Settings() {
     <AppLayout>
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Configurações
+          {t('settings.title')}
         </h1>
         <p className="text-muted-foreground">
-          Gerencie múltiplos números WhatsApp, contas Google Drive e regras de roteamento.
+          {t('settings.subtitle')}
         </p>
       </div>
 
@@ -533,30 +535,30 @@ export default function Settings() {
         <TabsList className="grid w-full max-w-2xl grid-cols-5 overflow-x-auto">
           <TabsTrigger value="whatsapp" className="gap-2">
             <FaWhatsapp className="h-4 w-4" />
-            <span className="hidden sm:inline">WhatsApp</span>
+            <span className="hidden sm:inline">{t('settings.tabs.whatsapp')}</span>
           </TabsTrigger>
           <TabsTrigger value="google" className="gap-2">
             <FaGoogleDrive className="h-4 w-4" />
-            <span className="hidden sm:inline">Google Drive</span>
+            <span className="hidden sm:inline">{t('settings.tabs.google')}</span>
           </TabsTrigger>
           <TabsTrigger value="routing" className="gap-2">
             <LinkIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Roteamento</span>
+            <span className="hidden sm:inline">{t('settings.tabs.routing')}</span>
           </TabsTrigger>
           <TabsTrigger value="automation" className="gap-2">
             <ShieldX className="h-4 w-4" />
-            <span className="hidden sm:inline">Automação</span>
+            <span className="hidden sm:inline">{t('settings.tabs.automation')}</span>
           </TabsTrigger>
           <TabsTrigger value="general" className="gap-2">
             <FolderTree className="h-4 w-4" />
-            <span className="hidden sm:inline">Geral</span>
+            <span className="hidden sm:inline">{t('settings.tabs.general')}</span>
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="whatsapp" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Números WhatsApp</CardTitle>
+              <CardTitle>{t('settings.whatsapp.title')}</CardTitle>
               {/* Remover completamente o alerta de limite de conexões WhatsApp */}
               {/* O Plano Essencial inclui 1 número WhatsApp — sem alerta de limite */}
             </CardHeader>
@@ -597,7 +599,7 @@ export default function Settings() {
                       </div>
                       <Button variant="destructive" size="sm" onClick={() => handleDisconnectWhatsApp(item.id)}>
                         <Trash2 className="h-4 w-4 mr-2" />
-                        Desconectar
+                        {t('settings.whatsapp.disconnect')}
                       </Button>
                     </div>
                   );
@@ -610,7 +612,7 @@ export default function Settings() {
         <TabsContent value="google" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Contas Google Drive</CardTitle>
+              <CardTitle>{t('settings.google.title')}</CardTitle>
               {/* Remover completamente o alerta de limite de conexões Google Drive */}
               {/* O Plano Essencial inclui 1 Google Drive — sem alerta de limite */}
             </CardHeader>
@@ -623,7 +625,7 @@ export default function Settings() {
                 />
                 <Button onClick={handleAuthorizeGoogle}>
                   <Shield className="mr-2 h-4 w-4" />
-                  Conectar Google Drive
+                  {t('settings.google.connect')}
                 </Button>
               </div>
 
@@ -659,11 +661,11 @@ export default function Settings() {
                         disabled={isRefreshingGoogle === account.id}
                       >
                         <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshingGoogle === account.id ? "animate-spin" : ""}`} />
-                        Renovar token
+                        {t('settings.google.renewToken')}
                       </Button>
                       <Button variant="destructive" onClick={() => handleDisconnectGoogle(account.id)}>
                         <Trash2 className="h-4 w-4 mr-2" />
-                        Desconectar
+                        {t('settings.whatsapp.disconnect')}
                       </Button>
                     </div>
                   </div>
@@ -676,9 +678,9 @@ export default function Settings() {
         <TabsContent value="routing" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Regras de roteamento</CardTitle>
+              <CardTitle>{t('settings.routing.title')}</CardTitle>
               <CardDescription>
-                Defina para qual conta Google cada número WhatsApp envia mídias, por tipo de arquivo.
+                {t('settings.routing.subtitle')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -735,11 +737,11 @@ export default function Settings() {
                       <SelectValue placeholder="Tipo" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Todos</SelectItem>
-                      <SelectItem value="image">Imagens</SelectItem>
-                      <SelectItem value="video">Vídeos</SelectItem>
-                      <SelectItem value="audio">Áudios</SelectItem>
-                      <SelectItem value="document">Documentos</SelectItem>
+                      <SelectItem value="all">{t('connections.allDefault').split('•')[0].trim()}</SelectItem>
+                      <SelectItem value="image">{t('files.images')}</SelectItem>
+                      <SelectItem value="video">{t('files.videos')}</SelectItem>
+                      <SelectItem value="audio">{t('files.audio')}</SelectItem>
+                      <SelectItem value="document">{t('files.documents')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -753,7 +755,7 @@ export default function Settings() {
               </div>
               <Button onClick={handleCreateRoutingRule}>
                 <LinkIcon className="mr-2 h-4 w-4" />
-                Criar regra
+                {t('settings.routing.addRule')}
               </Button>
 
               <div className="space-y-3 pt-2">
@@ -768,7 +770,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">{ruleTypeLabel(rule.file_type)}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        {rule.is_default && <Badge>Padrão</Badge>}
+                        {rule.is_default && <Badge>{t('settings.routing.default')}</Badge>}
                         <Switch
                           checked={rule.is_active}
                           onCheckedChange={(checked) => handleToggleRoutingRule(rule.id, checked)}
@@ -807,13 +809,13 @@ export default function Settings() {
         <TabsContent value="general" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Sincronização</CardTitle>
-              <CardDescription>Configure quais tipos de mídia serão sincronizados</CardDescription>
+              <CardTitle>{t('settings.general.title')}</CardTitle>
+              <CardDescription>{t('settings.general.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Sincronização automática</Label>
+                  <Label>{t('settings.general.autoSync')}</Label>
                   <p className="text-xs text-muted-foreground">Sincroniza automaticamente ao receber mídias</p>
                 </div>
                 <Switch
@@ -823,28 +825,28 @@ export default function Settings() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label>Sincronizar imagens</Label>
+                <Label>{t('settings.general.syncImages')}</Label>
                 <Switch
                   checked={generalConfig.syncImages}
                   onCheckedChange={(checked) => setGeneralConfig((prev) => ({ ...prev, syncImages: checked }))}
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Sincronizar vídeos</Label>
+                <Label>{t('settings.general.syncVideos')}</Label>
                 <Switch
                   checked={generalConfig.syncVideos}
                   onCheckedChange={(checked) => setGeneralConfig((prev) => ({ ...prev, syncVideos: checked }))}
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Sincronizar áudios</Label>
+                <Label>{t('settings.general.syncAudio')}</Label>
                 <Switch
                   checked={generalConfig.syncAudio}
                   onCheckedChange={(checked) => setGeneralConfig((prev) => ({ ...prev, syncAudio: checked }))}
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Sincronizar documentos</Label>
+                <Label>{t('settings.general.syncDocuments')}</Label>
                 <Switch
                   checked={generalConfig.syncDocuments}
                   onCheckedChange={(checked) => setGeneralConfig((prev) => ({ ...prev, syncDocuments: checked }))}
@@ -854,7 +856,7 @@ export default function Settings() {
               <div className="pt-4">
                 <Button onClick={handleSaveGeneral} disabled={isSaving}>
                   {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                  Salvar Configurações
+                  {t('settings.general.saveSettings')}
                 </Button>
               </div>
             </CardContent>
@@ -862,12 +864,12 @@ export default function Settings() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Notificações</CardTitle>
-              <CardDescription>Configure quando receber notificações</CardDescription>
+              <CardTitle>{t('settings.general.notifications')}</CardTitle>
+              <CardDescription>{t('settings.general.notificationsSubtitle')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
-                <Label>Notificar em erros</Label>
+                <Label>{t('settings.general.notifyOnError')}</Label>
                 <Switch
                   checked={generalConfig.notificationOnError}
                   onCheckedChange={async (checked) => {
@@ -880,7 +882,7 @@ export default function Settings() {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Notificar em sucesso</Label>
+                <Label>{t('settings.general.notifyOnSuccess')}</Label>
                 <Switch
                   checked={generalConfig.notificationOnSuccess}
                   onCheckedChange={async (checked) => {
@@ -899,7 +901,7 @@ export default function Settings() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Consumo do mês</CardTitle>
+              <CardTitle>{t('settings.general.monthlyUsage')}</CardTitle>
               <CardDescription>
                 {subscription?.plan_name ?? "Profissional"} —{" "}
                 {subscription?.monthly_file_limit ?? 200} mídias inclusas | R$ 0,25 por mídia excedente
@@ -907,18 +909,18 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Plano atual</span>
+                <span className="text-sm text-muted-foreground">{t('settings.general.currentPlan')}</span>
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                   {subscription?.plan_name ?? "Profissional"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Mídias processadas</span>
+                <span className="text-muted-foreground">{t('settings.general.filesProcessed')}</span>
                 <span className="font-semibold">
                   {subscription?.files_used_current_month ?? 0}
                   {" "}/{" "}
-                  {subscription?.monthly_file_limit ?? 200} inclusas
+                  {subscription?.monthly_file_limit ?? 200} {t('settings.general.included')}
                 </span>
               </div>
               <div className="w-full bg-muted rounded-full h-2">
@@ -959,7 +961,7 @@ export default function Settings() {
               )}
 
               <p className="text-xs text-muted-foreground">
-                O contador é zerado automaticamente a cada ciclo mensal.
+                {t('settings.general.counterReset')}
               </p>
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ActivityLog, LogEntry } from "@/components/ui/ActivityLog";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, RefreshCw } from "@/lib/icons";
@@ -12,13 +13,15 @@ interface RecentActivityProps {
 }
 
 export function RecentActivity({ entries, onRefresh, onViewAll, onReprocess, reprocessingId, isLoading }: RecentActivityProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="rounded-xl border border-border bg-card shadow-soft">
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <h2 className="font-semibold text-foreground">Atividade Recente</h2>
-          <p className="text-sm text-muted-foreground">Últimos arquivos processados</p>
+          <h2 className="font-semibold text-foreground">{t('dashboard.recentActivity')}</h2>
+          <p className="text-sm text-muted-foreground">{t('dashboard.lastProcessed')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -28,10 +31,10 @@ export function RecentActivity({ entries, onRefresh, onViewAll, onReprocess, rep
             disabled={isLoading}
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-            Atualizar
+            {t('dashboard.update')}
           </Button>
           <Button variant="outline" size="sm" onClick={onViewAll}>
-            Ver tudo
+            {t('dashboard.viewAll')}
             <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>

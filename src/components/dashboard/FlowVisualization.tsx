@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ArrowRight, CheckCircle2, FaGoogleDrive, FaWhatsapp, Server } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
@@ -8,13 +9,14 @@ interface FlowVisualizationProps {
 }
 
 export function FlowVisualization({ whatsappConnected, googleDriveConnected, isProcessing }: FlowVisualizationProps) {
+  const { t } = useTranslation()
   const allConnected = whatsappConnected && googleDriveConnected;
 
   return (
     <div className="rounded-xl border border-border bg-card p-6 shadow-soft">
       <div className="mb-4">
-        <h3 className="font-semibold text-foreground">Fluxo de Automação</h3>
-        <p className="text-sm text-muted-foreground">Visualize como seus arquivos são processados</p>
+        <h3 className="font-semibold text-foreground">{t('dashboard.automationFlow')}</h3>
+        <p className="text-sm text-muted-foreground">{t('dashboard.automationFlowSubtitle')}</p>
       </div>
 
       <div className="overflow-x-auto">
@@ -111,7 +113,7 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
                 )}
               />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">Google Drive</span>
+            <span className="text-xs font-medium text-muted-foreground">{t('dashboard.googleDrive')}</span>
           </div>
         </div>
       </div>
@@ -121,10 +123,11 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
         {allConnected ? (
           <>
             <CheckCircle2 className="h-4 w-4 text-success" />
-            <span className="text-sm font-medium text-success">Automação ativa</span>
+            <span className="text-sm font-medium text-success">{t('dashboard.automationActive')}</span>
           </>
         ) : (
           <span className="text-sm text-muted-foreground">
+            {/* TODO: i18n — chave dedicada para conectar serviços */}
             Conecte os serviços para ativar a automação
           </span>
         )}

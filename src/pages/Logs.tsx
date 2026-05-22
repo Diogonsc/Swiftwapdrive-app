@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useTranslation } from 'react-i18next'
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { enUS } from "date-fns/locale/en-US";
 import { cn } from "@/lib/utils";
 import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import {
@@ -54,50 +56,35 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-const mediaTypeOptions = [
-  { value: "all", label: "Todos os tipos" },
-  { value: "image", label: "Imagens" },
-  { value: "video", label: "Vídeos" },
-  { value: "audio", label: "Áudios" },
-  { value: "document", label: "Documentos" },
-];
-
-const statusOptions = [
-  { value: "all", label: "Todos os status" },
-  { value: "success", label: "Sucesso" },
-  { value: "pending", label: "Pendente" },
-  { value: "error", label: "Erro" },
-  { value: "skipped", label: "Ignorado" },
-];
-
 const StatusBadge = ({ status }: { status: string }) => {
+  const { t } = useTranslation()
   switch (status) {
     case "success":
       return (
         <Badge variant="outline" className="gap-1 bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
           <CheckCircle2 className="h-3 w-3" />
-          Sucesso
+          {t('logs.statusSuccess')}
         </Badge>
       );
     case "pending":
       return (
         <Badge variant="outline" className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/30">
           <Clock className="h-3 w-3" />
-          Pendente
+          {t('logs.statusPending')}
         </Badge>
       );
     case "error":
       return (
         <Badge variant="outline" className="gap-1 bg-destructive/10 text-destructive border-destructive/30">
           <XCircle className="h-3 w-3" />
-          Erro
+          {t('logs.statusError')}
         </Badge>
       );
     case "skipped":
       return (
         <Badge variant="outline" className="gap-1 bg-slate-500/10 text-slate-500 border-slate-500/30">
           <ShieldX className="h-3 w-3" />
-          Ignorado
+          {t('logs.statusSkipped')}
         </Badge>
       );
     default:
@@ -177,7 +164,31 @@ const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProp
 };
 
 export default function Logs() {
+  const { t, i18n } = useTranslation()
+  const dateLocale = i18n.language === 'en' ? enUS : ptBR
   const { user } = useAuth();
+
+  const mediaTypeOptions = useMemo(
+    () => [
+      { value: "all", label: t('logs.allTypes') },
+      { value: "image", label: t('files.images') },
+      { value: "video", label: t('files.videos') },
+      { value: "audio", label: t('files.audio') },
+      { value: "document", label: t('files.documents') },
+    ],
+    [t],
+  );
+
+  const statusOptions = useMemo(
+    () => [
+      { value: "all", label: t('logs.allStatus') },
+      { value: "success", label: t('logs.statusSuccess') },
+      { value: "pending", label: t('logs.statusPending') },
+      { value: "error", label: t('logs.statusError') },
+      { value: "skipped", label: t('logs.statusSkipped') },
+    ],
+    [t],
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [mediaTypeFilter, setMediaTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -291,18 +302,18 @@ export default function Logs() {
     setIsRefreshing(true);
     await loadLogs();
     setIsRefreshing(false);
-    toast.success("Logs atualizados!");
+    toast.success(t('logs.update'));
   };
 
   const handleExport = () => {
     // Criar CSV dos logs filtrados
-    const headers = ['Arquivo', 'Tipo', 'Remetente', 'Status', 'Data/Hora', 'Erro'];
+    const headers = [t('logs.file'), t('logs.type'), t('logs.sender'), t('logs.status'), t('logs.dateTime'), t('logs.errors')];
     const rows = filteredLogs.map(log => [
       log.fileName,
       log.mediaType,
       log.sender,
       log.status,
-      format(log.timestamp, "dd/MM/yyyy HH:mm", { locale: ptBR }),
+      format(log.timestamp, "dd/MM/yyyy HH:mm", { locale: dateLocale }),
       log.errorMessage || '',
     ]);
 
@@ -320,7 +331,7 @@ export default function Logs() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success("Logs exportados!");
+    toast.success(t('logs.export'));
   };
 
   const handleClearFilters = () => {
@@ -366,7 +377,7 @@ export default function Logs() {
   }
 
   const formatTimestamp = (date: Date) => {
-    return format(date, "dd/MM/yyyy HH:mm", { locale: ptBR });
+    return format(date, "dd/MM/yyyy HH:mm", { locale: dateLocale });
   };
 
   const stats = useMemo(() => {
@@ -384,20 +395,20 @@ export default function Logs() {
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Logs de Atividade
+              {t('logs.title')}
             </h1>
             <p className="text-muted-foreground">
-              Histórico de arquivos processados
+              {t('logs.subtitle')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
               <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
-              Atualizar
+              {t('logs.update')}
             </Button>
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
-              Exportar
+              {t('logs.export')}
             </Button>
           </div>
         </div>
@@ -407,25 +418,25 @@ export default function Logs() {
           <Card className="min-w-0 animate-fade-in" style={{ animationDelay: "100ms" }}>
             <CardContent className="p-4">
               <div className="text-2xl font-bold text-foreground">{stats.total}</div>
-              <p className="text-xs text-muted-foreground">Total de arquivos</p>
+              <p className="text-xs text-muted-foreground">{t('logs.total')}</p>
             </CardContent>
           </Card>
           <Card className="min-w-0 animate-fade-in" style={{ animationDelay: "200ms" }}>
             <CardContent className="p-4">
               <div className="text-2xl font-bold text-emerald-600">{stats.success}</div>
-              <p className="text-xs text-muted-foreground">Sucesso</p>
+              <p className="text-xs text-muted-foreground">{t('logs.success')}</p>
             </CardContent>
           </Card>
           <Card className="min-w-0 animate-fade-in" style={{ animationDelay: "300ms" }}>
             <CardContent className="p-4">
               <div className="text-2xl font-bold text-amber-600">{stats.pending}</div>
-              <p className="text-xs text-muted-foreground">Pendentes</p>
+              <p className="text-xs text-muted-foreground">{t('logs.pending')}</p>
             </CardContent>
           </Card>
           <Card className="min-w-0 animate-fade-in" style={{ animationDelay: "400ms" }}>
             <CardContent className="p-4">
               <div className="text-2xl font-bold text-destructive">{stats.error}</div>
-              <p className="text-xs text-muted-foreground">Erros</p>
+              <p className="text-xs text-muted-foreground">{t('logs.errors')}</p>
             </CardContent>
           </Card>
         </div>
@@ -435,7 +446,7 @@ export default function Logs() {
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center gap-2 text-base">
                 <Filter className="h-4 w-4" />
-                Filtros
+                {t('logs.filters')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -444,7 +455,7 @@ export default function Logs() {
                 <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Buscar arquivo ou remetente..."
+                    placeholder={t('logs.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -484,7 +495,7 @@ export default function Logs() {
                   <PopoverTrigger asChild>
                     <Button variant="outline" className="justify-start text-left font-normal">
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateFrom ? format(dateFrom, "dd/MM/yyyy") : "Data inicial"}
+                      {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.startDate')}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
@@ -492,7 +503,7 @@ export default function Logs() {
                       mode="single"
                       selected={dateFrom}
                       onSelect={setDateFrom}
-                      locale={ptBR}
+                      locale={dateLocale}
                     />
                   </PopoverContent>
                 </Popover>
@@ -502,7 +513,7 @@ export default function Logs() {
                   <PopoverTrigger asChild>
                     <Button variant="outline" className="justify-start text-left font-normal">
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateTo ? format(dateTo, "dd/MM/yyyy") : "Data final"}
+                      {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.endDate')}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
@@ -510,7 +521,7 @@ export default function Logs() {
                       mode="single"
                       selected={dateTo}
                       onSelect={setDateTo}
-                      locale={ptBR}
+                      locale={dateLocale}
                     />
                   </PopoverContent>
                 </Popover>
@@ -520,7 +531,7 @@ export default function Logs() {
               {(searchQuery || mediaTypeFilter !== "all" || statusFilter !== "all" || dateFrom || dateTo) && (
                 <div className="mt-4">
                   <Button variant="ghost" size="sm" onClick={handleClearFilters}>
-                    Limpar filtros
+                    {t('common.filter')}
                   </Button>
                 </div>
               )}
@@ -534,11 +545,11 @@ export default function Logs() {
                 {isLoading ? (
                   <div className="flex h-24 items-center justify-center gap-2 rounded-lg border">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-muted-foreground">Carregando...</span>
+                    <span className="text-muted-foreground">{t('common.loading')}</span>
                   </div>
                 ) : paginatedLogs.length === 0 ? (
                   <div className="flex h-24 items-center justify-center rounded-lg border text-sm text-muted-foreground">
-                    Nenhum registro encontrado
+                    {t('logs.noLogs')}
                   </div>
                 ) : (
                   paginatedLogs.map((log) => (
@@ -551,12 +562,12 @@ export default function Logs() {
                 <Table className="w-full min-w-[680px]">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12">Tipo</TableHead>
-                      <TableHead>Arquivo</TableHead>
-                      <TableHead className="hidden sm:table-cell">Nome</TableHead>
-                      <TableHead className="hidden sm:table-cell">Remetente</TableHead>
-                      <TableHead className="hidden md:table-cell">Data/Hora</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead className="w-12">{t('logs.type')}</TableHead>
+                      <TableHead>{t('logs.file')}</TableHead>
+                      <TableHead className="hidden sm:table-cell">{t('logs.name')}</TableHead>
+                      <TableHead className="hidden sm:table-cell">{t('logs.sender')}</TableHead>
+                      <TableHead className="hidden md:table-cell">{t('logs.dateTime')}</TableHead>
+                      <TableHead>{t('logs.status')}</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -566,14 +577,14 @@ export default function Logs() {
                         <TableCell colSpan={6} className="h-24 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            <span className="text-muted-foreground">Carregando...</span>
+                            <span className="text-muted-foreground">{t('common.loading')}</span>
                           </div>
                         </TableCell>
                       </TableRow>
                     ) : paginatedLogs.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={6} className="h-24 text-center">
-                          Nenhum registro encontrado
+                          {t('logs.noLogs')}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -629,9 +640,9 @@ export default function Logs() {
               {totalPages > 1 && (
                 <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-muted-foreground">
-                    Mostrando {(currentPage - 1) * itemsPerPage + 1} a{" "}
-                    {Math.min(currentPage * itemsPerPage, filteredLogs.length)} de{" "}
-                    {filteredLogs.length} registros
+                    {t('logs.showing')} {(currentPage - 1) * itemsPerPage + 1} {t('logs.of')}{" "}
+                    {Math.min(currentPage * itemsPerPage, filteredLogs.length)} {t('logs.of')}{" "}
+                    {filteredLogs.length} {t('logs.results')}
                   </p>
                   <div className="flex gap-1">
                     <Button
@@ -661,10 +672,10 @@ export default function Logs() {
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">
                   {selectedLog && <MediaTypeIcon type={selectedLog.file_type} />}
-                  Detalhes do Arquivo
+                  {t('logs.fileDetails')}
                 </SheetTitle>
                 <SheetDescription>
-                  Informações completas sobre o processamento
+                  {t('logs.completeInfo')}
                 </SheetDescription>
               </SheetHeader>
 
@@ -677,7 +688,7 @@ export default function Logs() {
 
                   {/* Status */}
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Status</span>
+                    <span className="text-sm text-muted-foreground">{t('logs.status')}</span>
                     <StatusBadge status={
                       selectedLog.status === 'completed' ? 'success' :
                       selectedLog.status === 'failed' ? 'error' :
@@ -690,25 +701,25 @@ export default function Logs() {
                   {/* Arquivo */}
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Arquivo
+                      {t('logs.archive')}
                     </p>
                     <div className="space-y-2">
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Nome</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.fileName')}</span>
                         <span className="text-sm font-medium text-right break-all">
                           {selectedLog.file_name}
                         </span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Tipo</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.fileType')}</span>
                         <span className="text-sm font-medium capitalize">{selectedLog.file_type}</span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">MIME</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.mime')}</span>
                         <span className="text-sm font-mono text-right">{selectedLog.mime_type || '—'}</span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Tamanho</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.size')}</span>
                         <span className="text-sm font-medium">{formatBytes(selectedLog.file_size_bytes)}</span>
                       </div>
                     </div>
@@ -719,15 +730,15 @@ export default function Logs() {
                   {/* Remetente */}
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Remetente
+                      {t('logs.sender_section')}
                     </p>
                     <div className="space-y-2">
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Nome</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.senderName')}</span>
                         <span className="text-sm font-medium">{selectedLog.sender_name || '—'}</span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Telefone</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.senderPhone')}</span>
                         <span className="text-sm font-medium">{selectedLog.sender_phone || '—'}</span>
                       </div>
                     </div>
@@ -738,20 +749,20 @@ export default function Logs() {
                   {/* Datas */}
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Datas
+                      {t('logs.dates')}
                     </p>
                     <div className="space-y-2">
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Recebido em</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.receivedAt')}</span>
                         <span className="text-sm font-medium">
-                          {format(new Date(selectedLog.received_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
+                          {format(new Date(selectedLog.received_at), "dd/MM/yyyy HH:mm:ss", { locale: dateLocale })}
                         </span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">Processado em</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.processedAt')}</span>
                         <span className="text-sm font-medium">
                           {selectedLog.processed_at
-                            ? format(new Date(selectedLog.processed_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })
+                            ? format(new Date(selectedLog.processed_at), "dd/MM/yyyy HH:mm:ss", { locale: dateLocale })
                             : '—'}
                         </span>
                       </div>
@@ -763,11 +774,11 @@ export default function Logs() {
                   {/* Google Drive */}
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Google Drive
+                      {t('logs.googleDrive')}
                     </p>
                     <div className="space-y-2">
                       <div className="flex justify-between gap-4">
-                        <span className="text-sm text-muted-foreground shrink-0">File ID</span>
+                        <span className="text-sm text-muted-foreground shrink-0">{t('logs.fileId')}</span>
                         <span className="text-sm font-mono text-right break-all">
                           {selectedLog.google_drive_file_id || '—'}
                         </span>
@@ -781,7 +792,7 @@ export default function Logs() {
                             className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
-                            Abrir arquivo no Drive
+                            {t('logs.openFile')}
                           </a>
                         </div>
                       )}
@@ -794,7 +805,7 @@ export default function Logs() {
                             className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
-                            Abrir pasta no Drive
+                            {t('logs.openFolder')}
                           </a>
                         </div>
                       )}
@@ -807,7 +818,7 @@ export default function Logs() {
                       <Separator />
                       <div className="space-y-2">
                         <p className="text-xs font-semibold uppercase tracking-wider text-destructive">
-                          Erro
+                          {t('logs.errors')}
                         </p>
                         <p className="text-sm text-destructive bg-destructive/5 rounded-lg p-3">
                           {selectedLog.error_message}
@@ -822,10 +833,10 @@ export default function Logs() {
                       <Separator />
                       <div className="space-y-2">
                         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          WhatsApp
+                          {t('logs.whatsapp')}
                         </p>
                         <div className="flex justify-between gap-4">
-                          <span className="text-sm text-muted-foreground shrink-0">Message ID</span>
+                          <span className="text-sm text-muted-foreground shrink-0">{t('logs.messageId')}</span>
                           <span className="text-xs font-mono text-right break-all text-muted-foreground">
                             {selectedLog.whatsapp_message_id}
                           </span>

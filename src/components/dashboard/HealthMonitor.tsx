@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,11 +37,11 @@ interface IntegrationHealth {
   updated_at: string;
 }
 
-const statusConfig: Record<HealthStatus, { icon: typeof CheckCircle2; label: string; color: string; badgeVariant: "default" | "secondary" | "destructive" | "outline" }> = {
-  healthy: { icon: CheckCircle2, label: "Saudável", color: "text-emerald-500", badgeVariant: "default" },
-  warning: { icon: AlertTriangle, label: "Atenção", color: "text-amber-500", badgeVariant: "secondary" },
-  critical: { icon: XCircle, label: "Crítico", color: "text-destructive", badgeVariant: "destructive" },
-  unknown: { icon: HelpCircle, label: "Desconhecido", color: "text-muted-foreground", badgeVariant: "outline" },
+const statusConfigBase: Record<HealthStatus, { icon: typeof CheckCircle2; color: string; badgeVariant: "default" | "secondary" | "destructive" | "outline" }> = {
+  healthy: { icon: CheckCircle2, color: "text-emerald-500", badgeVariant: "default" },
+  warning: { icon: AlertTriangle, color: "text-amber-500", badgeVariant: "secondary" },
+  critical: { icon: XCircle, color: "text-destructive", badgeVariant: "destructive" },
+  unknown: { icon: HelpCircle, color: "text-muted-foreground", badgeVariant: "outline" },
 };
 
 function HealthIndicator({ status, label, message, lastCheck, icon: ServiceIcon }: {
@@ -50,7 +51,14 @@ function HealthIndicator({ status, label, message, lastCheck, icon: ServiceIcon 
   lastCheck: string | null;
   icon: typeof FaWhatsapp;
 }) {
-  const config = statusConfig[status];
+  const { t, i18n } = useTranslation()
+  const statusLabels: Record<HealthStatus, string> = {
+    healthy: t('dashboard.healthy'),
+    warning: t('connections.pending'),
+    critical: t('connections.error'),
+    unknown: t('dashboard.disconnected'),
+  }
+  const config = { ...statusConfigBase[status], label: statusLabels[status] };
   const StatusIcon = config.icon;
 
   return (
@@ -72,7 +80,7 @@ function HealthIndicator({ status, label, message, lastCheck, icon: ServiceIcon 
         {lastCheck && (
           <p className="text-[10px] text-muted-foreground/60 mt-1 flex items-center gap-1">
             <Clock className="h-2.5 w-2.5" />
-            Verificado: {new Date(lastCheck).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+            {t('dashboard.verified')}: {new Date(lastCheck).toLocaleString(i18n.language === 'en' ? 'en-US' : 'pt-BR', { dateStyle: "short", timeStyle: "short" })}
           </p>
         )}
       </div>
@@ -81,6 +89,7 @@ function HealthIndicator({ status, label, message, lastCheck, icon: ServiceIcon 
 }
 
 export function HealthMonitor() {
+  const { t, i18n } = useTranslation()
   const { user } = useAuth();
   const [health, setHealth] = useState<IntegrationHealth | null>(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -183,7 +192,7 @@ export function HealthMonitor() {
       if (error) throw error;
 
       if (data?.success) {
-        toast.success("Verificação de saúde concluída");
+        toast.success(t('dashboard.verified'));
         await loadHealth();
       } else {
         toast.error("Erro na verificação");
@@ -196,7 +205,14 @@ export function HealthMonitor() {
     }
   };
 
-  const overallConfig = statusConfig[health?.overall_status || "unknown"];
+  const statusLabels: Record<HealthStatus, string> = {
+    healthy: t('dashboard.healthy'),
+    warning: t('connections.pending'),
+    critical: t('connections.error'),
+    unknown: t('dashboard.disconnected'),
+  }
+  const overallStatus = health?.overall_status || "unknown"
+  const overallConfig = { ...statusConfigBase[overallStatus], label: statusLabels[overallStatus] };
   const OverallIcon = overallConfig.icon;
 
   const hasCritical = health?.overall_status === "critical";
@@ -208,7 +224,7 @@ export function HealthMonitor() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">Saúde das Integrações</CardTitle>
+            <CardTitle className="text-base">{t('dashboard.integrationsHealth')}</CardTitle>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={overallConfig.badgeVariant} className="gap-1">

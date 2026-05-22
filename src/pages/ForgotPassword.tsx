@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AuthBranding } from '@/components/auth/AuthBranding'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ function getResetRedirectUrl() {
 }
 
 export default function ForgotPassword() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -70,14 +72,14 @@ export default function ForgotPassword() {
                   <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
             <h1 className="text-xl font-bold">Swiftwapdrive</h1>
-            <p className="text-sm text-muted-foreground">WhatsApp → Google Drive</p>
+            <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
             {!sent ? (
               <>
                 <CardHeader className="space-y-1 pb-6">
-                  <CardTitle className="text-2xl font-bold">Esqueci minha senha</CardTitle>
+                  <CardTitle className="text-2xl font-bold">{t('auth.forgotPassword')}</CardTitle>
                   <CardDescription>
                     Insira seu email e enviaremos um link para redefinir sua senha.
                   </CardDescription>
@@ -85,7 +87,7 @@ export default function ForgotPassword() {
                 <form onSubmit={handleSubmit}>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email">{t('auth.email')}</Label>
                       <Input
                         id="email"
                         type="email"
@@ -102,12 +104,12 @@ export default function ForgotPassword() {
                       {loading ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Enviando...
+                          {t('auth.sending')}
                         </>
                       ) : (
                         <>
                           <Mail className="mr-2 h-4 w-4" />
-                          Enviar link de redefinição
+                          {t('auth.resetPassword')}
                         </>
                       )}
                     </Button>
@@ -116,7 +118,7 @@ export default function ForgotPassword() {
                       className="text-sm text-muted-foreground hover:text-primary inline-flex items-center gap-1"
                     >
                       <ArrowLeft className="h-3 w-3" />
-                      Voltar para o login
+                      {t('auth.backToLogin')}
                     </Link>
                   </CardFooter>
                 </form>
@@ -153,7 +155,7 @@ export default function ForgotPassword() {
                     className="text-sm text-muted-foreground hover:text-primary inline-flex items-center gap-1"
                   >
                     <ArrowLeft className="h-3 w-3" />
-                    Voltar para o login
+                    {t('auth.backToLogin')}
                   </Link>
                 </CardFooter>
               </>

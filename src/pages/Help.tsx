@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,15 +11,17 @@ const SUPPORT_PHONE_DISPLAY = "+55 (21) 97381-937";
 const WHATSAPP_LINK = `https://wa.me/${SUPPORT_PHONE_E164.replace(/\D/g, "")}`;
 
 export default function Help() {
+  const { t } = useTranslation()
+
   return (
     <AppLayout>
       <div className="mx-auto min-w-0 space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Ajuda
+            {t('help.title')}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Precisa de suporte com o Swiftwapdrive? Entre em contato com o responsável pelo produto.
+            {t('help.subtitle')}
           </p>
         </div>
 
@@ -30,15 +33,15 @@ export default function Help() {
                 <Mail className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-lg">E-mail</CardTitle>
-                <CardDescription>Resposta em horário comercial, quando possível.</CardDescription>
+                <CardTitle className="text-lg">{t('help.email')}</CardTitle>
+                <CardDescription>{t('help.emailSubtitle')}</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="font-mono text-sm break-all">{SUPPORT_EMAIL}</p>
             <Button asChild className="shrink-0">
-              <a href={`mailto:${SUPPORT_EMAIL}`}>Enviar e-mail</a>
+              <a href={`mailto:${SUPPORT_EMAIL}`}>{t('help.sendEmail')}</a>
             </Button>
           </CardContent>
         </Card>
@@ -50,8 +53,8 @@ export default function Help() {
                 <DevicePhoneMobile className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-lg">Ligação</CardTitle>
-                <CardDescription>Telefone para dúvidas e suporte.</CardDescription>
+                <CardTitle className="text-lg">{t('help.phone')}</CardTitle>
+                <CardDescription>{t('help.phoneSubtitle')}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -61,7 +64,7 @@ export default function Help() {
               <p className="mt-1 font-mono text-xs text-muted-foreground">{SUPPORT_PHONE_E164}</p>
             </div>
             <Button asChild variant="outline" className="shrink-0">
-              <a href={`tel:${SUPPORT_PHONE_E164}`}>Ligar agora</a>
+              <a href={`tel:${SUPPORT_PHONE_E164}`}>{t('help.callNow')}</a>
             </Button>
           </CardContent>
         </Card>
@@ -73,8 +76,8 @@ export default function Help() {
                 <FaWhatsapp className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-lg">WhatsApp</CardTitle>
-                <CardDescription>Mensagens pelo mesmo número, com prioridade para texto.</CardDescription>
+                <CardTitle className="text-lg">{t('help.whatsapp')}</CardTitle>
+                <CardDescription>{t('help.whatsappSubtitle')}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -85,7 +88,7 @@ export default function Help() {
             </div>
             <Button asChild className="shrink-0 bg-[#25D366] text-white hover:bg-[#20BD5A]">
               <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
-                Abrir WhatsApp
+                {t('help.openWhatsapp')}
               </a>
             </Button>
           </CardContent>
@@ -95,12 +98,11 @@ export default function Help() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2 text-muted-foreground">
               <HelpCircle className="h-4 w-4 shrink-0" />
-              <CardTitle className="text-base font-medium text-foreground">Dica</CardTitle>
+              <CardTitle className="text-base font-medium text-foreground">{t('help.tip')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Ao reportar um problema, inclua se possível: o que estava a fazer, mensagem de erro (se
-            aparecer) e o e-mail da sua conta Swiftwapdrive — assim o atendimento fica mais rápido.
+            {t('help.tipText')}
           </CardContent>
         </Card>
         </div>

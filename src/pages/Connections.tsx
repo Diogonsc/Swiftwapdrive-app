@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +27,7 @@ interface SubscriptionInfo {
 }
 
 export default function Connections() {
+  const { t } = useTranslation()
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState<string | null>(null);
@@ -59,6 +61,7 @@ export default function Connections() {
       }
     } catch (error) {
       console.error(error);
+      // TODO: i18n
       toast.error("Erro ao carregar conexões");
     }
   }, [refetchConnections, user]);
@@ -103,7 +106,7 @@ export default function Connections() {
       return (
         <Badge className="bg-primary/10 text-primary border-primary/20">
           <CheckCircle2 className="h-3 w-3 mr-1" />
-          Conectado
+          {t('connections.connected')}
         </Badge>
       );
     }
@@ -111,7 +114,7 @@ export default function Connections() {
       return (
         <Badge variant="secondary">
           <Clock className="h-3 w-3 mr-1" />
-          Pendente
+          {t('connections.pending')}
         </Badge>
       );
     }
@@ -119,24 +122,24 @@ export default function Connections() {
       return (
         <Badge variant="destructive">
           <XCircle className="h-3 w-3 mr-1" />
-          Erro
+          {t('connections.error')}
         </Badge>
       );
     }
     return (
       <Badge variant="outline" className="text-muted-foreground">
         <XCircle className="h-3 w-3 mr-1" />
-        Não conectado
+        {t('connections.disconnected')}
       </Badge>
     );
   };
 
   const getRuleTypeLabel = (fileType: (typeof routingRules)[number]["file_type"]) => {
-    if (!fileType) return "Todos";
-    if (fileType === "image") return "Imagens";
-    if (fileType === "video") return "Vídeos";
-    if (fileType === "audio") return "Áudios";
-    return "Documentos";
+    if (!fileType) return t('connections.allDefault').split('•')[0].trim();
+    if (fileType === "image") return t('files.images');
+    if (fileType === "video") return t('files.videos');
+    if (fileType === "audio") return t('files.audio');
+    return t('files.documents');
   };
 
   const waLabelById = (id: string) =>
@@ -164,17 +167,17 @@ export default function Connections() {
       <div className="space-y-6 min-w-0 overflow-hidden">
         <div className="mb-8">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Conexões
+            {t('connections.title')}
           </h1>
           <p className="text-muted-foreground">
-            Visão de múltiplos números WhatsApp, contas Google Drive e regras de roteamento.
+            {t('connections.subtitle')}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3 mb-8">
           <Card className="w-full min-w-0">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">WhatsApp conectados</CardTitle>
+              <CardTitle className="text-sm">{t('connections.whatsappConnected')}</CardTitle>
             </CardHeader>
             <CardContent className="text-2xl font-semibold">
               {connectedWhatsApp}/{subscription?.whatsapp_numbers_limit ?? 1}
@@ -182,7 +185,7 @@ export default function Connections() {
           </Card>
           <Card className="w-full min-w-0">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Drives conectados</CardTitle>
+              <CardTitle className="text-sm">{t('connections.drivesConnected')}</CardTitle>
             </CardHeader>
             <CardContent className="text-2xl font-semibold">
               {connectedGoogle}/{subscription?.google_accounts_limit ?? 1}
@@ -190,7 +193,7 @@ export default function Connections() {
           </Card>
           <Card className="w-full min-w-0">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Regras ativas</CardTitle>
+              <CardTitle className="text-sm">{t('connections.activeRules')}</CardTitle>
             </CardHeader>
             <CardContent className="text-2xl font-semibold">
               {activeRules}
@@ -207,13 +210,13 @@ export default function Connections() {
                   <FaWhatsapp className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg">Números WhatsApp</CardTitle>
-                  <CardDescription>Conexões por número</CardDescription>
+                  <CardTitle className="text-lg">{t('connections.whatsappNumbers')}</CardTitle>
+                  <CardDescription>{t('connections.connectionsByNumber')}</CardDescription>
                 </div>
               </div>
               <Button variant="outline" size="sm" onClick={() => navigate("/settings?tab=whatsapp")}>
                 <Settings className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">Gerenciar</span>
+                <span className="hidden sm:inline">{t('connections.manage')}</span>
               </Button>
             </div>
           </CardHeader>
@@ -241,13 +244,13 @@ export default function Connections() {
                   <FaGoogleDrive className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg">Contas Google Drive</CardTitle>
-                  <CardDescription>Conexões por conta</CardDescription>
+                  <CardTitle className="text-lg">{t('connections.googleAccounts')}</CardTitle>
+                  <CardDescription>{t('connections.connectionsByAccount')}</CardDescription>
                 </div>
               </div>
               <Button variant="outline" size="sm" onClick={() => navigate("/settings?tab=google")}>
                 <Settings className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">Gerenciar</span>
+                <span className="hidden sm:inline">{t('connections.manage')}</span>
               </Button>
             </div>
           </CardHeader>
@@ -271,7 +274,7 @@ export default function Connections() {
                   disabled={isRefreshing === item.id}
                 >
                   <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing === item.id ? "animate-spin" : ""}`} />
-                  Renovar token
+                  {t('connections.renewToken')}
                 </Button>
               </div>
             ))}
@@ -283,12 +286,12 @@ export default function Connections() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Roteamento ativo</CardTitle>
-              <CardDescription>Como as mídias são direcionadas para cada conta Drive</CardDescription>
+              <CardTitle>{t('connections.activeRouting')}</CardTitle>
+              <CardDescription>{t('connections.routingSubtitle')}</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate("/settings?tab=routing")}>
               <LinkIcon className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Editar regras</span>
+              <span className="hidden sm:inline">{t('connections.editRules')}</span>
             </Button>
           </div>
         </CardHeader>
@@ -300,10 +303,10 @@ export default function Connections() {
             <div key={rule.id} className="rounded-md border p-3 flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium">{waLabelById(rule.whatsapp_connection_id)} {"->"} {googleLabelById(rule.google_drive_account_id)}</p>
-                <p className="text-xs text-muted-foreground">{getRuleTypeLabel(rule.file_type)} {rule.is_default ? "• padrão" : ""}</p>
+                <p className="text-xs text-muted-foreground">{getRuleTypeLabel(rule.file_type)} {rule.is_default ? `• ${t('settings.routing.default').toLowerCase()}` : ""}</p>
               </div>
               <Badge variant={rule.is_active ? "default" : "outline"}>
-                {rule.is_active ? "Ativa" : "Inativa"}
+                {rule.is_active ? t('connections.active') : t('dashboard.automationPaused')}
               </Badge>
             </div>
           ))}

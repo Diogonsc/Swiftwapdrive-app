@@ -1,4 +1,5 @@
-import { Image, Video, FileAudio, FileText, CheckCircle2, XCircle, Clock, HardDrive } from "@/lib/icons";
+import { useTranslation } from 'react-i18next'
+import { Image, Video, FileAudio, FileText, CheckCircle2, HardDrive } from "@/lib/icons";
 import { MetricCard } from "@/components/ui/MetricCard";
 
 interface Metrics {
@@ -17,39 +18,41 @@ interface MetricsGridProps {
 }
 
 export function MetricsGrid({ metrics }: MetricsGridProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       <MetricCard
-        title="Total de Arquivos"
+        title={t('dashboard.totalFiles')}
         value={metrics.totalFiles}
-        subtitle="Salvos no Drive"
+        subtitle={t('dashboard.savedInDrive')}
         icon={CheckCircle2}
         trend={{ value: 12, isPositive: true }}
       />
       <MetricCard
-        title="Imagens"
+        title={t('dashboard.images')}
         value={metrics.images}
         icon={Image}
       />
       <MetricCard
-        title="Vídeos"
+        title={t('dashboard.videos')}
         value={metrics.videos}
         icon={Video}
       />
       <MetricCard
-        title="Áudios"
+        title={t('dashboard.audio')}
         value={metrics.audios}
         icon={FileAudio}
       />
       <MetricCard
-        title="Documentos"
+        title={t('dashboard.documents')}
         value={metrics.documents}
         icon={FileText}
       />
       <MetricCard
-        title="Armazenamento"
+        title={t('dashboard.storage')}
         value={metrics.storageUsed}
-        subtitle="Utilizado no Drive"
+        subtitle={t('dashboard.usedInDrive')}
         icon={HardDrive}
       />
     </div>

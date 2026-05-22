@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Bell, Settings, User, Menu } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { MobileSidebar } from "./MobileSidebar";
 import { Link } from "react-router-dom";
 import logo from "@/assets/logo.png";
+import { LanguageToggle } from '@/components/LanguageToggle'
 import { ModeToggle } from "@/components/mode-toogle"
 
 interface HeaderProps {
@@ -19,6 +21,7 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
+  const { t } = useTranslation()
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -50,7 +53,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                 Swiftwapdrive
               </h1>
               <p className="text-xs text-muted-foreground -mt-0.5">
-                WhatsApp → Google Drive
+                {t('header.tagline')}
               </p>
             </div>
           </Link>
@@ -69,6 +72,7 @@ export function Header({ onMenuClick }: HeaderProps) {
             </Button>
           </Link>
 
+          <LanguageToggle />
           <ModeToggle />
           
           <DropdownMenu>
@@ -80,16 +84,16 @@ export function Header({ onMenuClick }: HeaderProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('header.myAccount')}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Perfil</DropdownMenuItem>
+              <DropdownMenuItem>{t('header.profile')}</DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to="/settings">Configurações</Link>
+                <Link to="/settings">{t('header.settings')}</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>Ajuda</DropdownMenuItem>
+              <DropdownMenuItem>{t('header.help')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive">
-                Sair
+                {t('header.logout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
