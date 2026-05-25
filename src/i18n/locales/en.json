@@ -71,7 +71,17 @@
     "daysAgo": "d ago",
     "hoursAgo": "h ago",
     "minutesAgo": "min ago",
-    "vsYesterday": "vs. yesterday"
+    "vsYesterday": "vs. yesterday",
+    "setup": {
+      "title": "Setup Progress",
+      "whatsapp": "WhatsApp connected",
+      "whatsappDesc": "Number linked to Meta API",
+      "drive": "Google Drive connected",
+      "driveDesc": "Account ready to receive files",
+      "test": "First media received",
+      "testDesc": "Full flow validation",
+      "connectDriveCta": "Connect Google Drive"
+    }
   },
   "connections": {
     "title": "Connections",

@@ -35,8 +35,8 @@ export function SetupProgress({
   const steps = [
     {
       id: "account",
-      label: t("signup.stepAccount"),
-      description: t("signup.choosePlan"),
+      label: t("auth.signup.stepAccount"),
+      description: t("auth.signup.choosePlan"),
       icon: UserCheck,
       completed: accountCreated,
       cta: null,
