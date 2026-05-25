@@ -23,6 +23,7 @@
     "automationFlowSubtitle": "Visualize como seus arquivos são processados",
     "automationActive": "Automação ativa",
     "automationPaused": "Automação pausada",
+    "connectServices": "Conecte os serviços para ativar a automação",
     "connections": "Conexões",
     "whatsappBusiness": "WhatsApp Business",
     "whatsappSubtitle": "Receba arquivos automaticamente via API oficial do WhatsApp",

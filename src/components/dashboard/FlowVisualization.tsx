@@ -127,8 +127,7 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
           </>
         ) : (
           <span className="text-sm text-muted-foreground">
-            {/* TODO: i18n — chave dedicada para conectar serviços */}
-            Conecte os serviços para ativar a automação
+            {t('dashboard.connectServices')}
           </span>
         )}
       </div>
