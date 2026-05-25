@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ChartBarOutline,
@@ -33,13 +34,14 @@ interface SubscriptionSummary {
 }
 
 const navItems = [
-  { id: "home", label: "Início", path: "/", icon: HomeOutline },
-  { id: "connections", label: "Conexões", path: "/connections", icon: Link2 },
-  { id: "files", label: "Arquivos", path: "/files", icon: FolderOpen },
-  { id: "logs", label: "Logs", path: "/logs", icon: ChartBarOutline },
+  { id: "home", labelKey: "common.home", path: "/", icon: HomeOutline },
+  { id: "connections", labelKey: "nav.connections", path: "/connections", icon: Link2 },
+  { id: "files", labelKey: "nav.files", path: "/files", icon: FolderOpen },
+  { id: "logs", labelKey: "nav.logs", path: "/logs", icon: ChartBarOutline },
 ] as const;
 
 export function MobileBottomNav() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -67,14 +69,14 @@ export function MobileBottomNav() {
   const displayName = useMemo(() => {
     const metadataName = user?.user_metadata?.full_name as string | undefined;
     if (metadataName && metadataName.trim()) return metadataName.trim();
-    return user?.email?.split("@")[0] || "Usuário";
-  }, [user]);
+    return user?.email?.split("@")[0] || t("common.defaultUser");
+  }, [user, t]);
 
   const handleLogout = async () => {
     await signOut();
     toast({
-      title: "Logout realizado",
-      description: "Você foi desconectado com sucesso.",
+      title: t("common.logoutSuccess"),
+      description: t("common.logoutDescription"),
     });
     navigate("/login");
   };
@@ -100,7 +102,7 @@ export function MobileBottomNav() {
                 )}
               >
                 <Icon className="h-4 w-4" />
-                <span className="text-[11px] leading-none">{item.label}</span>
+                <span className="text-[11px] leading-none">{t(item.labelKey)}</span>
               </Button>
             </Link>
           );
@@ -110,41 +112,41 @@ export function MobileBottomNav() {
           <SheetTrigger asChild>
             <Button variant="ghost" className="h-14 w-full flex-col gap-1 rounded-xl px-1">
               <UserCircleOutline className="h-4 w-4" />
-              <span className="text-[11px] leading-none">Perfil</span>
+              <span className="text-[11px] leading-none">{t("layout.mobileNav.profile")}</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="inset-x-0 w-full max-w-none max-h-[88dvh] rounded-t-2xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <SheetHeader>
-              <SheetTitle>Perfil</SheetTitle>
+              <SheetTitle>{t("layout.mobileNav.profile")}</SheetTitle>
               <SheetDescription>
-                Informações da conta e plano atual.
+                {t("layout.mobileNav.profileDescription")}
               </SheetDescription>
             </SheetHeader>
 
             <div className="mt-6 space-y-4">
               <div className="rounded-lg border p-4">
-                <p className="text-sm text-muted-foreground">Nome</p>
+                <p className="text-sm text-muted-foreground">{t("layout.mobileNav.name")}</p>
                 <p className="font-medium">{displayName}</p>
-                <p className="mt-2 text-sm text-muted-foreground">Email</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t("layout.mobileNav.email")}</p>
                 <p className="font-medium break-all">{user?.email || "-"}</p>
               </div>
 
               <div className="rounded-lg border p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm text-muted-foreground">Plano</p>
-                  <Badge>{plan?.plan_name ?? "Profissional"}</Badge>
+                  <p className="text-sm text-muted-foreground">{t("layout.mobileNav.plan")}</p>
+                  <Badge>{plan?.plan_name ?? t("layout.mobileNav.defaultPlan")}</Badge>
                 </div>
                 <Separator className="my-3" />
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Mídias no ciclo</span>
+                    <span className="text-muted-foreground">{t("layout.mobileNav.mediaInCycle")}</span>
                     <span>
                       {plan?.files_used_current_month ?? 0} / {plan?.monthly_file_limit ?? 200}
                     </span>
                   </div>
                   {(plan?.files_used_current_month ?? 0) > (plan?.monthly_file_limit ?? 200) && (
                     <div className="flex justify-between text-amber-600">
-                      <span>Excedente</span>
+                      <span>{t("layout.mobileNav.overage")}</span>
                       <span>
                         R$ {(((plan?.files_used_current_month ?? 0) -
                           (plan?.monthly_file_limit ?? 200)) * 0.25)
@@ -158,16 +160,16 @@ export function MobileBottomNav() {
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2">
                   <Button className="flex-1" variant="outline" onClick={() => navigate("/settings")}>
-                    Configurações
+                    {t("nav.settings")}
                   </Button>
                   <Button className="flex-1" variant="outline" onClick={() => navigate("/help")}>
                     <HelpCircle className="mr-2 h-4 w-4" />
-                    Ajuda
+                    {t("nav.help")}
                   </Button>
                 </div>
                 <Button className="w-full" variant="destructive" onClick={handleLogout}>
                   <LogOut className="mr-2 h-4 w-4" />
-                  Sair
+                  {t("header.logout")}
                 </Button>
               </div>
             </div>

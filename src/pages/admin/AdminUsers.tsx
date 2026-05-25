@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AdminSection } from "@/components/admin/AdminSection";
@@ -24,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { fetchUserRoles } from "@/services/admin/adminQueries";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { Shield, Users, Search, RefreshCw, ChevronLeft, ChevronRight, Loader2, Info } from "@/lib/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -35,6 +36,7 @@ const ITEMS_PER_PAGE = 15;
  * Usa AppLayout global. Sem ações destrutivas.
  */
 export default function AdminUsers() {
+  const { t } = useTranslation();
   const [roleFilter, setRoleFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -119,11 +121,11 @@ export default function AdminUsers() {
             <Shield className="h-4 w-4 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Gestão de Usuários
+            {t("admin.users.title")}
           </h1>
         </div>
         <p className="text-muted-foreground">
-          Visualização de user_roles. E-mail da conta Google (Drive) quando houver vínculo. Apenas leitura.
+          {t("admin.users.subtitle")}
         </p>
       </div>
 
@@ -132,8 +134,7 @@ export default function AdminUsers() {
         <Alert variant="default" className="border-muted">
           <Info className="h-4 w-4" />
           <AlertDescription>
-            O e-mail exibido vem de <span className="font-medium">google_drive_accounts</span> (conta Google
-            conectada), não de auth.users. Usuários sem Drive vinculado aparecem sem e-mail.
+            {t("admin.users.driveEmailAlert")}
           </AlertDescription>
         </Alert>
 
@@ -142,7 +143,7 @@ export default function AdminUsers() {
           <CardHeader className="pb-4">
             <CardTitle className="text-base flex items-center gap-2">
               <Search className="h-4 w-4" />
-              Filtros
+              {t("admin.users.filters")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -150,7 +151,7 @@ export default function AdminUsers() {
               <div className="relative w-full min-w-0 sm:flex-1 sm:min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por user_id ou e-mail..."
+                  placeholder={t("admin.users.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -163,18 +164,18 @@ export default function AdminUsers() {
                 <SelectContent>
                   {roleOptions.map((role) => (
                     <SelectItem key={role} value={role}>
-                      {role === "all" ? "Todas as roles" : role}
+                      {role === "all" ? t("admin.users.allRoles") : role}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
                 <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-                Atualizar
+                {t("dashboard.update")}
               </Button>
               {hasFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Limpar filtros
+                  {t("admin.users.clearFilters")}
                 </Button>
               )}
             </div>
@@ -192,8 +193,8 @@ export default function AdminUsers() {
               ) : paginated.length === 0 ? (
                 <EmptyState
                   icon={Users}
-                  title="Nenhum usuário encontrado"
-                  description={hasFilters ? "Tente ajustar os filtros." : "Não há registros em user_roles."}
+                  title={t("admin.users.empty")}
+                  description={hasFilters ? t("admin.users.emptyFiltered") : t("admin.settings.noRoles")}
                 />
               ) : (
                 <>
@@ -202,9 +203,9 @@ export default function AdminUsers() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>user_id</TableHead>
-                          <TableHead>E-mail</TableHead>
-                          <TableHead>Roles</TableHead>
-                          <TableHead>Criado em</TableHead>
+                          <TableHead>{t("admin.users.colEmail")}</TableHead>
+                          <TableHead>{t("admin.users.colRoles")}</TableHead>
+                          <TableHead>{t("admin.users.colCreated")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -230,7 +231,7 @@ export default function AdminUsers() {
                             </TableCell>
                             <TableCell className="text-muted-foreground">
                               {format(new Date(user.created_at), "dd/MM/yyyy HH:mm", {
-                                locale: ptBR,
+                                locale: getDateFnsLocale(),
                               })}
                             </TableCell>
                           </TableRow>
@@ -241,8 +242,11 @@ export default function AdminUsers() {
                   {totalPages > 1 && (
                     <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-sm text-muted-foreground">
-                        {(page - 1) * ITEMS_PER_PAGE + 1}–
-                        {Math.min(page * ITEMS_PER_PAGE, filtered.length)} de {filtered.length}
+                        {t("admin.users.pagination", {
+                          from: (page - 1) * ITEMS_PER_PAGE + 1,
+                          to: Math.min(page * ITEMS_PER_PAGE, filtered.length),
+                          total: filtered.length,
+                        })}
                       </p>
                       <div className="flex gap-1">
                         <Button

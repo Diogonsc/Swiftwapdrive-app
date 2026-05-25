@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface StatusBadgeProps {
   status: "connected" | "disconnected" | "pending" | "error";
@@ -6,34 +7,36 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-const statusConfig = {
-  connected: {
-    bg: "bg-success/10",
-    text: "text-success",
-    dot: "bg-success",
-    label: "Conectado",
-  },
-  disconnected: {
-    bg: "bg-muted",
-    text: "text-muted-foreground",
-    dot: "bg-muted-foreground",
-    label: "Desconectado",
-  },
-  pending: {
-    bg: "bg-warning/10",
-    text: "text-warning",
-    dot: "bg-warning",
-    label: "Pendente",
-  },
-  error: {
-    bg: "bg-destructive/10",
-    text: "text-destructive",
-    dot: "bg-destructive",
-    label: "Erro",
-  },
-};
-
 export function StatusBadge({ status, label, className }: StatusBadgeProps) {
+  const { t } = useTranslation();
+
+  const statusConfig = {
+    connected: {
+      bg: "bg-success/10",
+      text: "text-success",
+      dot: "bg-success",
+      labelKey: "admin.status.connected",
+    },
+    disconnected: {
+      bg: "bg-muted",
+      text: "text-muted-foreground",
+      dot: "bg-muted-foreground",
+      labelKey: "admin.status.disconnected",
+    },
+    pending: {
+      bg: "bg-warning/10",
+      text: "text-warning",
+      dot: "bg-warning",
+      labelKey: "admin.status.pending",
+    },
+    error: {
+      bg: "bg-destructive/10",
+      text: "text-destructive",
+      dot: "bg-destructive",
+      labelKey: "admin.status.error",
+    },
+  };
+
   const config = statusConfig[status];
 
   return (
@@ -46,7 +49,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
       )}
     >
       <span className={cn("w-1.5 h-1.5 rounded-full", config.dot, status === "connected" && "animate-pulse")} />
-      {label || config.label}
+      {label || t(config.labelKey)}
     </span>
   );
 }

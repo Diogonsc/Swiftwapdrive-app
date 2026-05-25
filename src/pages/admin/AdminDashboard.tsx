@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -33,12 +34,13 @@ import {
   Users,
 } from "@/lib/icons";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 /**
  * Dashboard Admin — visão geral do sistema (somente leitura).
  * Usa AppLayout global. Dados via user_roles e sync_logs (RLS permitido para admin).
  */
 export default function AdminDashboard() {
+  const { t } = useTranslation();
   const { data: roleCounts, isLoading: loadingRoles } = useQuery({
     queryKey: ["admin-role-counts"],
     queryFn: fetchRoleCounts,
@@ -87,69 +89,69 @@ export default function AdminDashboard() {
             <Shield className="h-4 w-4 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Dashboard Admin
+            {t("admin.dashboard.title")}
           </h1>
         </div>
         <p className="text-muted-foreground">
-          Visão geral do sistema (somente leitura). Métricas baseadas em user_roles e sync_logs.
+          {t("admin.dashboard.subtitle")}
         </p>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-12">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="text-muted-foreground">Carregando...</span>
+          <span className="text-muted-foreground">{t("notifications.loading")}</span>
         </div>
       ) : (
         <div className="space-y-8 min-w-0 overflow-x-hidden">
           {/* Métricas de Usuários */}
-          <AdminSection title="Usuários por Role" description="Fonte: user_roles (SELECT permitido)">
+          <AdminSection title={t("admin.dashboard.usersByRole")} description={t("admin.dashboard.usersByRoleDesc")}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <MetricCard
-                title="Total de usuários"
+                title={t("admin.dashboard.totalUsers")}
                 value={totalUsers}
-                subtitle="user_roles (distinct user_id)"
+                subtitle={t("admin.dashboard.totalUsersSub")}
                 icon={Users}
               />
               <MetricCard
-                title="Admins"
+                title={t("admin.dashboard.admins")}
                 value={adminCount}
-                subtitle="role = admin"
+                subtitle={t("admin.dashboard.adminsSub")}
                 icon={Shield}
               />
               <MetricCard
-                title="Usuários comuns"
+                title={t("admin.dashboard.regularUsers")}
                 value={userCount}
-                subtitle="role = user"
+                subtitle={t("admin.dashboard.regularUsersSub")}
                 icon={Users}
               />
             </div>
           </AdminSection>
 
           {/* Métricas de Sync Logs */}
-          <AdminSection title="Execuções de Sync (24h)" description="Fonte: sync_logs (SELECT permitido)">
+          <AdminSection title={t("admin.dashboard.sync24h")} description={t("admin.dashboard.sync24hDesc")}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <MetricCard
-                title="Total de execuções"
+                title={t("admin.dashboard.totalExecutions")}
                 value={logStats?.total ?? 0}
-                subtitle="Entradas em sync_logs"
+                subtitle={t("admin.dashboard.sync24hDesc")}
                 icon={Activity}
               />
               <MetricCard
-                title="Sucesso"
+                title={t("admin.dashboard.success")}
                 value={logStats?.completed ?? 0}
                 subtitle="status = completed"
                 icon={Activity}
               />
               <MetricCard
-                title="Erros"
+                title={t("admin.dashboard.errors")}
                 value={logStats?.failed ?? 0}
                 subtitle="status = failed"
                 icon={AlertCircle}
                 className={logStats?.failed ? "border-destructive/50" : ""}
               />
               <MetricCard
-                title="Pendentes/Processando"
+                title={t("admin.dashboard.pendingProcessing")}
                 value={(logStats?.pending ?? 0) + (logStats?.processing ?? 0)}
                 subtitle="pending + processing"
                 icon={Activity}
@@ -157,29 +159,29 @@ export default function AdminDashboard() {
             </div>
           </AdminSection>
 
-          <AdminSection title="Integrações B2B" description="Status multi-conexão e roteamento">
+          <AdminSection title={t("admin.dashboard.integrations")} description={t("admin.dashboard.integrationsDesc")}>
             {integrationOverview ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <MetricCard
-                  title="WhatsApp conectados"
+                  title={t("connections.whatsappConnected")}
                   value={integrationOverview.whatsapp.connected}
-                  subtitle={`de ${integrationOverview.whatsapp.total} números`}
+                  subtitle={`${integrationOverview.whatsapp.connected} / ${integrationOverview.whatsapp.total}`}
                   icon={FaWhatsapp}
                 />
                 <MetricCard
-                  title="Google conectados"
+                  title={t("connections.drivesConnected")}
                   value={integrationOverview.google.connected}
-                  subtitle={`de ${integrationOverview.google.total} contas`}
+                  subtitle={`${integrationOverview.google.connected} / ${integrationOverview.google.total}`}
                   icon={FaGoogleDrive}
                 />
                 <MetricCard
-                  title="Regras de roteamento"
+                  title={t("connections.activeRouting")}
                   value={integrationOverview.routingRules.total}
-                  subtitle={`${integrationOverview.routingRules.active} ativas`}
+                  subtitle={`${integrationOverview.routingRules.active} / ${integrationOverview.routingRules.total}`}
                   icon={LinkIcon}
                 />
                 <MetricCard
-                  title="Integrações com erro"
+                  title={t("admin.dashboard.errors")}
                   value={integrationOverview.whatsapp.error + integrationOverview.google.error}
                   subtitle="whatsapp + google"
                   icon={AlertCircle}
@@ -192,15 +194,15 @@ export default function AdminDashboard() {
               </div>
             ) : (
               <BlockedAccess
-                title="Sem dados de integração"
-                description="Não foi possível carregar os indicadores de integrações."
+                title={t("admin.dashboard.noIntegrationData")}
+                description={t("settings.toast.loadError")}
                 variant="info"
               />
             )}
           </AdminSection>
 
           {/* Logs Recentes */}
-          <AdminSection title="Logs Recentes" description="Últimos 10 registros em sync_logs">
+          <AdminSection title={t("admin.dashboard.recentLogs")} description={t("admin.dashboard.recentLogsDesc")}>
             <Card>
               <CardContent className="p-0">
                 {recentLogs && recentLogs.length > 0 ? (
@@ -208,11 +210,11 @@ export default function AdminDashboard() {
                     <Table className="w-full min-w-[760px]">
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Data</TableHead>
+                          <TableHead>{t("admin.dashboard.colDate")}</TableHead>
                           <TableHead>user_id</TableHead>
                           <TableHead>action</TableHead>
-                          <TableHead>status</TableHead>
-                          <TableHead className="max-w-[200px]">message</TableHead>
+                          <TableHead>{t("admin.dashboard.colStatus")}</TableHead>
+                          <TableHead className="max-w-[200px]">{t("admin.logs.message")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -220,7 +222,7 @@ export default function AdminDashboard() {
                           <TableRow key={log.id}>
                             <TableCell className="text-muted-foreground whitespace-nowrap">
                               {format(new Date(log.created_at), "dd/MM/yy HH:mm", {
-                                locale: ptBR,
+                                locale: getDateFnsLocale(),
                               })}
                             </TableCell>
                             <TableCell className="font-mono text-xs">
@@ -239,8 +241,8 @@ export default function AdminDashboard() {
                 ) : (
                   <EmptyState
                     icon={ScrollText}
-                    title="Nenhum log recente"
-                    description="Não há registros em sync_logs ainda."
+                    title={t("admin.dashboard.noRecentLogs")}
+                    description={t("admin.logs.empty")}
                   />
                 )}
               </CardContent>

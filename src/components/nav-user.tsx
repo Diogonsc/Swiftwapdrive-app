@@ -6,6 +6,7 @@ import {
   LogOut,
 } from "@/lib/icons"
 import { Link, useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { useAuth } from "@/contexts/AuthContext"
 import { useToast } from "@/hooks/use-toast"
 
@@ -39,6 +40,7 @@ export function NavUser({
     avatar: string
   }
 }) {
+  const { t } = useTranslation()
   const { isMobile } = useSidebar()
   const { signOut, user: authUser } = useAuth()
   const navigate = useNavigate()
@@ -50,8 +52,8 @@ export function NavUser({
   const handleLogout = async () => {
     await signOut()
     toast({
-      title: "Logout realizado",
-      description: "Você foi desconectado com sucesso.",
+      title: t("common.logoutSuccess"),
+      description: t("common.logoutDescription"),
     })
     navigate('/login')
   }
@@ -113,26 +115,26 @@ export function NavUser({
               <DropdownMenuItem asChild>
                 <Link to="/settings">
                   <User />
-                  Perfil
+                  {t("header.profile")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/settings">
                   <Settings />
-                  Configurações
+                  {t("header.settings")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/help">
                   <HelpCircle />
-                  Ajuda
+                  {t("header.help")}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
               <LogOut />
-              Sair
+              {t("header.logout")}
             </DropdownMenuItem>
           </DropdownMenuContent>
 

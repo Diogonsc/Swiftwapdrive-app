@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import { WhatsAppConnectButton } from "@/components/whatsapp/WhatsAppConnectButton";
 
 interface SetupProgressProps {
@@ -29,37 +30,37 @@ export function SetupProgress({
   onConnectGoogleDrive,
   onWhatsAppConnected,
 }: SetupProgressProps) {
+  const { t } = useTranslation();
+
   const steps = [
     {
       id: "account",
-      label: "Conta criada",
-      description: "Cadastro concluído",
+      label: t("signup.stepAccount"),
+      description: t("signup.choosePlan"),
       icon: UserCheck,
       completed: accountCreated,
       cta: null,
     },
     {
       id: "whatsapp",
-      label: "WhatsApp conectado",
-      description: whatsappConfigured
-        ? "Integração ativa (API Meta)"
-        : "Informe seu número WhatsApp Business",
+      label: t("dashboard.setup.whatsapp"),
+      description: t("dashboard.setup.whatsappDesc"),
       icon: FaWhatsapp,
       completed: whatsappConfigured,
       cta: !whatsappConfigured ? 'whatsapp' : null,
     },
     {
       id: "google",
-      label: "Google Drive conectado",
-      description: googleDriveConnected ? "OAuth autorizado" : "Conecte sua conta",
+      label: t("dashboard.setup.drive"),
+      description: t("dashboard.setup.driveDesc"),
       icon: FaGoogleDrive,
       completed: googleDriveConnected,
       cta: !googleDriveConnected && onConnectGoogleDrive ? 'google' : null,
     },
     {
       id: "media",
-      label: "Primeira mídia enviada",
-      description: firstMediaSent ? "Sincronização validada" : "Envie uma mídia pelo WhatsApp",
+      label: t("dashboard.setup.test"),
+      description: t("dashboard.setup.testDesc"),
       icon: Send,
       completed: firstMediaSent,
       cta: null,
@@ -72,7 +73,6 @@ export function SetupProgress({
 
   if (allDone) return null;
 
-  // Find first incomplete step for CTA
   const nextStep = steps.find(s => !s.completed);
 
   return (
@@ -80,7 +80,7 @@ export function SetupProgress({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base font-medium">
-            Progresso do Setup
+            {t("dashboard.setup.title")}
           </CardTitle>
           <span className="text-sm font-medium text-primary">
             {completedCount}/{steps.length}
@@ -130,7 +130,6 @@ export function SetupProgress({
           })}
         </div>
 
-        {/* Inline CTA for next step */}
         {nextStep?.cta === 'whatsapp' && (
           <WhatsAppConnectButton
             variant="compact"
@@ -141,7 +140,7 @@ export function SetupProgress({
         {nextStep?.cta === 'google' && onConnectGoogleDrive && (
           <Button size="sm" onClick={onConnectGoogleDrive} className="gap-2">
             <FaGoogleDrive className="h-4 w-4" />
-            Conectar Google Drive
+            {t("dashboard.setup.connectDriveCta")}
           </Button>
         )}
       </CardContent>

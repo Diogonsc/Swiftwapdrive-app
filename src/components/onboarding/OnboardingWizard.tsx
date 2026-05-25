@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -27,24 +28,6 @@ interface OnboardingWizardProps {
   onConnectGoogleDrive: () => void;
 }
 
-const STEPS = [
-  {
-    id: "whatsapp",
-    title: "Conectar WhatsApp",
-    icon: FaWhatsapp,
-  },
-  {
-    id: "google",
-    title: "Conectar Google Drive",
-    icon: FaGoogleDrive,
-  },
-  {
-    id: "test",
-    title: "Enviar primeira mídia",
-    icon: Send,
-  },
-] as const;
-
 export function OnboardingWizard({
   open,
   onClose,
@@ -52,8 +35,27 @@ export function OnboardingWizard({
   googleDriveConnected,
   onConnectGoogleDrive,
 }: OnboardingWizardProps) {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const [whatsappJustConnected, setWhatsappJustConnected] = useState(false);
+
+  const STEPS = [
+    {
+      id: "whatsapp",
+      title: t("onboarding.stepWhatsapp"),
+      icon: FaWhatsapp,
+    },
+    {
+      id: "google",
+      title: t("onboarding.stepGoogle"),
+      icon: FaGoogleDrive,
+    },
+    {
+      id: "test",
+      title: t("onboarding.stepTest"),
+      icon: Send,
+    },
+  ] as const;
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
 
@@ -71,7 +73,6 @@ export function OnboardingWizard({
 
   const handleWhatsAppSuccess = () => {
     setWhatsappJustConnected(true);
-    // Auto-advance after a short delay
     setTimeout(() => handleNext(), 1500);
   };
 
@@ -84,14 +85,13 @@ export function OnboardingWizard({
           <div className="border-b px-6 pb-4 pt-6">
             <DialogHeader>
               <DialogTitle className="text-xl">
-                Configuração Inicial
+                {t("onboarding.title")}
               </DialogTitle>
               <DialogDescription>
-                Conecte suas integrações em poucos cliques
+                {t("onboarding.subtitle")}
               </DialogDescription>
             </DialogHeader>
 
-            {/* Stepper */}
             <div className="mt-4 flex items-center gap-2 py-2">
               {STEPS.map((step, i) => {
                 const Icon = step.icon;
@@ -127,16 +127,13 @@ export function OnboardingWizard({
             <Progress value={progress} className="h-1.5" />
           </div>
 
-          {/* Step Content */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
             {currentStep === 0 && (
               <div className="space-y-4">
                 <div className="rounded-lg border bg-muted/20 p-4">
-                  <h3 className="font-medium text-sm mb-1">Simples e seguro</h3>
+                  <h3 className="font-medium text-sm mb-1">{t("onboarding.whatsappTitle")}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Clique no botão abaixo, faça login com o Facebook da sua empresa e selecione
-                    seu número WhatsApp Business. Seus clientes continuam usando o mesmo número
-                    de sempre — e os arquivos são salvos automaticamente no Google Drive.
+                    {t("onboarding.whatsappDescription")}
                   </p>
                 </div>
                 <WhatsAppConnectButton
@@ -150,55 +147,43 @@ export function OnboardingWizard({
             {currentStep === 1 && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Conecte sua conta do Google Drive para armazenar as mídias
-                  recebidas automaticamente. Basta autorizar com um clique.
+                  {t("onboarding.googleDescription")}
                 </p>
 
                 {googleDriveConnected ? (
                   <div className="flex items-center gap-2 text-sm text-primary rounded-lg bg-primary/5 p-4">
                     <CheckCircle2 className="h-5 w-5" />
-                    Google Drive conectado com sucesso!
+                    {t("oauth.successTitle")}
                   </div>
                 ) : (
                   <Button className="w-full" onClick={onConnectGoogleDrive}>
                     <FaGoogleDrive className="h-4 w-4 mr-2" />
-                    Conectar Google Drive
+                    {t("onboarding.connectDrive")}
                   </Button>
                 )}
-
-                <p className="text-xs text-muted-foreground">
-                    Suas mídias serão salvas na pasta <code>/SwiftWapDrive</code>{" "}
-                  do seu Google Drive, organizadas por data e tipo.
-                </p>
               </div>
             )}
 
             {currentStep === 2 && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Envie uma foto, vídeo, áudio ou documento para o mesmo número WhatsApp Business que você conectou
-                  (via API Meta). O sistema processará automaticamente e salvará no seu Google Drive, organizado por
-                  remetente e data.
+                  {t("onboarding.testDescription")}
                 </p>
 
                 <div className="rounded-lg border border-dashed border-primary/30 bg-primary/5 p-6 text-center">
                   <Send className="h-8 w-8 text-primary mx-auto mb-3" />
                   <p className="text-sm font-medium text-foreground">
-                    Envie uma mídia para o seu número WhatsApp Business
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Arquivos serão salvos em: SwiftWapDrive / [Remetente] / [Data] / [Tipo]
+                    {t("onboarding.testTitle")}
                   </p>
                 </div>
 
                 <Button variant="outline" className="w-full" onClick={onClose}>
-                  Concluir configuração
+                  {t("onboarding.finish")}
                 </Button>
               </div>
             )}
           </div>
 
-          {/* Navigation */}
           <div className="border-t px-6 py-4">
             <div className="flex justify-between">
               <Button
@@ -207,14 +192,14 @@ export function OnboardingWizard({
                 onClick={handleBack}
                 disabled={currentStep === 0}
               >
-                Voltar
+                {t("onboarding.back")}
               </Button>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={onClose}>
-                  Pular
+                  {t("onboarding.skip")}
                 </Button>
                 <Button size="sm" onClick={handleNext}>
-                  {currentStep === STEPS.length - 1 ? "Concluir" : "Próximo"}
+                  {currentStep === STEPS.length - 1 ? t("onboarding.finish") : t("onboarding.next")}
                   {currentStep < STEPS.length - 1 && (
                     <ArrowRight className="h-4 w-4 ml-1" />
                   )}

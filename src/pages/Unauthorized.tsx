@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldX, ArrowLeft } from "@/lib/icons";
 
 export default function Unauthorized() {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/20 p-4">
       <Card className="w-full max-w-md">
@@ -13,16 +16,14 @@ export default function Unauthorized() {
               <ShieldX className="h-6 w-6 text-destructive" />
             </div>
           </div>
-          <CardTitle className="text-xl font-bold">Acesso negado</CardTitle>
-          <CardDescription>
-            Você não tem permissão para acessar esta área. O painel administrativo é restrito a usuários com role <strong>admin</strong>.
-          </CardDescription>
+          <CardTitle className="text-xl font-bold">{t("errors.unauthorized.title")}</CardTitle>
+          <CardDescription>{t("errors.unauthorized.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <Link to="/">
             <Button variant="default" className="w-full">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Voltar ao início
+              {t("errors.unauthorized.backHome")}
             </Button>
           </Link>
         </CardContent>

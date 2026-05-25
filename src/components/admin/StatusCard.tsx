@@ -1,5 +1,6 @@
 import { LucideIcon, CheckCircle2, XCircle, HelpCircle } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 type StatusType = "connected" | "active" | "unknown" | "disconnected" | "error";
 
@@ -11,37 +12,6 @@ interface StatusCardProps {
   className?: string;
 }
 
-const statusConfig: Record<
-  StatusType,
-  { icon: LucideIcon; color: string; label: string }
-> = {
-  connected: {
-    icon: CheckCircle2,
-    color: "text-emerald-500",
-    label: "Conectado",
-  },
-  active: {
-    icon: CheckCircle2,
-    color: "text-emerald-500",
-    label: "Ativo",
-  },
-  unknown: {
-    icon: HelpCircle,
-    color: "text-amber-500",
-    label: "Desconhecido",
-  },
-  disconnected: {
-    icon: XCircle,
-    color: "text-muted-foreground",
-    label: "Desconectado",
-  },
-  error: {
-    icon: XCircle,
-    color: "text-destructive",
-    label: "Erro",
-  },
-};
-
 /**
  * Card compacto para exibir status de integrações (Supabase, Storage, etc).
  */
@@ -52,6 +22,39 @@ export function StatusCard({
   icon: CustomIcon,
   className,
 }: StatusCardProps) {
+  const { t } = useTranslation();
+
+  const statusConfig: Record<
+    StatusType,
+    { icon: LucideIcon; color: string; labelKey: string }
+  > = {
+    connected: {
+      icon: CheckCircle2,
+      color: "text-emerald-500",
+      labelKey: "admin.status.connected",
+    },
+    active: {
+      icon: CheckCircle2,
+      color: "text-emerald-500",
+      labelKey: "admin.status.active",
+    },
+    unknown: {
+      icon: HelpCircle,
+      color: "text-amber-500",
+      labelKey: "admin.status.unknown",
+    },
+    disconnected: {
+      icon: XCircle,
+      color: "text-muted-foreground",
+      labelKey: "admin.status.disconnected",
+    },
+    error: {
+      icon: XCircle,
+      color: "text-destructive",
+      labelKey: "admin.status.error",
+    },
+  };
+
   const config = statusConfig[status];
   const StatusIcon = config.icon;
   const Icon = CustomIcon ?? StatusIcon;
@@ -72,7 +75,7 @@ export function StatusCard({
       <div className="flex min-w-0 items-center gap-2">
         <StatusIcon className={cn("h-4 w-4", config.color)} />
         <span className={cn("truncate text-sm", config.color)}>
-          {statusLabel ?? config.label}
+          {statusLabel ?? t(config.labelKey)}
         </span>
       </div>
     </div>

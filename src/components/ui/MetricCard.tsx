@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { LucideIcon } from "@/lib/icons";
+import { useTranslation } from "react-i18next";
 
 interface MetricCardProps {
   title: string;
@@ -14,6 +15,8 @@ interface MetricCardProps {
 }
 
 export function MetricCard({ title, value, subtitle, icon: Icon, trend, className }: MetricCardProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={cn(
@@ -38,7 +41,7 @@ export function MetricCard({ title, value, subtitle, icon: Icon, trend, classNam
               >
                 {trend.isPositive ? "+" : ""}{trend.value}%
               </span>
-              <span className="text-xs text-muted-foreground">vs. ontem</span>
+              <span className="text-xs text-muted-foreground">{t('dashboard.vsYesterday')}</span>
             </div>
           )}
         </div>

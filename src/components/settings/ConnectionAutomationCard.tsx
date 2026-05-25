@@ -6,8 +6,9 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Shield } from "@/lib/icons";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 export type ConnectionAutomationStatus = "connected" | "disconnected" | "pending" | "error";
@@ -43,24 +44,25 @@ function metaPhoneNumberId(connection: ConnectionAutomationConnection): string {
   return connection.meta_phone_number_id || connection.phone_number_id || "—";
 }
 
-function statusBadge(status: ConnectionAutomationStatus) {
+function statusBadge(status: ConnectionAutomationStatus, t: (key: string) => string) {
   if (status === "connected") {
-    return <Badge className="bg-primary/10 text-primary border-primary/20">Conectado</Badge>;
+    return <Badge className="bg-primary/10 text-primary border-primary/20">{t("admin.status.connected")}</Badge>;
   }
   if (status === "pending") {
-    return <Badge variant="secondary">Pendente</Badge>;
+    return <Badge variant="secondary">{t("admin.status.pending")}</Badge>;
   }
   if (status === "error") {
-    return <Badge variant="destructive">Erro</Badge>;
+    return <Badge variant="destructive">{t("admin.status.error")}</Badge>;
   }
-  return <Badge variant="outline">Desconectado</Badge>;
+  return <Badge variant="outline">{t("admin.status.disconnected")}</Badge>;
 }
 
 function formatPausedAt(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: getDateFnsLocale() });
 }
 
 export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAutomationCardProps) {
+  const { t } = useTranslation();
   const [isSaving, setIsSaving] = useState(false);
   const [paused, setPaused] = useState(connection.automation_paused);
 
@@ -87,12 +89,12 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
 
       if (error) throw error;
 
-      toast.success(willPause ? "Automação pausada" : "Automação retomada");
+      toast.success(willPause ? t("settings.automation.pauseSuccess") : t("settings.automation.resumeSuccess"));
       onUpdate();
     } catch (err) {
       console.error(err);
       setPaused(previous);
-      toast.error("Erro ao atualizar. Tente novamente.");
+      toast.error(willPause ? t("settings.automation.pauseError") : t("settings.automation.resumeError"));
     } finally {
       setIsSaving(false);
     }
@@ -115,11 +117,11 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
             </p>
             {connection.customer_phone_number ? (
               <p className="text-xs text-muted-foreground">
-                Seu número: {connection.customer_phone_number}
+                {t("settings.automation.yourNumber")} {connection.customer_phone_number}
               </p>
             ) : null}
           </div>
-          {statusBadge(connection.status)}
+          {statusBadge(connection.status, t)}
         </div>
 
         <Separator />
@@ -136,14 +138,13 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
               htmlFor={`automation-pause-${connection.id}`}
               className="cursor-pointer text-sm font-medium leading-none"
             >
-              {paused ? "Automação pausada" : "Pausar automação"}
+              {paused ? t("settings.automation.automationPaused") : t("settings.automation.pauseAutomation")}
             </Label>
             {isSaving ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" /> : null}
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Pausar a automação não desconecta este número do WhatsApp. Apenas impede o upload de
-            novos arquivos para o Google Drive enquanto estiver pausado.
+            {t("settings.automation.pauseWarning")}
           </p>
 
           {paused ? (
@@ -154,11 +155,11 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
                   className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/30 dark:text-amber-400"
                 >
                   <Shield className="h-3 w-3" />
-                  Automação pausada
+                  {t("settings.automation.automationPaused")}
                 </Badge>
               </div>
               {pausedAtLabel ? (
-                <p className="text-xs text-muted-foreground">Pausado em {pausedAtLabel}</p>
+                <p className="text-xs text-muted-foreground">{t("settings.automation.pausedAt")} {pausedAtLabel}</p>
               ) : null}
               {pauseReason ? (
                 <p className="text-xs text-muted-foreground">{pauseReason}</p>

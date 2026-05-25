@@ -31,7 +31,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const data = React.useMemo(
     () => ({
       user: {
-        name: "Usuário",
+        name: t('common.defaultUser'),
         email: "usuario@example.com",
         avatar: "",
       },
@@ -64,12 +64,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       url: "/admin",
       icon: Shield,
       items: [
-        { title: "Dashboard", url: "/admin" },
-        { title: "Financeiro", url: "/admin/financial" },
-        { title: "Usuários", url: "/admin/users" },
-        { title: "Arquivos", url: "/admin/media" },
-        { title: "Logs", url: "/admin/logs" },
-        { title: "Configurações", url: "/admin/settings" },
+        { title: t('admin.nav.dashboard'), url: "/admin" },
+        { title: t('admin.nav.financial'), url: "/admin/financial" },
+        { title: t('admin.nav.users'), url: "/admin/users" },
+        { title: t('admin.nav.media'), url: "/admin/media" },
+        { title: t('admin.nav.logs'), url: "/admin/logs" },
+        { title: t('admin.nav.settings'), url: "/admin/settings" },
       ],
     }),
     [t],

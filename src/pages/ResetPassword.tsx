@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AuthBranding } from '@/components/auth/AuthBranding'
 import { Button } from '@/components/ui/button'
@@ -11,45 +12,43 @@ import { Loader2, Eye, EyeOff, CheckCircle, Lock } from '@/lib/icons'
 import logo from "@/assets/logo.png"
 
 export default function ResetPassword() {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [isRecovery, setIsRecovery] = useState(false)
   const navigate = useNavigate()
   const { toast } = useToast()
 
   useEffect(() => {
-    // Check for recovery event from URL hash
     const hashParams = new URLSearchParams(window.location.hash.substring(1))
     const type = hashParams.get('type')
-    if (type === 'recovery') {
-      setIsRecovery(true)
-    }
 
-    // Also listen for auth state change
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecovery(true)
+      if (event === 'PASSWORD_RECOVERY' || type === 'recovery') {
+        // recovery session active
       }
     })
 
     return () => subscription.unsubscribe()
   }, [])
 
-  const passwordRequirements = [
-    { label: 'Mínimo 6 caracteres', valid: password.length >= 6 },
-    { label: 'Senhas coincidem', valid: password === confirmPassword && confirmPassword.length > 0 },
-  ]
+  const passwordRequirements = useMemo(
+    () => [
+      { label: t('auth.reset.minLength'), valid: password.length >= 6 },
+      { label: t('auth.reset.passwordsMatch'), valid: password === confirmPassword && confirmPassword.length > 0 },
+    ],
+    [t, password, confirmPassword],
+  )
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (password !== confirmPassword) {
       toast({
-        title: 'Senhas não coincidem',
-        description: 'Verifique se as senhas são iguais.',
+        title: t('auth.reset.mismatchTitle'),
+        description: t('auth.reset.mismatchDescription'),
         variant: 'destructive',
       })
       return
@@ -57,8 +56,8 @@ export default function ResetPassword() {
 
     if (password.length < 6) {
       toast({
-        title: 'Senha muito curta',
-        description: 'A senha deve ter pelo menos 6 caracteres.',
+        title: t('auth.reset.shortTitle'),
+        description: t('auth.reset.shortDescription'),
         variant: 'destructive',
       })
       return
@@ -69,7 +68,7 @@ export default function ResetPassword() {
 
     if (error) {
       toast({
-        title: 'Erro ao redefinir senha',
+        title: t('auth.reset.errorTitle'),
         description: error.message,
         variant: 'destructive',
       })
@@ -80,8 +79,8 @@ export default function ResetPassword() {
     setSuccess(true)
     setLoading(false)
     toast({
-      title: 'Senha atualizada!',
-      description: 'Sua senha foi redefinida com sucesso.',
+      title: t('auth.reset.successTitle'),
+      description: t('auth.reset.successDescription'),
     })
 
     setTimeout(() => navigate('/', { replace: true }), 2000)
@@ -97,10 +96,10 @@ export default function ResetPassword() {
         <div className="w-full max-w-md">
           <div className="lg:hidden flex flex-col items-center text-center mb-8">
           <div className="flex items-center justify-center rounded-lg">
-                  <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
+                  <img src={logo} alt={t('common.appName')} className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
-            <h1 className="text-xl font-bold">Swiftwapdrive</h1>
-            <p className="text-sm text-muted-foreground">WhatsApp → Google Drive</p>
+            <h1 className="text-xl font-bold">{t('common.appName')}</h1>
+            <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
@@ -111,10 +110,8 @@ export default function ResetPassword() {
                     <CheckCircle className="h-7 w-7 text-primary" />
                   </div>
                 </div>
-                <CardTitle className="text-2xl font-bold">Senha atualizada!</CardTitle>
-                <CardDescription>
-                  Você será redirecionado em instantes...
-                </CardDescription>
+                <CardTitle className="text-2xl font-bold">{t('auth.reset.successCardTitle')}</CardTitle>
+                <CardDescription>{t('auth.reset.redirecting')}</CardDescription>
               </CardHeader>
             ) : (
               <>
@@ -125,16 +122,16 @@ export default function ResetPassword() {
                     </div>
                   </div>
                   <CardTitle className="text-2xl font-bold text-center">
-                    Redefinir senha
+                    {t('auth.resetPassword')}
                   </CardTitle>
                   <CardDescription className="text-center">
-                    Escolha uma nova senha para sua conta.
+                    {t('auth.reset.subtitle')}
                   </CardDescription>
                 </CardHeader>
                 <form onSubmit={handleSubmit}>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="password">Nova senha</Label>
+                      <Label htmlFor="password">{t('auth.reset.newPassword')}</Label>
                       <div className="relative">
                         <Input
                           id="password"
@@ -161,7 +158,7 @@ export default function ResetPassword() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
+                      <Label htmlFor="confirmPassword">{t('auth.reset.confirmPassword')}</Label>
                       <Input
                         id="confirmPassword"
                         type={showPassword ? 'text' : 'password'}
@@ -196,10 +193,10 @@ export default function ResetPassword() {
                       {loading ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Atualizando...
+                          {t('auth.reset.updating')}
                         </>
                       ) : (
-                        'Redefinir senha'
+                        t('auth.resetPassword')
                       )}
                     </Button>
                   </CardFooter>

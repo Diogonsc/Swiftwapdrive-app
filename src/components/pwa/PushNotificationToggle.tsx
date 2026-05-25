@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { usePushNotification } from "@/hooks/usePushNotification";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 export function PushNotificationToggle() {
+  const { t } = useTranslation();
   const { isSupported, permission, isSubscribed, isLoading, subscribe, unsubscribe } =
     usePushNotification();
 
@@ -11,10 +13,10 @@ export function PushNotificationToggle() {
     return (
       <div className="flex items-center justify-between opacity-50">
         <div>
-          <Label>Notificações push</Label>
-          <p className="text-xs text-muted-foreground mt-0.5">Não suportado neste browser</p>
+          <Label>{t("settings.general.pushNotifications")}</Label>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("settings.general.pushSubtitle")}</p>
         </div>
-        <Badge variant="secondary">Indisponível</Badge>
+        <Badge variant="secondary">{t("admin.blockedAccess.default")}</Badge>
       </div>
     );
   }
@@ -23,12 +25,12 @@ export function PushNotificationToggle() {
     return (
       <div className="flex items-center justify-between">
         <div>
-          <Label>Notificações push</Label>
+          <Label>{t("settings.general.pushNotifications")}</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Bloqueado nas configurações do browser. Reative manualmente.
+            {t("oauth.denied")}
           </p>
         </div>
-        <Badge variant="destructive">Bloqueado</Badge>
+        <Badge variant="destructive">{t("settings.blockLayers.blocked")}</Badge>
       </div>
     );
   }
@@ -36,9 +38,9 @@ export function PushNotificationToggle() {
   return (
     <div className="flex items-center justify-between">
       <div>
-        <Label>Notificações push</Label>
+        <Label>{t("settings.general.pushNotifications")}</Label>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Receba uma notificação no dispositivo quando um arquivo for salvo no Drive
+          {t("settings.general.pushSubtitle")}
         </p>
       </div>
       <Switch

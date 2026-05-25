@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, FileText } from "@/lib/icons";
 
 export default function TermsOfService() {
+  const { t, i18n } = useTranslation();
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto max-w-4xl min-w-0 px-4 py-8 overflow-x-hidden">
@@ -11,7 +14,7 @@ export default function TermsOfService() {
           <Link to="/">
             <Button variant="ghost" size="sm" className="mb-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Voltar ao app
+              {t("legal.backToApp")}
             </Button>
           </Link>
           <div className="flex items-start gap-3">
@@ -20,10 +23,10 @@ export default function TermsOfService() {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Termos de Serviço
+                {t("legal.terms.title")}
               </h1>
               <p className="text-muted-foreground">
-                Última atualização: {new Date().toLocaleDateString("pt-BR")}
+                {t("legal.lastUpdated")} {new Date().toLocaleDateString(i18n.language?.startsWith("en") ? "en-US" : "pt-BR")}
               </p>
             </div>
           </div>
@@ -252,10 +255,10 @@ export default function TermsOfService() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-4">
           <Link to="/privacy">
-            <Button variant="outline">Ver Política de Privacidade</Button>
+            <Button variant="outline">{t("legal.viewPrivacy")}</Button>
           </Link>
           <Link to="/">
-            <Button>Voltar ao App</Button>
+            <Button>{t("legal.backToApp")}</Button>
           </Link>
         </div>
       </div>

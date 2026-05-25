@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AdminSection } from "@/components/admin/AdminSection";
@@ -46,7 +47,7 @@ import {
 } from "@/services/admin/adminQueries";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import {
   ChevronLeft,
   ChevronRight,
@@ -90,6 +91,7 @@ interface StripeLivePayload {
  * Mesmo padrão visual de AdminUsers (AppLayout, AdminSection, tabela paginada).
  */
 export default function AdminFinancial() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -155,13 +157,13 @@ export default function AdminFinancial() {
       toggleUserActive(userId, next, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-financial-customers"] });
-      toast({ title: "Assinatura atualizada", description: "O estado do cliente foi salvo." });
+      toast({ title: t("admin.financial.subscriptionUpdated"), description: t("admin.financial.subscriptionUpdated") });
       setDeactivateTarget(null);
       setDeactivateReason("");
     },
     onError: (err: Error) => {
       toast({
-        title: "Erro ao atualizar",
+        title: t("admin.financial.updateError"),
         description: err.message,
         variant: "destructive",
       });
@@ -187,7 +189,7 @@ export default function AdminFinancial() {
       }
       setStripePayload(data as StripeLivePayload);
     } catch (e) {
-      setStripePayload({ error: e instanceof Error ? e.message : "Falha na requisição" });
+      setStripePayload({ error: e instanceof Error ? e.message : t("admin.financial.requestFailed") });
     } finally {
       setStripeLoadingId(null);
     }
@@ -209,11 +211,10 @@ export default function AdminFinancial() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
             <Wallet className="h-4 w-4 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Financeiro</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("admin.financial.title")}</h1>
         </div>
         <p className="text-muted-foreground">
-          Visão das assinaturas (<span className="font-medium">subscriptions</span>), status de cobrança e
-          bloqueio manual de acesso. Consulta ao Stripe para conferência em tempo real.
+          {t("admin.financial.subtitle")}
         </p>
       </div>
 
@@ -221,8 +222,7 @@ export default function AdminFinancial() {
         <Alert variant="default" className="border-muted">
           <Info className="h-4 w-4" />
           <AlertDescription>
-            O e-mail exibido vem de <span className="font-medium">google_drive_accounts</span> (conta Google
-            conectada), não de auth.users. Usuários sem Drive vinculado aparecem sem e-mail.
+            {t("admin.users.driveEmailAlert")}
           </AlertDescription>
         </Alert>
 
@@ -230,7 +230,7 @@ export default function AdminFinancial() {
           <CardHeader className="pb-4">
             <CardTitle className="text-base flex items-center gap-2">
               <Search className="h-4 w-4" />
-              Filtros
+              {t("admin.financial.filters")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -238,7 +238,7 @@ export default function AdminFinancial() {
               <div className="relative w-full min-w-0 sm:flex-1 sm:min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por user_id, e-mail ou plano..."
+                  placeholder={t("admin.financial.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -246,23 +246,23 @@ export default function AdminFinancial() {
               </div>
               <Select value={paymentFilter} onValueChange={setPaymentFilter}>
                 <SelectTrigger className="w-full sm:w-[200px]">
-                  <SelectValue placeholder="Pagamento" />
+                  <SelectValue placeholder={t("admin.financial.payment")} />
                 </SelectTrigger>
                 <SelectContent>
                   {paymentOptions.map((opt) => (
                     <SelectItem key={opt} value={opt}>
-                      {opt === "all" ? "Todos os status" : opt}
+                      {opt === "all" ? t("admin.financial.allStatus") : opt}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
                 <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-                Atualizar
+                {t("dashboard.update")}
               </Button>
               {hasFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Limpar filtros
+                  {t("admin.logs.clearFilters")}
                 </Button>
               )}
             </div>
@@ -279,8 +279,8 @@ export default function AdminFinancial() {
               ) : paginated.length === 0 ? (
                 <EmptyState
                   icon={Wallet as never}
-                  title="Nenhum registro"
-                  description={hasFilters ? "Tente ajustar os filtros." : "Não há linhas em subscriptions."}
+                  title={t("admin.financial.empty")}
+                  description={hasFilters ? t("admin.media.emptyHint") : t("admin.financial.empty")}
                 />
               ) : (
                 <>
@@ -288,16 +288,16 @@ export default function AdminFinancial() {
                     <Table className="w-full min-w-[960px]">
                       <TableHeader>
                         <TableRow>
-                          <TableHead>E-mail</TableHead>
+                          <TableHead>{t("admin.users.colEmail")}</TableHead>
                           <TableHead>user_id</TableHead>
-                          <TableHead>Plano</TableHead>
-                          <TableHead>Valor</TableHead>
-                          <TableHead>Pagamento</TableHead>
-                          <TableHead>Vencimento</TableHead>
-                          <TableHead>Uso (mês)</TableHead>
-                          <TableHead>Ativo</TableHead>
-                          <TableHead>Manual</TableHead>
-                          <TableHead className="text-right">Ações</TableHead>
+                          <TableHead>{t("admin.financial.colPlan")}</TableHead>
+                          <TableHead>{t("admin.financial.colAmount")}</TableHead>
+                          <TableHead>{t("admin.financial.colPayment")}</TableHead>
+                          <TableHead>{t("admin.financial.colDue")}</TableHead>
+                          <TableHead>{t("admin.financial.colUsage")}</TableHead>
+                          <TableHead>{t("admin.financial.colActive")}</TableHead>
+                          <TableHead>{t("admin.financial.colManual")}</TableHead>
+                          <TableHead className="text-right">{t("admin.financial.colActions")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -328,7 +328,7 @@ export default function AdminFinancial() {
                             </TableCell>
                             <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
                               {row.current_period_end
-                                ? format(new Date(row.current_period_end), "dd/MM/yyyy", { locale: ptBR })
+                                ? format(new Date(row.current_period_end), "dd/MM/yyyy", { locale: getDateFnsLocale() })
                                 : "—"}
                             </TableCell>
                             <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
@@ -337,12 +337,12 @@ export default function AdminFinancial() {
                             </TableCell>
                             <TableCell>
                               <Badge variant={row.is_active ? "default" : "destructive"}>
-                                {row.is_active ? "sim" : "não"}
+                                {row.is_active ? t("admin.financial.yes") : t("admin.financial.no")}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant={row.manually_disabled ? "secondary" : "outline"}>
-                                {row.manually_disabled ? "sim" : "não"}
+                                {row.manually_disabled ? t("admin.financial.yes") : t("admin.financial.no")}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
@@ -360,7 +360,7 @@ export default function AdminFinancial() {
                                     ) : (
                                       <>
                                         <ExternalLink className="h-3 w-3 mr-1" />
-                                        Stripe
+                                        {t("admin.financial.stripe")}
                                       </>
                                     )}
                                   </Button>
@@ -376,7 +376,7 @@ export default function AdminFinancial() {
                                       setDeactivateTarget(row);
                                     }}
                                   >
-                                    Desativar
+                                    {t("admin.financial.deactivate")}
                                   </Button>
                                 ) : (
                                   <Button
@@ -388,7 +388,7 @@ export default function AdminFinancial() {
                                       toggleMutation.mutate({ userId: row.user_id, next: true })
                                     }
                                   >
-                                    Reativar
+                                    {t("admin.financial.reactivate")}
                                   </Button>
                                 )}
                               </div>
@@ -443,8 +443,8 @@ export default function AdminFinancial() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Dados no Stripe</DialogTitle>
-            <DialogDescription>Resposta de subscriptions.retrieve (somente leitura).</DialogDescription>
+            <DialogTitle>{t("admin.financial.stripeDialogTitle")}</DialogTitle>
+            <DialogDescription>{t("admin.financial.stripeDialogDesc")}</DialogDescription>
           </DialogHeader>
           {stripeLoadingId && !stripePayload ? (
             <div className="flex justify-center py-6">
@@ -466,7 +466,7 @@ export default function AdminFinancial() {
                 <span className="text-muted-foreground">Data (UTC):</span>{" "}
                 {stripePayload.current_period_end != null
                   ? format(new Date(stripePayload.current_period_end * 1000), "dd/MM/yyyy HH:mm", {
-                      locale: ptBR,
+                      locale: getDateFnsLocale(),
                     })
                   : "—"}
               </li>
@@ -496,24 +496,24 @@ export default function AdminFinancial() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Desativar acesso do cliente?</AlertDialogTitle>
+            <AlertDialogTitle>{t("admin.financial.deactivateTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              O usuário ficará com is_active = false e manually_disabled = true em subscriptions.
+              {t("admin.financial.deactivateDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
             <label htmlFor="disable-reason" className="text-sm font-medium text-foreground">
-              Motivo (opcional)
+              {t("admin.financial.reasonOptional")}
             </label>
             <Input
               id="disable-reason"
-              placeholder="Desativado pelo admin"
+              placeholder={t("admin.financial.reasonPlaceholder")}
               value={deactivateReason}
               onChange={(e) => setDeactivateReason(e.target.value)}
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={toggleMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={toggleMutation.isPending}>{t("settings.automation.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               type="button"
               onClick={(e) => {
@@ -522,7 +522,7 @@ export default function AdminFinancial() {
               }}
               disabled={toggleMutation.isPending}
             >
-              {toggleMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar"}
+              {toggleMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("settings.automation.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

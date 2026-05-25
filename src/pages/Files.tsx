@@ -99,7 +99,7 @@ export default function Files() {
       } catch (error) {
         console.error('Error loading files:', error);
         // TODO: i18n
-        toast.error("Erro ao carregar arquivos");
+        toast.error(t("files.toast.loadError"));
       } finally {
         setIsLoading(false);
       }
@@ -113,7 +113,7 @@ export default function Files() {
       window.open(googleDriveUrl, '_blank');
     } else {
       // TODO: i18n
-      toast.info("Nenhum arquivo sincronizado ainda. Os arquivos aparecerão aqui após serem processados.");
+      toast.info(t("files.toast.empty"));
     }
   };
 

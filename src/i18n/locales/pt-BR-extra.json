@@ -1,0 +1,526 @@
+{
+  "common": {
+    "appName": "Swiftwapdrive",
+    "defaultUser": "Usuário",
+    "contact": "Contato",
+    "home": "Início",
+    "logoutSuccess": "Logout realizado",
+    "logoutDescription": "Você foi desconectado com sucesso.",
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Próximo",
+      "morePages": "Mais páginas"
+    }
+  },
+  "billing": {
+    "checkoutSuccessTitle": "🎉 Pagamento confirmado!",
+    "checkoutSuccessDescription": "Seu plano foi ativado. Bem-vindo ao SwiftWapDrive!"
+  },
+  "errors": {
+    "notFound": {
+      "message": "Ops! Página não encontrada",
+      "backHome": "Voltar ao início"
+    },
+    "unauthorized": {
+      "title": "Acesso negado",
+      "description": "Você não tem permissão para acessar esta área. O painel administrativo é restrito a usuários com role admin.",
+      "backHome": "Voltar ao início"
+    }
+  },
+  "offline": {
+    "title": "Sem conexão",
+    "description": "Parece que você está offline. Verifique sua conexão com a internet e tente novamente.",
+    "checking": "Verificando...",
+    "retry": "Tentar novamente"
+  },
+  "oauth": {
+    "denied": "Autorização negada",
+    "noCode": "Código de autorização não encontrado",
+    "notLoggedIn": "Você precisa estar logado para conectar o Google Drive",
+    "processingError": "Erro ao processar autorização",
+    "successTitle": "Google Drive conectado!",
+    "successDescription": "Suas mídias serão sincronizadas automaticamente.",
+    "processingTitle": "Conectando Google Drive...",
+    "successCardTitle": "Conectado com Sucesso!",
+    "errorTitle": "Erro na Conexão",
+    "processingDescription": "Aguarde enquanto processamos a autorização",
+    "successRedirect": "Você será redirecionado em instantes",
+    "backConnections": "Voltar para Conexões",
+    "checkSettings": "Verificar Configurações"
+  },
+  "auth": {
+    "reset": {
+      "minLength": "Mínimo 6 caracteres",
+      "passwordsMatch": "Senhas coincidem",
+      "mismatchTitle": "Senhas não coincidem",
+      "mismatchDescription": "Verifique se as senhas são iguais.",
+      "shortTitle": "Senha muito curta",
+      "shortDescription": "A senha deve ter pelo menos 6 caracteres.",
+      "errorTitle": "Erro ao redefinir senha",
+      "successTitle": "Senha atualizada!",
+      "successDescription": "Sua senha foi redefinida com sucesso.",
+      "successCardTitle": "Senha atualizada!",
+      "redirecting": "Você será redirecionado em instantes...",
+      "subtitle": "Escolha uma nova senha para sua conta.",
+      "newPassword": "Nova senha",
+      "confirmPassword": "Confirmar nova senha",
+      "updating": "Atualizando..."
+    },
+    "placeholders": {
+      "email": "seu@email.com",
+      "password": "••••••••"
+    },
+    "loginError": "Erro ao fazer login",
+    "forgot": {
+      "sendError": "Erro ao enviar email",
+      "checkEmail": "Verifique seu email",
+      "checkEmailTitle": "Verifique seu email",
+      "emailSent": "Enviamos um link de redefinição para {{email}}",
+      "emailSentHtml": "Enviamos um link de redefinição para <strong>{{email}}</strong>",
+      "resend": "Reenviar email",
+      "resendSuccess": "Email reenviado",
+      "resendSuccessDescription": "Verifique sua caixa de entrada.",
+      "spamHint": "Não recebeu? Verifique a pasta de spam ou clique abaixo para reenviar.",
+      "subtitle": "Insira seu email e enviaremos um link para redefinir sua senha."
+    },
+    "signup": {
+      "stepAccount": "1. Conta",
+      "stepPlan": "2. Plano",
+      "fullName": "Nome completo",
+      "fullNamePlaceholder": "Seu nome",
+      "confirmPassword": "Confirmar senha",
+      "confirmPasswordPlaceholder": "Repita a senha",
+      "passwordPlaceholder": "Mínimo 8 caracteres",
+      "validEmail": "Email válido",
+      "min8chars": "Mínimo 8 caracteres",
+      "passwordsMatch": "Senhas coincidem",
+      "choosePlan": "Escolha seu plano",
+      "goToPayment": "Ir para pagamento",
+      "back": "Voltar",
+      "paymentCanceledTitle": "Pagamento cancelado",
+      "paymentCanceledDescription": "Você pode tentar novamente quando quiser.",
+      "nameRequired": "Nome obrigatório",
+      "nameRequiredDescription": "Informe seu nome completo.",
+      "emailRequired": "Email obrigatório",
+      "emailRequiredDescription": "Informe um email válido.",
+      "invalidEmail": "Email inválido",
+      "invalidEmailDescription": "Verifique o formato do email.",
+      "passwordShortTitle": "Senha muito curta",
+      "passwordShortDescription": "A senha deve ter no mínimo 8 caracteres.",
+      "passwordMismatch": "Senhas não coincidem",
+      "passwordMismatchDescription": "Confirme a mesma senha nos dois campos.",
+      "emailExists": "Este email já está cadastrado",
+      "signInLink": "Entrar",
+      "createError": "Erro ao criar conta",
+      "cannotContinue": "Não foi possível continuar",
+      "cannotContinueDescription": "Crie a conta novamente ou verifique a confirmação por email nas configurações do projeto.",
+      "checkoutError": "Erro ao iniciar pagamento",
+      "invalidServerResponse": "Resposta inválida do servidor.",
+      "unexpectedError": "Erro inesperado",
+      "tryAgain": "Tente novamente.",
+      "subtitle": "Informe seus dados para continuar e escolher um plano.",
+      "continue": "Continuar",
+      "redirecting": "Redirecionando...",
+      "step2Description": "Selecione o plano e vá para o pagamento seguro com Stripe.",
+      "emailExistsOr": "ou use outro email.",
+      "plans": {
+        "starter": {
+          "name": "Starter",
+          "price": "R$ 59/mês",
+          "feature1": "Até 80 mídias/mês",
+          "feature2": "1 número WhatsApp",
+          "feature3": "1 conta Google Drive"
+        },
+        "professional": {
+          "name": "Profissional",
+          "price": "R$ 97/mês",
+          "feature1": "Até 200 mídias/mês",
+          "feature2": "1 número WhatsApp",
+          "feature3": "1 conta Google Drive"
+        },
+        "scale": {
+          "name": "Scale",
+          "price": "R$ 247/mês",
+          "feature1": "Até 600 mídias/mês",
+          "feature2": "1 número WhatsApp",
+          "feature3": "1 conta Google Drive"
+        }
+      }
+    },
+    "branding": {
+      "feature1": "Receba mídias pelo WhatsApp e armazene automaticamente.",
+      "feature2": "Tudo organizado no Google Drive, com pastas por tipo e data.",
+      "feature3": "Sincronização em tempo real, sem esforço.",
+      "description": "Conecte sua conta do WhatsApp Business e seu Google Drive. As fotos, vídeos, áudios e documentos que você receber serão salvos e organizados automaticamente na nuvem."
+    }
+  },
+  "layout": {
+    "sidebar": {
+      "helpTitle": "Precisa de ajuda?",
+      "helpLink": "Ver documentação",
+      "collapse": "Recolher",
+      "toggle": "Alternar barra lateral",
+      "navigation": "Navegação"
+    },
+    "mobileNav": {
+      "profile": "Perfil",
+      "profileDescription": "Informações da conta e plano atual.",
+      "name": "Nome",
+      "email": "Email",
+      "plan": "Plano",
+      "defaultPlan": "Profissional",
+      "mediaInCycle": "Mídias no ciclo",
+      "overage": "Excedente"
+    },
+    "adminPanel": "Painel Admin",
+    "theme": {
+      "light": "Ativar tema claro",
+      "dark": "Ativar tema escuro"
+    }
+  },
+  "notifications": {
+    "ariaLabel": "Notificações",
+    "title": "Arquivos no Drive",
+    "description": "Últimos envios concluídos com sucesso ao Google Drive",
+    "loading": "Carregando…",
+    "empty": "Nenhum arquivo sincronizado ainda. Envie uma mídia pelo WhatsApp conectado.",
+    "viewHistory": "Ver histórico completo"
+  },
+  "pwa": {
+    "install": {
+      "iosTitle": "Instale o Swiftwapdrive",
+      "iosDescription": "Toque em Compartilhar (ícone ↑) e depois em \"Adicionar à Tela de Início\".",
+      "share": "Compartilhar",
+      "addToHome": "Adicionar à Tela de Início",
+      "title": "Instale o app",
+      "description": "Acesse mais rápido direto da tela inicial.",
+      "later": "Depois",
+      "install": "Instalar"
+    }
+  },
+  "onboarding": {
+    "title": "Configuração Inicial",
+    "subtitle": "Configure sua automação em poucos passos",
+    "stepWhatsapp": "Conectar WhatsApp",
+    "stepGoogle": "Conectar Google Drive",
+    "stepTest": "Enviar primeira mídia",
+    "whatsappTitle": "Conecte seu WhatsApp Business",
+    "whatsappDescription": "Use a API oficial da Meta para receber mídias automaticamente.",
+    "googleTitle": "Conecte o Google Drive",
+    "googleDescription": "Escolha a conta onde os arquivos serão salvos.",
+    "testTitle": "Envie uma mídia de teste",
+    "testDescription": "Envie uma foto ou documento para o número conectado para validar o fluxo.",
+    "skip": "Pular",
+    "back": "Voltar",
+    "next": "Próximo",
+    "finish": "Concluir",
+    "connectDrive": "Conectar Google Drive"
+  },
+  "dashboard": {
+    "toast": {
+      "whatsappConnected": "WhatsApp conectado com sucesso!",
+      "whatsappConnectedNamed": "Conectado: {{name}}",
+      "statusUpdated": "Status atualizado!",
+      "statusUpdateError": "Erro ao atualizar status",
+      "driveConnectError": "Erro ao conectar Google Drive",
+      "activityRefreshError": "Erro ao atualizar atividades",
+      "reprocessError": "Erro ao reprocessar",
+      "reprocessSuccess": "Arquivo reprocessado e enviado ao Drive com sucesso.",
+      "alreadyProcessing": "Arquivo já está em processamento.",
+      "healthAlert": "⚠️ {{label}}: {{message}}",
+      "healthRestored": "{{label}} restaurado",
+      "verifyError": "Erro na verificação",
+      "verifyRunError": "Erro ao executar verificação de saúde",
+      "healthActionRequired": "Ação necessária para restaurar o funcionamento.",
+      "noCheckYet": "Nenhuma verificação realizada ainda"
+    },
+    "setup": {
+      "title": "Progresso do Setup",
+      "whatsapp": "WhatsApp conectado",
+      "whatsappDesc": "Número vinculado à API Meta",
+      "drive": "Google Drive conectado",
+      "driveDesc": "Conta pronta para receber arquivos",
+      "test": "Primeira mídia recebida",
+      "testDesc": "Validação do fluxo completo",
+      "automation": "Automação ativa",
+      "automationDesc": "Sincronização automática ligada",
+      "connectDriveCta": "Conectar Google Drive"
+    },
+    "activity": {
+      "now": "Agora",
+      "minutesAgo": "{{count}} min atrás",
+      "reprocess": "Reprocessar"
+    }
+  },
+  "admin": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "financial": "Financeiro",
+      "users": "Usuários",
+      "media": "Arquivos",
+      "logs": "Logs",
+      "settings": "Configurações"
+    },
+    "status": {
+      "connected": "Conectado",
+      "active": "Ativo",
+      "unknown": "Desconhecido",
+      "disconnected": "Desconectado",
+      "error": "Erro",
+      "completed": "Concluído",
+      "failedPermanent": "Falha definitiva",
+      "processing": "Processando",
+      "pending": "Pendente"
+    },
+    "blockedAccess": {
+      "default": "Acesso indisponível"
+    },
+    "dashboard": {
+      "title": "Dashboard Admin",
+      "subtitle": "Visão geral do sistema (somente leitura). Métricas baseadas em user_roles e sync_logs.",
+      "usersByRole": "Usuários por Role",
+      "usersByRoleDesc": "Fonte: user_roles (SELECT permitido)",
+      "totalUsers": "Total de usuários",
+      "totalUsersSub": "user_roles (distinct user_id)",
+      "admins": "Admins",
+      "adminsSub": "role = admin",
+      "regularUsers": "Usuários comuns",
+      "regularUsersSub": "role = user",
+      "sync24h": "Execuções de Sync (24h)",
+      "sync24hDesc": "Fonte: sync_logs (últimas 24h)",
+      "totalExecutions": "Total de execuções",
+      "success": "Sucesso",
+      "errors": "Erros",
+      "pendingProcessing": "Pendentes/Processando",
+      "integrations": "Integrações B2B",
+      "integrationsDesc": "WhatsApp + Google Drive + regras (somente leitura)",
+      "noIntegrationData": "Sem dados de integração",
+      "recentLogs": "Logs Recentes",
+      "recentLogsDesc": "Últimos 10 sync_logs",
+      "colAction": "Ação",
+      "colStatus": "Status",
+      "colDate": "Data",
+      "noRecentLogs": "Nenhum log recente"
+    },
+    "users": {
+      "title": "Usuários",
+      "subtitle": "Gerenciamento de usuários e roles (somente leitura).",
+      "driveEmailAlert": "O e-mail exibido é o da conta Google Drive vinculada (quando disponível), não necessariamente o e-mail de login.",
+      "filters": "Filtros",
+      "searchPlaceholder": "Buscar por user_id ou e-mail...",
+      "allRoles": "Todas as roles",
+      "clearFilters": "Limpar filtros",
+      "empty": "Nenhum usuário encontrado",
+      "emptyFiltered": "Nenhum usuário corresponde aos filtros",
+      "colEmail": "E-mail",
+      "colRoles": "Roles",
+      "colCreated": "Criado em",
+      "pagination": "{{from}}–{{to}} de {{total}}"
+    },
+    "settings": {
+      "title": "Configurações",
+      "subtitle": "Informações do sistema e integrações (admin).",
+      "systemInfo": "Informações do Sistema",
+      "environment": "Ambiente",
+      "version": "Versão",
+      "integrationStatus": "Status de Integrações",
+      "online": "Online",
+      "planDistribution": "Distribuição de Planos",
+      "plan": "Plano",
+      "users": "Usuários",
+      "noPlanData": "Sem dados de plano.",
+      "rolesPermissions": "Roles e Permissões",
+      "noRoles": "Nenhum registro em user_roles.",
+      "security": "Segurança",
+      "rlsActive": "RLS ativo",
+      "restrictedAccess": "Acesso restrito",
+      "audit": "Auditoria",
+      "syncLogs": "Logs de Sincronização",
+      "viewSyncLogs": "Ver logs de sincronização"
+    },
+    "financial": {
+      "title": "Financeiro",
+      "subtitle": "Assinaturas e uso (somente leitura + ações admin).",
+      "filters": "Filtros",
+      "searchPlaceholder": "Buscar por e-mail ou user_id...",
+      "allStatus": "Todos os status",
+      "payment": "Pagamento",
+      "subscriptionUpdated": "Assinatura atualizada",
+      "updateError": "Erro ao atualizar",
+      "requestFailed": "Falha na requisição",
+      "empty": "Nenhuma assinatura encontrada",
+      "colPlan": "Plano",
+      "colAmount": "Valor",
+      "colPayment": "Pagamento",
+      "colDue": "Vencimento",
+      "colUsage": "Uso (mês)",
+      "colActive": "Ativo",
+      "colManual": "Manual",
+      "colActions": "Ações",
+      "yes": "sim",
+      "no": "não",
+      "stripe": "Stripe",
+      "deactivate": "Desativar",
+      "reactivate": "Reativar",
+      "stripeDialogTitle": "Assinatura Stripe",
+      "stripeDialogDesc": "Detalhes da assinatura no Stripe (somente leitura).",
+      "deactivateTitle": "Desativar assinatura",
+      "deactivateDesc": "A assinatura será marcada como inativa. O usuário perderá acesso aos recursos do plano.",
+      "reasonOptional": "Motivo (opcional)",
+      "reasonPlaceholder": "Ex.: inadimplência, solicitação do cliente..."
+    },
+    "media": {
+      "title": "Arquivos Processados",
+      "subtitle": "Pipeline de mídias (media_files) — visualização e reprocessamento.",
+      "filters": "Filtros",
+      "searchPlaceholder": "Arquivo, remetente ou user_id...",
+      "status": "Status",
+      "type": "Tipo",
+      "empty": "Nenhum arquivo encontrado",
+      "emptyHint": "Tente ajustar os filtros.",
+      "colSender": "Remetente",
+      "colSize": "Tamanho",
+      "colRetries": "Tent.",
+      "colReceived": "Recebido",
+      "viewDetails": "Ver detalhes",
+      "reprocess": "Reprocessar",
+      "detailsTitle": "Detalhes do arquivo processado",
+      "alreadyProcessing": "Arquivo já está em processamento.",
+      "reprocessStarted": "Reprocessamento iniciado.",
+      "reprocessError": "Erro ao reprocessar",
+      "openInDrive": "Abrir no Drive",
+      "id": "ID",
+      "mime": "MIME",
+      "attempts": "Tentativas",
+      "permanentFailure": "Falha definitiva"
+    },
+    "logs": {
+      "title": "Logs de Sincronização",
+      "subtitle": "Auditoria de eventos (sync_logs).",
+      "statusAll": "Todos",
+      "statusPending": "Pendente",
+      "statusProcessing": "Processando",
+      "statusCompleted": "Concluído",
+      "statusError": "Erro",
+      "exported": "Logs exportados",
+      "filters": "Filtros",
+      "filtersDesc": "Refine por status, ação, usuário ou período.",
+      "searchPlaceholder": "Buscar...",
+      "actionContains": "Ação (contém)",
+      "userIdExact": "user_id (exato)",
+      "from": "De",
+      "to": "Até",
+      "clearFilters": "Limpar filtros",
+      "empty": "Nenhum log encontrado",
+      "emptyFiltered": "Nenhum log corresponde aos filtros",
+      "colAction": "Ação",
+      "colStatus": "Status",
+      "colUser": "Usuário",
+      "colDate": "Data",
+      "viewDetails": "Ver detalhes",
+      "detailTitle": "Detalhe do log",
+      "detailDesc": "Informações completas do registro.",
+      "identification": "Identificação",
+      "event": "Evento",
+      "message": "message",
+      "metadataJson": "metadata (JSON)"
+    }
+  },
+  "legal": {
+    "backToApp": "Voltar ao app",
+    "lastUpdated": "Última atualização:",
+    "viewPrivacy": "Ver Política de Privacidade",
+    "viewTerms": "Ver Termos de Serviço",
+    "terms": {
+      "title": "Termos de Serviço"
+    },
+    "privacy": {
+      "title": "Política de Privacidade"
+    }
+  },
+  "whatsapp": {
+    "connect": "Conectar WhatsApp Business",
+    "connected": "WhatsApp conectado",
+    "disconnect": "Desconectar",
+    "error": "Erro na conexão"
+  },
+  "connections": {
+    "noWhatsapp": "Nenhum número conectado.",
+    "noGoogle": "Nenhuma conta conectada.",
+    "noRouting": "Nenhuma regra de roteamento configurada.",
+    "toast": {
+      "loadError": "Erro ao carregar conexões",
+      "tokenUpdated": "Token Google atualizado!",
+      "tokenUpdateError": "Erro ao atualizar token"
+    }
+  },
+  "files": {
+    "toast": {
+      "loadError": "Erro ao carregar arquivos",
+      "empty": "Nenhum arquivo sincronizado ainda. Os arquivos aparecerão aqui após serem processados."
+    }
+  },
+  "logs": {
+    "toast": {
+      "loadError": "Erro ao carregar logs",
+      "detailError": "Erro ao carregar detalhes"
+    }
+  },
+  "settings": {
+    "toast": {
+      "loadError": "Erro ao carregar configurações",
+      "saveError": "Erro ao salvar configurações",
+      "oauthStarting": "Iniciando autenticação OAuth...",
+      "oauthStartError": "Erro ao iniciar autenticação",
+      "whatsappUpdated": "Conexão WhatsApp atualizada!",
+      "whatsappDisconnected": "Número WhatsApp desconectado.",
+      "whatsappDisconnectError": "Erro ao desconectar WhatsApp",
+      "googleDisconnected": "Conta Google Drive desconectada.",
+      "googleDisconnectError": "Erro ao desconectar conta Google",
+      "googleTokenRenewed": "Token Google renovado!",
+      "googleTokenRenewError": "Erro ao renovar token Google",
+      "rootFolderUpdated": "Pasta raiz atualizada.",
+      "rootFolderError": "Erro ao salvar pasta raiz",
+      "noWhatsapp": "Nenhum número conectado.",
+      "accountLabelPlaceholder": "Rótulo da nova conta (ex: Financeiro)",
+      "selectPlaceholder": "Selecione",
+      "typePlaceholder": "Tipo",
+      "selectConnection": "Selecione o número WhatsApp e a conta Google Drive.",
+      "routingCreated": "Regra de roteamento criada.",
+      "routingCreateError": "Erro ao criar regra de roteamento",
+      "routingUpdateError": "Erro ao atualizar regra",
+      "routingRemoved": "Regra removida.",
+      "routingRemoveError": "Erro ao remover regra",
+      "noWhatsappConnected": "Nenhum número conectado.",
+      "noGoogleConnected": "Nenhuma conta Google Drive conectada.",
+      "noRules": "Nenhuma regra criada."
+    },
+    "automation": {
+      "controlInGeneral": "(controlar na aba Geral)",
+      "paused": "Pausada",
+      "activeLabel": "Ativa",
+      "connectionWhatsapp": "Conexão WhatsApp",
+      "scopeLabel": "Escopo:",
+      "removeSuccess": "Bloqueio removido",
+      "removeError": "Erro ao remover bloqueio",
+      "blockSuccess": "Contato bloqueado",
+      "blockError": "Erro ao bloquear contato",
+      "phoneInvalid": "Informe um número válido (apenas dígitos).",
+      "clearDateHint": "Remover data — bloqueio permanente",
+      "saving": "Salvando...",
+      "yourNumber": "Seu número:",
+      "pausedAt": "Pausado em",
+      "pauseSuccess": "Automação pausada",
+      "resumeSuccess": "Automação retomada",
+      "pauseError": "Erro ao pausar automação",
+      "resumeError": "Erro ao retomar automação"
+    },
+    "blockLayers": {
+      "contact": "Contato",
+      "connection": "Conexão WhatsApp",
+      "global": "Global",
+      "blocked": "Bloqueado"
+    },
+    "noWhatsappNumbers": "Nenhum número WhatsApp conectado."
+  }
+}

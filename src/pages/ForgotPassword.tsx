@@ -35,7 +35,7 @@ export default function ForgotPassword() {
 
     if (error) {
       toast({
-        title: 'Erro ao enviar email',
+        title: t('auth.forgot.sendError'),
         description: error.message,
         variant: 'destructive',
       })
@@ -53,8 +53,8 @@ export default function ForgotPassword() {
       redirectTo: getResetRedirectUrl(),
     })
     toast({
-      title: 'Email reenviado',
-      description: 'Verifique sua caixa de entrada.',
+      title: t('auth.forgot.resendSuccess'),
+      description: t('auth.forgot.resendSuccessDescription'),
     })
     setLoading(false)
   }
@@ -71,7 +71,7 @@ export default function ForgotPassword() {
           <div className="flex items-center justify-center rounded-lg">
                   <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
-            <h1 className="text-xl font-bold">Swiftwapdrive</h1>
+            <h1 className="text-xl font-bold">{t('common.appName')}</h1>
             <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
@@ -81,7 +81,7 @@ export default function ForgotPassword() {
                 <CardHeader className="space-y-1 pb-6">
                   <CardTitle className="text-2xl font-bold">{t('auth.forgotPassword')}</CardTitle>
                   <CardDescription>
-                    Insira seu email e enviaremos um link para redefinir sua senha.
+                    {t('auth.forgot.subtitle')}
                   </CardDescription>
                 </CardHeader>
                 <form onSubmit={handleSubmit}>
@@ -91,7 +91,7 @@ export default function ForgotPassword() {
                       <Input
                         id="email"
                         type="email"
-                        placeholder="seu@email.com"
+                        placeholder={t('auth.placeholders.email')}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
@@ -131,14 +131,14 @@ export default function ForgotPassword() {
                       <Mail className="h-7 w-7 text-primary" />
                     </div>
                   </div>
-                  <CardTitle className="text-2xl font-bold">Verifique seu email</CardTitle>
+                  <CardTitle className="text-2xl font-bold">{t('auth.forgot.checkEmailTitle')}</CardTitle>
                   <CardDescription>
-                    Enviamos um link de redefinição para <strong>{email}</strong>
+                    {t('auth.forgot.emailSent', { email })}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="text-center space-y-4">
                   <p className="text-sm text-muted-foreground">
-                    Não recebeu? Verifique a pasta de spam ou clique abaixo para reenviar.
+                    {t('auth.forgot.spamHint')}
                   </p>
                   <Button variant="outline" onClick={handleResend} disabled={loading} className="w-full">
                     {loading ? (
@@ -146,7 +146,7 @@ export default function ForgotPassword() {
                     ) : (
                       <Mail className="mr-2 h-4 w-4" />
                     )}
-                    Reenviar email
+                    {t('auth.forgot.resend')}
                   </Button>
                 </CardContent>
                 <CardFooter className="justify-center">

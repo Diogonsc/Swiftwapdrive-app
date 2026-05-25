@@ -275,7 +275,7 @@ export default function Logs() {
       setTotalCount(count ?? 0);
     } catch (error) {
       console.error('Error loading logs:', error);
-      toast.error("Erro ao carregar logs");
+      toast.error(t("logs.toast.loadError"));
     } finally {
       setIsLoading(false);
     }
@@ -362,7 +362,7 @@ export default function Logs() {
       if (error) throw error
       setSelectedLog(data as LogDetail)
     } catch (err) {
-      toast.error('Erro ao carregar detalhes')
+      toast.error(t('logs.toast.detailError'))
       setIsDetailOpen(false)
     } finally {
       setIsLoadingDetail(false)

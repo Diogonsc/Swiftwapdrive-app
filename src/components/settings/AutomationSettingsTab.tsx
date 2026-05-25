@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useContactBlocks } from "@/hooks/useContactBlocks";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export type AutomationSettingsWhatsAppConnection = ConnectionAutomationConnection;
 
@@ -47,6 +48,7 @@ function AutomationSettingsTabContent({
   whatsappConnections,
   onRefresh,
 }: AutomationSettingsTabContentProps) {
+  const { t } = useTranslation();
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
 
@@ -116,14 +118,14 @@ function AutomationSettingsTabContent({
 
       <section className="space-y-4">
         <div className="space-y-1">
-          <h3 className="text-lg font-semibold tracking-tight">Automação por número</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{t("settings.automation.title")}</h3>
           <p className="text-sm text-muted-foreground">
-            Pause a automação de um número específico sem desconectá-lo do WhatsApp.
+            {t("settings.automation.subtitle")}
           </p>
         </div>
 
         {whatsappConnections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum número WhatsApp conectado.</p>
+          <p className="text-sm text-muted-foreground">{t("settings.noWhatsappNumbers")}</p>
         ) : (
           <div className="space-y-4">
             {whatsappConnections.map((connection) => (

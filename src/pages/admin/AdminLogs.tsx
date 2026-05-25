@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AdminSection } from "@/components/admin/AdminSection";
@@ -36,7 +37,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { fetchAllLogs, type SyncLogRow } from "@/services/admin/adminQueries";
 import type { MediaType } from "@/components/ui/ActivityLog";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { cn } from "@/lib/utils";
 import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import {
@@ -83,14 +84,6 @@ function inferMediaTypeFromSyncLog(row: SyncLogRow): MediaType {
   return "document";
 };
 
-const statusOptions = [
-  { value: "all", label: "Todos" },
-  { value: "pending", label: "Pendente" },
-  { value: "processing", label: "Processando" },
-  { value: "completed", label: "Concluído" },
-  { value: "failed", label: "Erro" },
-];
-
 const ITEMS_PER_PAGE = 15;
 
 /**
@@ -98,6 +91,14 @@ const ITEMS_PER_PAGE = 15;
  * Usa AppLayout global. Apenas leitura.
  */
 export default function AdminLogs() {
+  const { t } = useTranslation();
+  const statusOptions = [
+    { value: "all", label: t("admin.logs.statusAll") },
+    { value: "pending", label: t("admin.logs.statusPending") },
+    { value: "processing", label: t("admin.logs.statusProcessing") },
+    { value: "completed", label: t("admin.logs.statusCompleted") },
+    { value: "failed", label: t("admin.logs.statusError") },
+  ];
   const [statusFilter, setStatusFilter] = useState("all");
   const [actionFilter, setActionFilter] = useState("");
   const [userIdFilter, setUserIdFilter] = useState("");
@@ -148,7 +149,7 @@ export default function AdminLogs() {
   const handleExport = () => {
     const headers = ["Data", "user_id", "action", "status", "message", "source"];
     const rows = filtered.map((r) => [
-      format(new Date(r.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR }),
+      format(new Date(r.created_at), "dd/MM/yyyy HH:mm:ss", { locale: getDateFnsLocale() }),
       r.user_id,
       r.action,
       r.status,
@@ -163,7 +164,7 @@ export default function AdminLogs() {
     a.download = `admin_logs_${format(new Date(), "yyyy-MM-dd")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Logs exportados");
+    toast.success(t("admin.logs.exported"));
   };
 
   const clearFilters = () => {
@@ -198,11 +199,11 @@ export default function AdminLogs() {
             <Shield className="h-4 w-4 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Logs do Sistema
+            {t("admin.logs.title")}
           </h1>
         </div>
         <p className="text-muted-foreground">
-          sync_logs — auditoria e suporte. Apenas leitura.
+          {t("admin.logs.subtitle")}
         </p>
       </div>
 
@@ -212,10 +213,10 @@ export default function AdminLogs() {
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-base">
               <Filter className="h-4 w-4" />
-              Filtros
+              {t("admin.logs.filters")}
             </CardTitle>
             <CardDescription>
-              status, ação, user_id, período e busca em action/message/source.
+              {t("admin.logs.filtersDesc")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -223,7 +224,7 @@ export default function AdminLogs() {
               <div className="relative min-w-0 lg:col-span-2">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar..."
+                  placeholder={t("admin.logs.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -242,12 +243,12 @@ export default function AdminLogs() {
                 </SelectContent>
               </Select>
               <Input
-                placeholder="Ação (contém)"
+                placeholder={t("admin.logs.actionContains")}
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value)}
               />
               <Input
-                placeholder="user_id (exato)"
+                placeholder={t("admin.logs.userIdExact")}
                 value={userIdFilter}
                 onChange={(e) => setUserIdFilter(e.target.value)}
               />
@@ -255,37 +256,37 @@ export default function AdminLogs() {
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="justify-start font-normal">
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: ptBR }) : "De"}
+                    {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.from")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={ptBR} />
+                  <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={getDateFnsLocale()} />
                 </PopoverContent>
               </Popover>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="justify-start font-normal">
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: ptBR }) : "Até"}
+                    {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.to")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={ptBR} />
+                  <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={getDateFnsLocale()} />
                 </PopoverContent>
               </Popover>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
                 <RefreshCw className={cn("mr-2 h-4 w-4", isLoading && "animate-spin")} />
-                Atualizar
+                {t("dashboard.update")}
               </Button>
               <Button variant="outline" size="sm" onClick={handleExport} disabled={!filtered.length}>
                 <Download className="mr-2 h-4 w-4" />
-                Exportar
+                {t("logs.export")}
               </Button>
               {hasFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Limpar filtros
+                  {t("admin.logs.clearFilters")}
                 </Button>
               )}
             </div>
@@ -303,8 +304,8 @@ export default function AdminLogs() {
               ) : paginated.length === 0 ? (
                 <EmptyState
                   icon={ScrollText}
-                  title="Nenhum registro"
-                  description={hasFilters ? "Tente ajustar os filtros." : "Não há logs em sync_logs."}
+                  title={t("admin.logs.empty")}
+                  description={hasFilters ? t("admin.logs.emptyFiltered") : t("admin.logs.empty")}
                 />
               ) : (
                 <>
@@ -313,11 +314,11 @@ export default function AdminLogs() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-12">Tipo</TableHead>
-                          <TableHead>Data</TableHead>
+                          <TableHead>{t("admin.logs.colDate")}</TableHead>
                           <TableHead>user_id</TableHead>
                           <TableHead>action</TableHead>
-                          <TableHead>status</TableHead>
-                          <TableHead className="max-w-[200px]">message</TableHead>
+                          <TableHead>{t("admin.logs.colStatus")}</TableHead>
+                          <TableHead className="max-w-[200px]">{t("admin.logs.message")}</TableHead>
                           <TableHead className="w-12" />
                         </TableRow>
                       </TableHeader>
@@ -330,7 +331,7 @@ export default function AdminLogs() {
                               </div>
                             </TableCell>
                             <TableCell className="text-muted-foreground whitespace-nowrap">
-                              {format(new Date(r.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                              {format(new Date(r.created_at), "dd/MM/yy HH:mm", { locale: getDateFnsLocale() })}
                             </TableCell>
                             <TableCell className="font-mono text-xs">
                               {r.user_id.slice(0, 8)}…
@@ -345,7 +346,7 @@ export default function AdminLogs() {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => setDetail(r)}
-                                aria-label="Ver detalhes"
+                                aria-label={t("admin.logs.viewDetails")}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -394,10 +395,10 @@ export default function AdminLogs() {
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               {detail && <MediaTypeIcon type={inferMediaTypeFromSyncLog(detail)} />}
-              Detalhe do log
+              {t("admin.logs.detailTitle")}
             </SheetTitle>
             <SheetDescription>
-              Registro em sync_logs — auditoria e suporte. Apenas leitura.
+              {t("admin.logs.detailDesc")}
             </SheetDescription>
           </SheetHeader>
 
@@ -411,7 +412,7 @@ export default function AdminLogs() {
               <Separator />
 
               <div className="flex items-center justify-between gap-4">
-                <span className="text-sm text-muted-foreground">Tipo</span>
+                <span className="text-sm text-muted-foreground">{t("admin.media.type")}</span>
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
                     <MediaTypeIcon type={inferMediaTypeFromSyncLog(detail)} />
@@ -426,7 +427,7 @@ export default function AdminLogs() {
 
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Identificação
+                  {t("admin.logs.identification")}
                 </p>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
@@ -436,7 +437,7 @@ export default function AdminLogs() {
                   <div className="flex justify-between gap-4">
                     <span className="text-muted-foreground shrink-0">created_at</span>
                     <span className="text-right">
-                      {format(new Date(detail.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
+                      {format(new Date(detail.created_at), "dd/MM/yyyy HH:mm:ss", { locale: getDateFnsLocale() })}
                     </span>
                   </div>
                   <div className="flex justify-between gap-4">
@@ -456,7 +457,7 @@ export default function AdminLogs() {
 
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Evento
+                  {t("admin.logs.event")}
                 </p>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
@@ -476,7 +477,7 @@ export default function AdminLogs() {
 
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  message
+                  {t("admin.logs.message")}
                 </p>
                 <p className="text-sm break-words rounded-lg bg-muted/50 p-3">
                   {detail.message ?? "—"}
@@ -488,7 +489,7 @@ export default function AdminLogs() {
                   <Separator />
                   <div className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      metadata (JSON)
+                      {t("admin.logs.metadataJson")}
                     </p>
                     <ScrollArea className="h-48 rounded-md border p-3">
                       <pre className="font-mono text-xs whitespace-pre-wrap break-all">

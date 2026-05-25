@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AdminSection } from "@/components/admin/AdminSection";
 import { StatusCard } from "@/components/admin/StatusCard";
@@ -17,7 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useQuery } from "@tanstack/react-query";
 import { fetchIntegrationOverview, fetchPlanDistribution, fetchUserRoles } from "@/services/admin/adminQueries";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import {
   Database,
   ExternalLink,
@@ -37,6 +38,7 @@ import {
  * Usa AppLayout global.
  */
 export default function AdminSettings() {
+  const { t } = useTranslation();
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "—";
   const supabaseProjectId = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "—";
   const appVersion = "1.0.0"; // Poderia vir de package.json ou env
@@ -66,31 +68,31 @@ export default function AdminSettings() {
             <Shield className="h-4 w-4 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Configurações
+            {t("admin.settings.title")}
           </h1>
         </div>
         <p className="text-muted-foreground">
-          Informações administrativas e técnicas. Sem escrita no banco.
+          {t("admin.settings.subtitle")}
         </p>
       </div>
 
       <div className="space-y-8 min-w-0 overflow-x-hidden">
         {/* 1. Informações do Sistema */}
         <AdminSection
-          title="Informações do Sistema"
-          description="Dados do ambiente e configuração (somente leitura)"
+          title={t("admin.settings.systemInfo")}
+          description={t("admin.settings.subtitle")}
         >
           <Card>
             <CardContent className="pt-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Ambiente</p>
+                  <p className="text-sm text-muted-foreground">{t("admin.settings.environment")}</p>
                   <Badge variant={environment === "production" ? "default" : "secondary"}>
                     {environment}
                   </Badge>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Versão</p>
+                  <p className="text-sm text-muted-foreground">{t("admin.settings.version")}</p>
                   <p className="text-sm font-medium">{appVersion}</p>
                 </div>
                 <div className="space-y-1">
@@ -108,8 +110,8 @@ export default function AdminSettings() {
 
         {/* 2. Status de Integrações */}
         <AdminSection
-          title="Status de Integrações"
-          description="Visão geral das conexões do sistema (visual, sem ações)"
+          title={t("admin.settings.integrationStatus")}
+          description={t("admin.dashboard.integrationsDesc")}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <StatusCard
@@ -133,14 +135,14 @@ export default function AdminSettings() {
             <StatusCard
               title="Supabase"
               status="connected"
-              statusLabel="Online"
+              statusLabel={t("admin.settings.online")}
               icon={Database}
             />
           </div>
         </AdminSection>
 
         {/* 2.1 Planos B2B */}
-        <AdminSection title="Distribuição de Planos" description="Usuários por plano comercial (subscriptions)">
+        <AdminSection title={t("admin.settings.planDistribution")} description={t("admin.settings.subtitle")}>
           <Card>
             <CardContent className="p-0">
               {planDistribution && planDistribution.length > 0 ? (
@@ -148,8 +150,8 @@ export default function AdminSettings() {
                   <Table className="w-full min-w-[480px]">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Plano</TableHead>
-                        <TableHead>Usuários</TableHead>
+                        <TableHead>{t("admin.settings.plan")}</TableHead>
+                        <TableHead>{t("admin.settings.users")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -164,7 +166,7 @@ export default function AdminSettings() {
                 </div>
               ) : (
                 <div className="py-8 text-center text-muted-foreground">
-                  Sem dados de plano.
+                  {t("admin.settings.noPlanData")}
                 </div>
               )}
             </CardContent>
@@ -173,15 +175,13 @@ export default function AdminSettings() {
 
         {/* 3. Roles e Permissões */}
         <AdminSection
-          title="Roles e Permissões"
-          description="Fonte: user_roles; e-mail exibido a partir de google_drive_accounts quando o usuário conectou o Google Drive"
+          title={t("admin.settings.rolesPermissions")}
+          description={t("admin.users.subtitle")}
         >
           <Alert variant="default" className="border-muted mb-4">
             <Info className="h-4 w-4" />
             <AlertDescription>
-              Permissões são controladas exclusivamente por RLS no backend.
-              O e-mail mostrado é o da conta Google (Drive), não o de auth.users.
-              Usuários sem conta Google vinculada aparecem sem e-mail.
+              {t("admin.users.driveEmailAlert")}
             </AlertDescription>
           </Alert>
 
@@ -199,7 +199,7 @@ export default function AdminSettings() {
                         <TableHead>user_id</TableHead>
                         <TableHead>email</TableHead>
                         <TableHead>role</TableHead>
-                        <TableHead>Criado em</TableHead>
+                        <TableHead>{t("admin.users.colCreated")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -217,7 +217,7 @@ export default function AdminSettings() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {format(new Date(row.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                            {format(new Date(row.created_at), "dd/MM/yyyy", { locale: getDateFnsLocale() })}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -226,7 +226,7 @@ export default function AdminSettings() {
                 </div>
               ) : (
                 <div className="py-8 text-center text-muted-foreground">
-                  Nenhum registro em user_roles.
+                  {t("admin.settings.noRoles")}
                 </div>
               )}
             </CardContent>
@@ -234,7 +234,7 @@ export default function AdminSettings() {
         </AdminSection>
 
         {/* 4. Segurança */}
-        <AdminSection title="Segurança" description="Informações sobre políticas de acesso">
+        <AdminSection title={t("admin.settings.security")} description={t("admin.settings.subtitle")}>
           <Card>
             <CardContent className="pt-6">
               <div className="space-y-4">
@@ -243,9 +243,9 @@ export default function AdminSettings() {
                     <Lock className="h-4 w-4 text-success" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">RLS ativo</p>
+                    <p className="text-sm font-medium">{t("admin.settings.rlsActive")}</p>
                     <p className="text-sm text-muted-foreground">
-                      Row Level Security habilitado em todas as tabelas sensíveis.
+                      {t("admin.settings.rlsActive")}
                     </p>
                   </div>
                 </div>
@@ -254,9 +254,9 @@ export default function AdminSettings() {
                     <Shield className="h-4 w-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Acesso restrito</p>
+                    <p className="text-sm font-medium">{t("admin.settings.restrictedAccess")}</p>
                     <p className="text-sm text-muted-foreground">
-                      Admin não possui acesso irrestrito. Todas as ações respeitam policies definidas.
+                      {t("admin.settings.restrictedAccess")}
                     </p>
                   </div>
                 </div>
@@ -265,9 +265,9 @@ export default function AdminSettings() {
                     <Settings className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Auditoria</p>
+                    <p className="text-sm font-medium">{t("admin.settings.audit")}</p>
                     <p className="text-sm text-muted-foreground">
-                      Todas as operações são registradas em sync_logs para auditoria.
+                      {t("admin.settings.syncLogs")}
                     </p>
                   </div>
                 </div>
@@ -285,9 +285,9 @@ export default function AdminSettings() {
                   <ScrollText className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div>
-                  <CardTitle className="text-base">Logs de Sincronização</CardTitle>
+                  <CardTitle className="text-base">{t("admin.settings.syncLogs")}</CardTitle>
                   <CardDescription>
-                    Acesse todos os registros de sync_logs com filtros avançados.
+                    {t("admin.logs.subtitle")}
                   </CardDescription>
                 </div>
               </div>
@@ -296,7 +296,7 @@ export default function AdminSettings() {
               <Link to="/admin/logs">
                 <Button variant="outline">
                   <ExternalLink className="mr-2 h-4 w-4" />
-                  Ver logs de sincronização
+                  {t("admin.settings.viewSyncLogs")}
                 </Button>
               </Link>
             </CardContent>

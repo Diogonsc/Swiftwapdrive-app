@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +21,6 @@ interface WhatsAppConnectButtonProps {
   connectedNumber?: string
 }
 
-// Formata número removendo caracteres não numéricos e garantindo formato E.164
 function formatPhoneNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '')
   if (digits.startsWith('55') && digits.length >= 12) return `+${digits}`
@@ -36,6 +36,7 @@ export function WhatsAppConnectButton({
   currentStatus = 'disconnected',
   connectedNumber,
 }: WhatsAppConnectButtonProps) {
+  const { t } = useTranslation()
   const [step, setStep] = useState<ConnectStep>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -46,15 +47,14 @@ export function WhatsAppConnectButton({
 
     const rawPhone = phoneNumber.trim()
     if (!rawPhone) {
-      setErrorMessage('Informe seu número de WhatsApp Business.')
+      setErrorMessage(t('settings.automation.phoneInvalid'))
       return
     }
 
     const formattedPhone = formatPhoneNumber(rawPhone)
 
-    // Validação básica: mínimo 12 dígitos com +55
     if (formattedPhone.replace(/\D/g, '').length < 12) {
-      setErrorMessage('Número inválido. Use o formato: +55 21 99999-9999')
+      setErrorMessage(t('settings.automation.phoneInvalid'))
       return
     }
 
@@ -62,23 +62,23 @@ export function WhatsAppConnectButton({
       setStep('connecting')
 
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) throw new Error('Sessão expirada. Faça login novamente.')
+      if (!session) throw new Error(t('oauth.notLoggedIn'))
 
       const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
         body: { phoneNumber: formattedPhone },
       })
 
-      if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
-      if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+      if (error) throw new Error(error.message || t('whatsapp.error'))
+      if (!data?.success) throw new Error(data?.error || t('whatsapp.error'))
 
       setStep('success')
-      toast.success(`WhatsApp ${data.display_phone_number || formattedPhone} conectado!`)
+      toast.success(t('whatsapp.connected'))
       onSuccess?.({
         phone_number: data.display_phone_number || formattedPhone,
         status: 'connected',
       })
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
+      const msg = (err as Error)?.message || t('whatsapp.error')
       setStep('error')
       setErrorMessage(msg)
       toast.error(msg)
@@ -86,22 +86,21 @@ export function WhatsAppConnectButton({
     }
   }
 
-  // Já conectado
   if (currentStatus === 'connected' && step === 'idle') {
     return (
       <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', compactBox && 'p-3 text-sm', className)}>
         <div className="flex items-center gap-2 text-primary">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span className="font-medium text-sm">WhatsApp conectado</span>
-          <Badge variant="default" className="ml-auto">Ativo</Badge>
+          <span className="font-medium text-sm">{t('whatsapp.connected')}</span>
+          <Badge variant="default" className="ml-auto">{t('dashboard.active')}</Badge>
         </div>
         {connectedNumber && (
           <p className="text-xs text-muted-foreground pl-7">
-            Número: <span className="font-mono font-medium">{connectedNumber}</span>
+            {t('dashboard.number')}: <span className="font-mono font-medium">{connectedNumber}</span>
           </p>
         )}
         <p className="text-xs text-muted-foreground pl-7">
-          Mídias recebidas neste número são salvas automaticamente no Google Drive.
+          {t('settings.whatsapp.connectedSubtitle')}
         </p>
       </div>
     )
@@ -112,11 +111,10 @@ export function WhatsAppConnectButton({
       <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', compactBox && 'p-3 text-sm', className)}>
         <div className="flex items-center gap-2 text-primary">
           <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span className="font-medium text-sm">WhatsApp conectado com sucesso!</span>
+          <span className="font-medium text-sm">{t('whatsapp.connected')}</span>
         </div>
         <p className="text-xs text-muted-foreground pl-7">
-          Seus clientes já podem enviar arquivos para o seu número e eles serão
-          salvos automaticamente no Google Drive.
+          {t('auth.branding.feature1')}
         </p>
       </div>
     )
@@ -134,7 +132,7 @@ export function WhatsAppConnectButton({
           variant="outline"
           className="w-full"
         >
-          Tentar novamente
+          {t('offline.retry')}
         </Button>
       </div>
     )
@@ -144,10 +142,9 @@ export function WhatsAppConnectButton({
 
   return (
     <div className={cn('space-y-4', compactBox && 'space-y-3', className)}>
-      {/* Campo único — número do WhatsApp */}
       <div className="space-y-1.5">
         <Label htmlFor="whatsapp-phone">
-          Número do WhatsApp Business
+          {t('settings.automation.phone')}
         </Label>
         <Input
           id="whatsapp-phone"
@@ -159,7 +156,7 @@ export function WhatsAppConnectButton({
           autoComplete="tel"
         />
         <p className="text-xs text-muted-foreground">
-          Digite o número com DDD que está cadastrado no WhatsApp Business
+          {t('settings.automation.phoneInvalid')}
         </p>
       </div>
 
@@ -181,7 +178,7 @@ export function WhatsAppConnectButton({
         ) : (
           <FaWhatsapp className="h-4 w-4" />
         )}
-        {isConnecting ? 'Conectando...' : 'Conectar WhatsApp Business'}
+        {isConnecting ? t('notifications.loading') : t('whatsapp.connect')}
       </Button>
     </div>
   )

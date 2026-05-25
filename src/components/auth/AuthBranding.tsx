@@ -1,21 +1,25 @@
 import logo from "@/assets/logo.png";
 import { HardDrive, MessageCircle, Zap } from "@/lib/icons";
-const features = [
-  {
-    icon: MessageCircle,
-    text: "Receba mídias pelo WhatsApp e armazene automaticamente.",
-  },
-  {
-    icon: HardDrive,
-    text: "Tudo organizado no Google Drive, com pastas por tipo e data.",
-  },
-  {
-    icon: Zap,
-    text: "Sincronização em tempo real, sem esforço.",
-  },
-];
+import { useTranslation } from "react-i18next";
 
 export function AuthBranding() {
+  const { t } = useTranslation();
+
+  const features = [
+    {
+      icon: MessageCircle,
+      text: t("auth.branding.feature1"),
+    },
+    {
+      icon: HardDrive,
+      text: t("auth.branding.feature2"),
+    },
+    {
+      icon: Zap,
+      text: t("auth.branding.feature3"),
+    },
+  ];
+
   return (
     <div className="flex flex-col justify-center p-8 lg:p-12 xl:p-16">
       <div className="mx-auto w-full max-w-md lg:max-w-none">
@@ -23,23 +27,21 @@ export function AuthBranding() {
           <div className="flex items-center justify-center rounded-lg bg-white">
             <img
               src={logo}
-              alt="Swiftwapdrive"
+              alt={t("common.appName")}
               className="h-10 w-10 rounded-lg text-primary-foreground"
             />
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-primary-foreground lg:text-3xl">
-              Swiftwapdrive
+              {t("common.appName")}
             </h1>
             <p className="text-sm text-primary-foreground/80 lg:text-base">
-              WhatsApp → Google Drive
+              {t("header.tagline")}
             </p>
           </div>
         </div>
         <p className="text-primary-foreground/90 mb-8 text-base lg:text-lg leading-relaxed">
-          Conecte sua conta do WhatsApp Business e seu Google Drive. As fotos,
-          vídeos, áudios e documentos que você receber serão salvos e
-          organizados automaticamente na nuvem.
+          {t("auth.branding.description")}
         </p>
         <ul className="space-y-4">
           {features.map((item) => (

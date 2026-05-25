@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import { 
   Image, 
   Video, 
@@ -46,31 +47,11 @@ const mediaColors: Record<MediaType, string> = {
   document: "bg-emerald-500/10 text-emerald-500",
 };
 
-const statusConfig: Record<LogStatus, { icon: LucideIcon; color: string; label: string }> = {
-  success: { icon: CheckCircle2, color: "text-success", label: "Salvo" },
-  error: { icon: XCircle, color: "text-destructive", label: "Erro" },
-  pending: { icon: Clock, color: "text-warning", label: "Processando" },
-  skipped: { icon: XCircle, color: "text-muted-foreground", label: "Ignorado" },
-};
-
 function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(undefined, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function formatRelativeTime(date: Date): string {
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (minutes < 1) return "Agora";
-  if (minutes < 60) return `${minutes}m atrás`;
-  if (hours < 24) return `${hours}h atrás`;
-  return `${days}d atrás`;
 }
 
 function truncateFileNameForMobile(fileName: string, maxLength = 22): string {
@@ -79,15 +60,37 @@ function truncateFileNameForMobile(fileName: string, maxLength = 22): string {
 }
 
 export function ActivityLog({ entries, className, onReprocess, reprocessingId }: ActivityLogProps) {
+  const { t } = useTranslation();
+
+  const statusConfig: Record<LogStatus, { icon: LucideIcon; color: string; labelKey: string }> = {
+    success: { icon: CheckCircle2, color: "text-success", labelKey: "dashboard.saved" },
+    error: { icon: XCircle, color: "text-destructive", labelKey: "logs.statusError" },
+    pending: { icon: Clock, color: "text-warning", labelKey: "logs.statusPending" },
+    skipped: { icon: XCircle, color: "text-muted-foreground", labelKey: "logs.statusSkipped" },
+  };
+
+  const formatRelativeTime = (date: Date): string => {
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (minutes < 1) return t("dashboard.activity.now");
+    if (minutes < 60) return t("dashboard.activity.minutesAgo", { count: minutes });
+    if (hours < 24) return `${hours}${t("dashboard.hoursAgo")}`;
+    return `${days}${t("dashboard.daysAgo")}`;
+  };
+
   if (entries.length === 0) {
     return (
       <div className={cn("flex flex-col items-center justify-center py-12 text-center", className)}>
         <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-4">
           <Clock className="h-6 w-6 text-muted-foreground" />
         </div>
-        <p className="text-sm font-medium text-muted-foreground">Nenhuma atividade ainda</p>
+        <p className="text-sm font-medium text-muted-foreground">{t("notifications.empty")}</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Os arquivos salvos aparecerão aqui
+          {t("dashboard.recentActivity")}
         </p>
       </div>
     );
@@ -107,12 +110,10 @@ export function ActivityLog({ entries, className, onReprocess, reprocessingId }:
               index === 0 && "animate-fade-in"
             )}
           >
-            {/* Media Type Icon */}
             <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", mediaColors[entry.mediaType])}>
               <MediaIcon className="h-4 w-4" />
             </div>
 
-            {/* Content */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-medium text-foreground truncate">
@@ -123,16 +124,15 @@ export function ActivityLog({ entries, className, onReprocess, reprocessingId }:
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">
-                de <span className="font-medium">{entry.sender}</span>
+                {t("logs.sender")} <span className="font-medium">{entry.sender}</span>
               </p>
             </div>
 
-            {/* Status, Reprocessar & Time */}
             <div className="flex flex-col items-end gap-2 shrink-0 sm:flex-row sm:items-center sm:gap-3">
               <div className="flex items-center gap-1.5">
                 <StatusIcon className={cn("h-4 w-4", statusConfig[entry.status].color)} />
                 <span className={cn("text-xs font-medium", statusConfig[entry.status].color)}>
-                  {statusConfig[entry.status].label}
+                  {t(statusConfig[entry.status].labelKey)}
                 </span>
               </div>
               {(entry.status === "pending" || entry.status === "error") && onReprocess && (
@@ -148,7 +148,7 @@ export function ActivityLog({ entries, className, onReprocess, reprocessingId }:
                   ) : (
                     <>
                       <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                      Reprocessar
+                      {t("dashboard.activity.reprocess")}
                     </>
                   )}
                 </Button>

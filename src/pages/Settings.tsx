@@ -203,7 +203,7 @@ export default function Settings() {
 
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao carregar configurações");
+      toast.error(t("settings.toast.loadError"));
     }
   }, [user]);
 
@@ -264,14 +264,14 @@ export default function Settings() {
       toast.success(t('settings.general.saveSettings'));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao salvar configurações");
+      toast.error(t("settings.toast.saveError"));
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleAuthorizeGoogle = async () => {
-    toast.info("Iniciando autenticação OAuth...");
+    toast.info(t("settings.toast.oauthStarting"));
     try {
       localStorage.setItem("google_oauth_account_label", newGoogleLabel.trim() || "Drive Principal");
       const { data, error } = await supabase.functions.invoke("google-oauth", {
@@ -287,7 +287,7 @@ export default function Settings() {
       }
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao iniciar autenticação");
+      toast.error(t("settings.toast.oauthStartError"));
     }
   };
 
@@ -295,7 +295,7 @@ export default function Settings() {
     await refetchConnections();
     await loadWhatsAppRows();
     await loadConfig();
-    toast.success("Conexão WhatsApp atualizada!");
+    toast.success(t("settings.toast.whatsappUpdated"));
   };
 
   const handleDisconnectWhatsApp = async (connectionId: string) => {
@@ -316,10 +316,10 @@ export default function Settings() {
       await refetchConnections();
       await loadWhatsAppRows();
       await loadConfig();
-      toast.success("Número WhatsApp desconectado.");
+      toast.success(t("settings.toast.whatsappDisconnected"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao desconectar WhatsApp");
+      toast.error(t("settings.toast.whatsappDisconnectError"));
     }
   };
 
@@ -337,10 +337,10 @@ export default function Settings() {
         .eq("id", accountId);
       if (error) throw error;
       await loadConfig();
-      toast.success("Conta Google Drive desconectada.");
+      toast.success(t("settings.toast.googleDisconnected"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao desconectar conta Google");
+      toast.error(t("settings.toast.googleDisconnectError"));
     }
   };
 
@@ -353,10 +353,10 @@ export default function Settings() {
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Falha ao renovar token");
       await loadConfig();
-      toast.success("Token Google renovado!");
+      toast.success(t("settings.toast.googleTokenRenewed"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao renovar token Google");
+      toast.error(t("settings.toast.googleTokenRenewError"));
     } finally {
       setIsRefreshingGoogle(null);
     }
@@ -371,17 +371,17 @@ export default function Settings() {
         .eq("id", accountId);
       if (error) throw error;
       await loadConfig();
-      toast.success("Pasta raiz atualizada.");
+      toast.success(t("settings.toast.rootFolderUpdated"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao salvar pasta raiz");
+      toast.error(t("settings.toast.rootFolderError"));
     }
   };
 
   const handleCreateRoutingRule = async () => {
     if (!user) return;
     if (!newRule.whatsappConnectionId || !newRule.googleDriveAccountId) {
-      toast.error("Selecione o número WhatsApp e a conta Google Drive.");
+      toast.error(t("settings.toast.selectConnection"));
       return;
     }
 
@@ -413,10 +413,10 @@ export default function Settings() {
         isDefault: false,
       });
       await loadConfig();
-      toast.success("Regra de roteamento criada.");
+      toast.success(t("settings.toast.routingCreated"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao criar regra de roteamento");
+      toast.error(t("settings.toast.routingCreateError"));
     }
   };
 
@@ -430,7 +430,7 @@ export default function Settings() {
       await loadConfig();
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao atualizar regra");
+      toast.error(t("settings.toast.routingUpdateError"));
     }
   };
 
@@ -439,10 +439,10 @@ export default function Settings() {
       const { error } = await supabase.from("media_routing_rules").delete().eq("id", ruleId);
       if (error) throw error;
       await loadConfig();
-      toast.success("Regra removida.");
+      toast.success(t("settings.toast.routingRemoved"));
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao remover regra");
+      toast.error(t("settings.toast.routingRemoveError"));
     }
   };
 
@@ -570,7 +570,7 @@ export default function Settings() {
               />
               <div className="space-y-3">
                 {whatsappCardRows.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nenhum número conectado.</p>
+                  <p className="text-sm text-muted-foreground">{t('settings.toast.noWhatsappConnected')}</p>
                 )}
                 {whatsappCardRows.map((item) => {
                   return (
@@ -619,7 +619,7 @@ export default function Settings() {
             <CardContent className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Input
-                  placeholder="Rótulo da nova conta (ex: Financeiro)"
+                  placeholder={t("settings.toast.accountLabelPlaceholder")}
                   value={newGoogleLabel}
                   onChange={(event) => setNewGoogleLabel(event.target.value)}
                 />
@@ -631,7 +631,7 @@ export default function Settings() {
 
               <div className="space-y-3">
                 {googleAccounts.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nenhuma conta Google Drive conectada.</p>
+                  <p className="text-sm text-muted-foreground">{t('settings.toast.noGoogleConnected')}</p>
                 )}
                 {googleAccounts.map((account) => (
                   <div key={account.id} className="rounded-lg border p-4 space-y-3">
@@ -694,7 +694,7 @@ export default function Settings() {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione" />
+                      <SelectValue placeholder={t("settings.toast.selectPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       {whatsappConnections.map((item) => (
@@ -714,7 +714,7 @@ export default function Settings() {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione" />
+                      <SelectValue placeholder={t("settings.toast.selectPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       {googleAccounts.map((account) => (
@@ -734,7 +734,7 @@ export default function Settings() {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Tipo" />
+                      <SelectValue placeholder={t("settings.toast.typePlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t('connections.allDefault').split('•')[0].trim()}</SelectItem>
@@ -760,7 +760,7 @@ export default function Settings() {
 
               <div className="space-y-3 pt-2">
                 {routingRules.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nenhuma regra criada.</p>
+                  <p className="text-sm text-muted-foreground">{t('settings.toast.noRules')}</p>
                 )}
                 {routingRules.map((rule) => (
                   <div key={rule.id} className="rounded-lg border p-4 space-y-2">

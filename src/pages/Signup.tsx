@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from 'react-i18next'
 import { Link } from "react-router-dom";
 import { AuthBranding } from "@/components/auth/AuthBranding";
@@ -22,31 +22,7 @@ type PlanSlug = keyof typeof PLAN_PRICE_IDS;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const PLANS: {
-  slug: PlanSlug;
-  name: string;
-  priceLabel: string;
-  features: string[];
-}[] = [
-  {
-    slug: "starter",
-    name: "Starter",
-    priceLabel: "R$ 59/mês",
-    features: ["Até 80 mídias/mês", "1 número WhatsApp", "1 conta Google Drive"],
-  },
-  {
-    slug: "professional",
-    name: "Profissional",
-    priceLabel: "R$ 97/mês",
-    features: ["Até 200 mídias/mês", "1 número WhatsApp", "1 conta Google Drive"],
-  },
-  {
-    slug: "scale",
-    name: "Scale",
-    priceLabel: "R$ 247/mês",
-    features: ["Até 600 mídias/mês", "1 número WhatsApp", "1 conta Google Drive"],
-  },
-];
+const PLAN_SLUGS: PlanSlug[] = ["starter", "professional", "scale"];
 
 function isPlanSlug(value: string | null): value is PlanSlug {
   return value === "starter" || value === "professional" || value === "scale";
@@ -68,6 +44,21 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
+  const plans = useMemo(
+    () =>
+      PLAN_SLUGS.map((slug) => ({
+        slug,
+        name: t(`auth.signup.plans.${slug}.name`),
+        priceLabel: t(`auth.signup.plans.${slug}.price`),
+        features: [
+          t(`auth.signup.plans.${slug}.feature1`),
+          t(`auth.signup.plans.${slug}.feature2`),
+          t(`auth.signup.plans.${slug}.feature3`),
+        ],
+      })),
+    [t],
+  );
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("canceled") !== "true") return;
@@ -75,10 +66,10 @@ export default function Signup() {
     const q = params.toString();
     window.history.replaceState({}, "", q ? `/signup?${q}` : "/signup");
     toast({
-      title: "Pagamento cancelado",
-      description: "Você pode tentar novamente quando quiser.",
+      title: t("auth.signup.paymentCanceledTitle"),
+      description: t("auth.signup.paymentCanceledDescription"),
     });
-  }, [toast]);
+  }, [toast, t]);
 
   const passwordOk = password.length >= 8;
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
@@ -91,27 +82,27 @@ export default function Signup() {
     if (!canAdvanceStep1) {
       if (!fullName.trim()) {
         // TODO: i18n
-        toast({ title: "Nome obrigatório", description: "Informe seu nome completo.", variant: "destructive" });
+        toast({ title: t("auth.signup.nameRequired"), description: t("auth.signup.nameRequiredDescription"), variant: "destructive" });
         return;
       }
       if (!email.trim()) {
-        toast({ title: "Email obrigatório", description: "Informe um email válido.", variant: "destructive" });
+        toast({ title: t("auth.signup.emailRequired"), description: t("auth.signup.emailRequiredDescription"), variant: "destructive" });
         return;
       }
       if (!emailOk) {
-        toast({ title: "Email inválido", description: "Verifique o formato do email.", variant: "destructive" });
+        toast({ title: t("auth.signup.invalidEmail"), description: t("auth.signup.invalidEmailDescription"), variant: "destructive" });
         return;
       }
       if (!passwordOk) {
         toast({
-          title: "Senha muito curta",
-          description: "A senha deve ter no mínimo 8 caracteres.",
+          title: t("auth.signup.passwordShortTitle"),
+          description: t("auth.signup.passwordShortDescription"),
           variant: "destructive",
         });
         return;
       }
       if (!passwordsMatch) {
-        toast({ title: "Senhas não coincidem", description: "Confirme a mesma senha nos dois campos.", variant: "destructive" });
+        toast({ title: t("auth.signup.passwordMismatch"), description: t("auth.signup.passwordMismatchDescription"), variant: "destructive" });
         return;
       }
       return;
@@ -141,20 +132,20 @@ export default function Signup() {
 
         if (likelyDuplicate) {
           toast({
-            title: "Este email já está cadastrado",
+            title: t("auth.signup.emailExists"),
             description: (
               <span>
                 <Link to="/login" className="font-medium text-primary underline">
-                  Fazer login
+                  {t("auth.signup.signInLink")}
                 </Link>{" "}
-                ou use outro email.
+                {t("auth.signup.emailExistsOr")}
               </span>
             ),
             variant: "destructive",
           });
         } else {
           toast({
-            title: "Erro ao criar conta",
+            title: t("auth.signup.createError"),
             description: signUpError.message,
             variant: "destructive",
           });
@@ -166,8 +157,8 @@ export default function Signup() {
       const newUser = signUpData.user;
       if (!newUser?.id) {
         toast({
-          title: "Não foi possível continuar",
-          description: "Crie a conta novamente ou verifique a confirmação por email nas configurações do projeto.",
+          title: t("auth.signup.cannotContinue"),
+          description: t("auth.signup.cannotContinueDescription"),
           variant: "destructive",
         });
         setLoading(false);
@@ -184,7 +175,7 @@ export default function Signup() {
 
       if (fnError) {
         toast({
-          title: "Erro ao iniciar pagamento",
+          title: t("auth.signup.checkoutError"),
           description: fnError.message,
           variant: "destructive",
         });
@@ -195,11 +186,11 @@ export default function Signup() {
       const url = checkoutData && typeof checkoutData === "object" && "url" in checkoutData ? (checkoutData as { url?: string }).url : undefined;
       if (!url || typeof url !== "string") {
         toast({
-          title: "Erro ao iniciar pagamento",
+          title: t("auth.signup.checkoutError"),
           description:
             checkoutData && typeof checkoutData === "object" && "error" in checkoutData
               ? String((checkoutData as { error?: unknown }).error)
-              : "Resposta inválida do servidor.",
+              : t("auth.signup.invalidServerResponse"),
           variant: "destructive",
         });
         setLoading(false);
@@ -209,8 +200,8 @@ export default function Signup() {
       window.location.href = url;
     } catch (e) {
       toast({
-        title: "Erro inesperado",
-        description: e instanceof Error ? e.message : "Tente novamente.",
+        title: t("auth.signup.unexpectedError"),
+        description: e instanceof Error ? e.message : t("auth.signup.tryAgain"),
         variant: "destructive",
       });
       setLoading(false);
@@ -229,14 +220,14 @@ export default function Signup() {
             <div className="flex items-center justify-center rounded-lg">
               <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
             </div>
-            <h1 className="text-xl font-bold">Swiftwapdrive</h1>
+            <h1 className="text-xl font-bold">{t("common.appName")}</h1>
             <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 
           <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-            <span className={cn("font-medium", step === 1 ? "text-foreground" : "")}>1. Conta</span>
+            <span className={cn("font-medium", step === 1 ? "text-foreground" : "")}>{t("auth.signup.stepAccount")}</span>
             <span aria-hidden>→</span>
-            <span className={cn("font-medium", step === 2 ? "text-foreground" : "")}>2. Plano</span>
+            <span className={cn("font-medium", step === 2 ? "text-foreground" : "")}>{t("auth.signup.stepPlan")}</span>
           </div>
 
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
@@ -244,15 +235,15 @@ export default function Signup() {
               <>
                 <CardHeader className="space-y-1 pb-6">
                   <CardTitle className="text-2xl font-bold">{t('auth.signup')}</CardTitle>
-                  <CardDescription>Informe seus dados para continuar e escolher um plano.</CardDescription>
+                  <CardDescription>{t("auth.signup.subtitle")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="fullName">Nome completo</Label>
+                    <Label htmlFor="fullName">{t("auth.signup.fullName")}</Label>
                     <Input
                       id="fullName"
                       type="text"
-                      placeholder="Seu nome"
+                      placeholder={t("auth.signup.fullNamePlaceholder")}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       disabled={loading}
@@ -264,7 +255,7 @@ export default function Signup() {
                     <Input
                       id="email"
                       type="email"
-                      placeholder="seu@email.com"
+                      placeholder={t("auth.placeholders.email")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={loading}
@@ -277,7 +268,7 @@ export default function Signup() {
                       <Input
                         id="password"
                         type={showPassword ? "text" : "password"}
-                        placeholder="Mínimo 8 caracteres"
+                        placeholder={t("auth.signup.passwordPlaceholder")}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={loading}
@@ -299,11 +290,11 @@ export default function Signup() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirmar senha</Label>
+                    <Label htmlFor="confirmPassword">{t("auth.signup.confirmPassword")}</Label>
                     <Input
                       id="confirmPassword"
                       type={showPassword ? "text" : "password"}
-                      placeholder="Repita a senha"
+                      placeholder={t("auth.signup.confirmPasswordPlaceholder")}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       disabled={loading}
@@ -312,9 +303,9 @@ export default function Signup() {
                   </div>
                   <div className="space-y-2 pt-1">
                     {[
-                      { label: "Email válido", valid: emailOk && email.trim().length > 0 },
-                      { label: "Mínimo 8 caracteres", valid: passwordOk },
-                      { label: "Senhas coincidem", valid: passwordsMatch },
+                      { label: t("auth.signup.validEmail"), valid: emailOk && email.trim().length > 0 },
+                      { label: t("auth.signup.min8chars"), valid: passwordOk },
+                      { label: t("auth.signup.passwordsMatch"), valid: passwordsMatch },
                     ].map((req) => (
                       <div key={req.label} className="flex items-center gap-2 text-sm">
                         <Check className={cn("h-4 w-4 shrink-0", req.valid ? "text-primary" : "text-muted-foreground")} />
@@ -325,7 +316,7 @@ export default function Signup() {
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4 pt-2">
                   <Button type="button" className="w-full" onClick={goToStep2} disabled={loading}>
-                    Continuar
+                    {t("auth.signup.continue")}
                   </Button>
                   <p className="text-sm text-muted-foreground text-center">
                     {t('auth.hasAccount')}{" "}
@@ -341,17 +332,17 @@ export default function Signup() {
                   <div className="flex items-start gap-2">
                     <Button type="button" variant="ghost" size="icon" className="shrink-0 -ml-2" onClick={() => setStep(1)} disabled={loading}>
                       <ArrowLeft className="h-4 w-4" />
-                      <span className="sr-only">Voltar</span>
+                      <span className="sr-only">{t("auth.signup.back")}</span>
                     </Button>
                     <div className="min-w-0">
-                      <CardTitle className="text-2xl font-bold">Escolha seu plano</CardTitle>
-                      <CardDescription>Selecione o plano e vá para o pagamento seguro com Stripe.</CardDescription>
+                      <CardTitle className="text-2xl font-bold">{t("auth.signup.choosePlan")}</CardTitle>
+                      <CardDescription>{t("auth.signup.step2Description")}</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-3">
-                    {PLANS.map((plan) => {
+                    {plans.map((plan) => {
                       const selected = selectedPlanSlug === plan.slug;
                       return (
                         <Button
@@ -385,10 +376,10 @@ export default function Signup() {
                     {loading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Redirecionando...
+                        {t("auth.signup.redirecting")}
                       </>
                     ) : (
-                      "Ir para pagamento"
+                      t("auth.signup.goToPayment")
                     )}
                   </Button>
                   <p className="text-sm text-muted-foreground text-center sm:text-left">

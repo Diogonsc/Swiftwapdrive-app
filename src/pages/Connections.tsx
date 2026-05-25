@@ -62,7 +62,7 @@ export default function Connections() {
     } catch (error) {
       console.error(error);
       // TODO: i18n
-      toast.error("Erro ao carregar conexões");
+      toast.error(t("connections.toast.loadError"));
     }
   }, [refetchConnections, user]);
 
@@ -90,12 +90,12 @@ export default function Connections() {
         body: { action: "refresh", accountId },
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Erro ao atualizar token");
-      toast.success("Token Google atualizado!");
+      if (!data?.success) throw new Error(data?.error || t("connections.toast.tokenUpdateError"));
+      toast.success(t("connections.toast.tokenUpdated"));
       await loadConnections();
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao atualizar token");
+      toast.error(t("connections.toast.tokenUpdateError"));
     } finally {
       setIsRefreshing(null);
     }
@@ -222,7 +222,7 @@ export default function Connections() {
           </CardHeader>
           <CardContent className="space-y-3">
             {whatsappConnections.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nenhum número conectado.</p>
+              <p className="text-sm text-muted-foreground">{t('connections.noWhatsapp')}</p>
             )}
             {whatsappConnections.map((item) => (
               <div key={item.id} className="rounded-md border p-3 flex items-center justify-between">
@@ -256,7 +256,7 @@ export default function Connections() {
           </CardHeader>
           <CardContent className="space-y-3">
             {googleAccounts.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nenhuma conta conectada.</p>
+              <p className="text-sm text-muted-foreground">{t('connections.noGoogle')}</p>
             )}
             {googleAccounts.map((item) => (
               <div key={item.id} className="rounded-md border p-3 space-y-2">
@@ -297,7 +297,7 @@ export default function Connections() {
         </CardHeader>
         <CardContent className="space-y-3">
           {routingRules.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nenhuma regra de roteamento configurada.</p>
+            <p className="text-sm text-muted-foreground">{t('connections.noRouting')}</p>
           )}
           {routingRules.map((rule) => (
             <div key={rule.id} className="rounded-md border p-3 flex items-center justify-between">

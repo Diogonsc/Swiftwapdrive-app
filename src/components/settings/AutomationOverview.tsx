@@ -1,5 +1,6 @@
 import { DevicePhoneMobile, ShieldX, Zap } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 
 export interface AutomationOverviewProps {
@@ -21,6 +22,8 @@ export function AutomationOverview({
   pausedConnectionsCount,
   blockedContactsCount,
 }: AutomationOverviewProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div className="flex items-center gap-3 rounded-lg border bg-card p-4">
@@ -28,16 +31,16 @@ export function AutomationOverview({
           <Zap className="h-4 w-4 text-muted-foreground" />
         </MetricIcon>
         <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium text-foreground">Automação global</p>
+          <p className="text-sm font-medium text-foreground">{t("settings.automation.globalAutomation")}</p>
           <p
             className={cn(
               "text-sm font-semibold",
               autoSyncEnabled ? "text-emerald-600 dark:text-emerald-500" : "text-destructive",
             )}
           >
-            {autoSyncEnabled ? "Ativa" : "Pausada"}
+            {autoSyncEnabled ? t("settings.automation.activeLabel") : t("settings.automation.paused")}
           </p>
-          <p className="text-xs text-muted-foreground">(controlar na aba Geral)</p>
+          <p className="text-xs text-muted-foreground">{t("settings.automation.controlInGeneral")}</p>
         </div>
       </div>
 
@@ -46,7 +49,7 @@ export function AutomationOverview({
           <DevicePhoneMobile className="h-4 w-4 text-muted-foreground" />
         </MetricIcon>
         <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium text-foreground">Conexões pausadas</p>
+          <p className="text-sm font-medium text-foreground">{t("settings.automation.pausedConnections")}</p>
           <p
             className={cn(
               "text-sm font-semibold tabular-nums",
@@ -65,7 +68,7 @@ export function AutomationOverview({
           <ShieldX className="h-4 w-4 text-muted-foreground" />
         </MetricIcon>
         <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium text-foreground">Contatos bloqueados</p>
+          <p className="text-sm font-medium text-foreground">{t("settings.automation.blockedContacts")}</p>
           <p
             className={cn(
               "text-sm font-semibold tabular-nums",

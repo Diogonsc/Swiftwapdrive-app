@@ -1,5 +1,6 @@
 import { type LucideIcon, ChevronRight } from "@/lib/icons";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import {
   Collapsible,
@@ -31,11 +32,12 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const { t } = useTranslation();
   const location = useLocation()
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Navegação</SidebarGroupLabel>
+      <SidebarGroupLabel>{t("layout.sidebar.navigation")}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const hasSubItems = item.items && item.items.length > 0

@@ -8,8 +8,9 @@ import { useContactBlocks } from "@/hooks/useContactBlocks";
 import type { WhatsAppConnection } from "@/hooks/useConnections";
 import { Loader2, Plus, Trash2 } from "@/lib/icons";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 export interface ContactBlockListProps {
@@ -42,9 +43,10 @@ function formatDisplayPhone(normalized: string): string {
 function resolveScopeLabel(
   block: ContactSyncBlock,
   connections: ContactBlockListProps["whatsappConnections"],
+  t: (key: string) => string,
 ): string {
   if (!block.whatsapp_connection_id) {
-    return "Todas as conexões";
+    return t("settings.automation.allConnections");
   }
 
   const fromProps = connections.find((c) => c.id === block.whatsapp_connection_id);
@@ -58,18 +60,19 @@ function resolveScopeLabel(
     return metaId.slice(-4);
   }
 
-  return "Conexão WhatsApp";
+  return t("settings.automation.connectionWhatsapp");
 }
 
 function formatCreatedAt(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: getDateFnsLocale() });
 }
 
 function formatBlockedUntil(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
+  return format(new Date(iso), "dd/MM/yyyy", { locale: getDateFnsLocale() });
 }
 
 export function ContactBlockList({ userId, whatsappConnections }: ContactBlockListProps) {
+  const { t } = useTranslation();
   const { blocks, isLoading, fetchBlocks, removeBlock } = useContactBlocks(userId);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -94,10 +97,10 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
     setRemovingId(blockId);
     try {
       await removeBlock(blockId);
-      toast.success("Contato removido da lista de bloqueio");
+      toast.success(t("settings.automation.removeSuccess"));
     } catch (err) {
       console.error(err);
-      toast.error("Não foi possível remover o bloqueio.");
+      toast.error(t("settings.automation.removeError"));
     } finally {
       setRemovingId(null);
     }
@@ -107,10 +110,10 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
     <>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="text-base font-semibold">Contatos bloqueados</CardTitle>
+          <CardTitle className="text-base font-semibold">{t("settings.automation.blockedContacts")}</CardTitle>
           <Button type="button" size="sm" className="gap-2" onClick={() => setIsDialogOpen(true)}>
             <Plus className="h-4 w-4" />
-            Adicionar
+            {t("settings.automation.addContact")}
           </Button>
         </CardHeader>
         <CardContent>
@@ -122,8 +125,7 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
             </div>
           ) : blocks.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Nenhum contato bloqueado. Arquivos de todos os contatos serão processados
-              normalmente.
+              {t("settings.automation.noBlockedContacts")}
             </p>
           ) : (
             <div className="space-y-3">
@@ -156,13 +158,13 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
                         />
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Escopo: {resolveScopeLabel(block, whatsappConnections)}
+                        {t("settings.automation.scopeLabel")} {resolveScopeLabel(block, whatsappConnections, t)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {formatCreatedAt(block.created_at)}
                       </p>
                       {untilLabel ? (
-                        <p className="text-xs text-muted-foreground">Até {untilLabel}</p>
+                        <p className="text-xs text-muted-foreground">{t("settings.automation.until")} {untilLabel}</p>
                       ) : null}
                       {block.reason?.trim() ? (
                         <p className="text-xs text-muted-foreground/80">{block.reason.trim()}</p>
@@ -181,7 +183,7 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
                       ) : (
                         <>
                           <Trash2 className="mr-1 h-4 w-4" />
-                          Remover
+                          {t("settings.automation.removeBlock")}
                         </>
                       )}
                     </Button>

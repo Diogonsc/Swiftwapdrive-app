@@ -24,8 +24,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Calendar as CalendarIcon, Loader2 } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 const SCOPE_ALL = "__all__";
@@ -65,6 +66,7 @@ export function ContactBlockDialog({
   whatsappConnections,
   onSuccess,
 }: ContactBlockDialogProps) {
+  const { t } = useTranslation();
   const [phoneInput, setPhoneInput] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [scope, setScope] = useState(SCOPE_ALL);
@@ -99,11 +101,11 @@ export function ContactBlockDialog({
 
     const normalizedPhone = normalizeWaId(phoneInput);
     if (normalizedPhone.length < 8) {
-      setFormError("Informe um número válido (mínimo 8 dígitos).");
+      setFormError(t("settings.automation.phoneInvalid"));
       return;
     }
     if (normalizedPhone.length > 15) {
-      setFormError("O número não pode ter mais de 15 dígitos.");
+      setFormError(t("settings.automation.phoneInvalid"));
       return;
     }
 
@@ -132,18 +134,18 @@ export function ContactBlockDialog({
 
       if (error) {
         if (isDuplicateBlockError(error)) {
-          setFormError("Este número já está bloqueado neste escopo.");
+          setFormError(t("settings.automation.duplicateError"));
           return;
         }
         throw error;
       }
 
-      toast.success("Contato bloqueado com sucesso.");
+      toast.success(t("settings.automation.blockSuccess"));
       onOpenChange(false);
       onSuccess?.();
     } catch (err) {
       console.error(err);
-      toast.error("Não foi possível bloquear o contato.");
+      toast.error(t("settings.automation.blockError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -153,15 +155,15 @@ export function ContactBlockDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Bloquear contato</DialogTitle>
+          <DialogTitle>{t("settings.automation.blockContact")}</DialogTitle>
           <DialogDescription>
-            Arquivos enviados por este número não serão enviados automaticamente ao Google Drive.
+            {t("settings.automation.pauseWarning")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="block-phone">Número de telefone</Label>
+            <Label htmlFor="block-phone">{t("settings.automation.phone")}</Label>
             <Input
               id="block-phone"
               inputMode="numeric"
@@ -178,7 +180,7 @@ export function ContactBlockDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="block-display-name">Nome de exibição (opcional)</Label>
+            <Label htmlFor="block-display-name">{t("settings.automation.displayName")}</Label>
             <Input
               id="block-display-name"
               placeholder="Cliente, fornecedor..."
@@ -189,13 +191,13 @@ export function ContactBlockDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="block-scope">Escopo</Label>
+            <Label htmlFor="block-scope">{t("settings.automation.scope")}</Label>
             <Select value={scope} onValueChange={setScope} disabled={isSubmitting}>
               <SelectTrigger id="block-scope">
-                <SelectValue placeholder="Selecione o escopo" />
+                <SelectValue placeholder={t("settings.automation.scope")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={SCOPE_ALL}>Todas as conexões</SelectItem>
+                <SelectItem value={SCOPE_ALL}>{t("settings.automation.allConnections")}</SelectItem>
                 {whatsappConnections.map((connection) => (
                   <SelectItem key={connection.id} value={connection.id}>
                     {connectionLabel(connection)}
@@ -206,7 +208,7 @@ export function ContactBlockDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="block-reason">Motivo (opcional)</Label>
+            <Label htmlFor="block-reason">{t("settings.automation.reason")}</Label>
             <Textarea
               id="block-reason"
               placeholder="Ex.: solicitou parar o envio de arquivos"
@@ -218,7 +220,7 @@ export function ContactBlockDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Bloqueio até (opcional)</Label>
+            <Label>{t("settings.automation.blockUntil")}</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -232,8 +234,8 @@ export function ContactBlockDialog({
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {blockedUntil
-                    ? format(blockedUntil, "dd/MM/yyyy", { locale: ptBR })
-                    : "Permanente"}
+                    ? format(blockedUntil, "dd/MM/yyyy", { locale: getDateFnsLocale() })
+                    : t("settings.automation.permanent")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -241,7 +243,7 @@ export function ContactBlockDialog({
                   mode="single"
                   selected={blockedUntil}
                   onSelect={setBlockedUntil}
-                  locale={ptBR}
+                  locale={getDateFnsLocale()}
                   disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                 />
               </PopoverContent>
@@ -255,7 +257,7 @@ export function ContactBlockDialog({
                 onClick={() => setBlockedUntil(undefined)}
                 disabled={isSubmitting}
               >
-                Remover data — bloqueio permanente
+                {t("settings.automation.clearDateHint")}
               </Button>
             )}
           </div>
@@ -273,16 +275,16 @@ export function ContactBlockDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              Cancelar
+              {t("settings.automation.cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Salvando...
+                  {t("settings.automation.saving")}
                 </>
               ) : (
-                "Bloquear contato"
+                t("settings.automation.blockContact")
               )}
             </Button>
           </DialogFooter>

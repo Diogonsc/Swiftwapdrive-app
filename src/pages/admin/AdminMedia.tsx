@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AdminSection } from "@/components/admin/AdminSection";
@@ -20,7 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { toast } from "sonner";
 import {
   FolderOpen, Shield, Search, RefreshCw, RotateCcw, Eye, Loader2,
@@ -56,13 +57,14 @@ function formatBytes(bytes: number | null): string {
 }
 
 const StatusBadge = ({ status, isPermanent }: { status: string; isPermanent?: boolean }) => {
+  const { t } = useTranslation();
   if (status === "completed")
-    return <Badge variant="outline" className="gap-1 bg-emerald-500/10 text-emerald-600 border-emerald-500/30"><CheckCircle2 className="h-3 w-3" />Concluído</Badge>;
+    return <Badge variant="outline" className="gap-1 bg-emerald-500/10 text-emerald-600 border-emerald-500/30"><CheckCircle2 className="h-3 w-3" />{t("admin.status.completed")}</Badge>;
   if (status === "failed")
-    return <Badge variant="outline" className={`gap-1 ${isPermanent ? "bg-red-900/10 text-red-700 border-red-700/30" : "bg-destructive/10 text-destructive border-destructive/30"}`}><XCircle className="h-3 w-3" />{isPermanent ? "Falha definitiva" : "Erro"}</Badge>;
+    return <Badge variant="outline" className={`gap-1 ${isPermanent ? "bg-red-900/10 text-red-700 border-red-700/30" : "bg-destructive/10 text-destructive border-destructive/30"}`}><XCircle className="h-3 w-3" />{isPermanent ? t("admin.status.failedPermanent") : t("admin.status.error")}</Badge>;
   if (status === "processing")
-    return <Badge variant="outline" className="gap-1 bg-blue-500/10 text-blue-600 border-blue-500/30"><Loader2 className="h-3 w-3 animate-spin" />Processando</Badge>;
-  return <Badge variant="outline" className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/30"><Clock className="h-3 w-3" />Pendente</Badge>;
+    return <Badge variant="outline" className="gap-1 bg-blue-500/10 text-blue-600 border-blue-500/30"><Loader2 className="h-3 w-3 animate-spin" />{t("admin.status.processing")}</Badge>;
+  return <Badge variant="outline" className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/30"><Clock className="h-3 w-3" />{t("admin.status.pending")}</Badge>;
 };
 
 async function fetchAdminMedia(page: number, statusFilter: string, typeFilter: string, search: string) {
@@ -87,6 +89,7 @@ async function fetchAdminMedia(page: number, statusFilter: string, typeFilter: s
 }
 
 export default function AdminMedia() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -119,16 +122,16 @@ export default function AdminMedia() {
   };
 
   const handleReprocess = async (file: MediaFile) => {
-    if (file.status === "processing") { toast.info("Arquivo já está em processamento."); return; }
+    if (file.status === "processing") { toast.info(t("admin.media.alreadyProcessing")); return; }
     setReprocessingId(file.id);
     try {
       const { data: result, error } = await supabase.functions.invoke("reprocess-media", { body: { mediaFileId: file.id } });
       if (error) throw error;
       if (!result?.success) throw new Error(result?.message || "Erro ao reprocessar");
-      toast.success("Reprocessamento iniciado.");
+      toast.success(t("admin.media.reprocessStarted"));
       queryClient.invalidateQueries({ queryKey: ["admin-media"] });
     } catch (err: any) {
-      toast.error(err.message || "Erro ao reprocessar");
+      toast.error(err.message || t("admin.media.reprocessError"));
     } finally {
       setReprocessingId(null);
     }
@@ -141,10 +144,10 @@ export default function AdminMedia() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
             <Shield className="h-4 w-4 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Arquivos Processados</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("admin.media.title")}</h1>
         </div>
         <p className="text-muted-foreground">
-          Pipeline de mídia — {data?.count ?? "..."} arquivos no total
+          {t("admin.media.subtitle")}
         </p>
       </div>
 
@@ -152,36 +155,36 @@ export default function AdminMedia() {
         <Card>
           <CardHeader className="pb-4">
             <CardTitle className="text-base flex items-center gap-2">
-              <Search className="h-4 w-4" />Filtros
+              <Search className="h-4 w-4" />{t("admin.media.filters")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-3">
               <div className="relative w-full min-w-0 sm:flex-1 sm:min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input placeholder="Arquivo, remetente ou user_id..." value={search} onChange={(e) => handleSearchChange(e.target.value)} className="pl-9" />
+                <Input placeholder={t("admin.media.searchPlaceholder")} value={search} onChange={(e) => handleSearchChange(e.target.value)} className="pl-9" />
               </div>
               <Select value={statusFilter} onValueChange={handleFilterChange(setStatusFilter)}>
-                <SelectTrigger className="w-full sm:w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[160px]"><SelectValue placeholder={t("admin.media.status")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos os status</SelectItem>
-                  <SelectItem value="completed">Concluído</SelectItem>
-                  <SelectItem value="failed">Erro</SelectItem>
-                  <SelectItem value="pending">Pendente</SelectItem>
+                  <SelectItem value="all">{t("admin.logs.statusAll")}</SelectItem>
+                  <SelectItem value="completed">{t("admin.status.completed")}</SelectItem>
+                  <SelectItem value="failed">{t("admin.status.error")}</SelectItem>
+                  <SelectItem value="pending">{t("admin.status.pending")}</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={typeFilter} onValueChange={handleFilterChange(setTypeFilter)}>
-                <SelectTrigger className="w-full sm:w-[140px]"><SelectValue placeholder="Tipo" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[140px]"><SelectValue placeholder={t("admin.media.type")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Todos os tipos</SelectItem>
-                  <SelectItem value="image">Imagens</SelectItem>
-                  <SelectItem value="video">Vídeos</SelectItem>
-                  <SelectItem value="audio">Áudios</SelectItem>
-                  <SelectItem value="document">Documentos</SelectItem>
+                  <SelectItem value="all">{t("logs.allTypes")}</SelectItem>
+                  <SelectItem value="image">{t("dashboard.images")}</SelectItem>
+                  <SelectItem value="video">{t("dashboard.videos")}</SelectItem>
+                  <SelectItem value="audio">{t("dashboard.audio")}</SelectItem>
+                  <SelectItem value="document">{t("dashboard.documents")}</SelectItem>
                 </SelectContent>
               </Select>
               <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-                <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />Atualizar
+                <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />{t("dashboard.update")}
               </Button>
             </div>
           </CardContent>
@@ -195,7 +198,7 @@ export default function AdminMedia() {
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : files.length === 0 ? (
-                <EmptyState icon={FolderOpen} title="Nenhum arquivo encontrado" description="Tente ajustar os filtros." />
+                <EmptyState icon={FolderOpen} title={t("admin.media.empty")} description={t("admin.media.emptyHint")} />
               ) : (
                 <>
                   <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
@@ -203,13 +206,13 @@ export default function AdminMedia() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-10">Tipo</TableHead>
-                          <TableHead>Arquivo</TableHead>
-                          <TableHead className="hidden md:table-cell">Remetente</TableHead>
-                          <TableHead className="hidden lg:table-cell">Tamanho</TableHead>
-                          <TableHead className="hidden lg:table-cell">Tent.</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="hidden md:table-cell">Recebido</TableHead>
-                          <TableHead className="w-20">Ações</TableHead>
+                          <TableHead>{t("logs.file")}</TableHead>
+                          <TableHead className="hidden md:table-cell">{t("admin.media.colSender")}</TableHead>
+                          <TableHead className="hidden lg:table-cell">{t("admin.media.colSize")}</TableHead>
+                          <TableHead className="hidden lg:table-cell">{t("admin.media.colRetries")}</TableHead>
+                          <TableHead>{t("admin.media.status")}</TableHead>
+                          <TableHead className="hidden md:table-cell">{t("admin.media.colReceived")}</TableHead>
+                          <TableHead className="w-20">{t("admin.financial.colActions")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -243,16 +246,16 @@ export default function AdminMedia() {
                             </TableCell>
                             <TableCell className="hidden md:table-cell">
                               <span className="text-xs text-muted-foreground">
-                                {format(new Date(file.received_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                                {format(new Date(file.received_at), "dd/MM/yy HH:mm", { locale: getDateFnsLocale() })}
                               </span>
                             </TableCell>
                             <TableCell>
                               <div className="flex gap-1">
-                                <Button variant="ghost" size="icon" onClick={() => setSelectedFile(file)} title="Ver detalhes">
+                                <Button variant="ghost" size="icon" onClick={() => setSelectedFile(file)} title={t("admin.media.viewDetails")}>
                                   <Eye className="h-4 w-4" />
                                 </Button>
                                 {(file.status === "failed" || file.status === "pending") && (
-                                  <Button variant="ghost" size="icon" onClick={() => handleReprocess(file)} disabled={reprocessingId === file.id} title="Reprocessar">
+                                  <Button variant="ghost" size="icon" onClick={() => handleReprocess(file)} disabled={reprocessingId === file.id} title={t("admin.media.reprocess")}>
                                     {reprocessingId === file.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
                                   </Button>
                                 )}
@@ -284,26 +287,26 @@ export default function AdminMedia() {
         <DialogContent className="max-w-lg w-[calc(100vw-1.5rem)] sm:w-full">
           <DialogHeader>
             <DialogTitle className="truncate">{selectedFile?.file_name}</DialogTitle>
-            <DialogDescription>Detalhes do arquivo processado</DialogDescription>
+            <DialogDescription>{t("admin.media.detailsTitle")}</DialogDescription>
           </DialogHeader>
           {selectedFile && (
             <ScrollArea className="max-h-96">
               <div className="space-y-3 text-sm pr-2">
                 {([
-                  ["ID", selectedFile.id],
+                  [t("admin.media.id"), selectedFile.id],
                   ["user_id", selectedFile.user_id],
-                  ["Tipo", selectedFile.file_type],
-                  ["MIME", selectedFile.mime_type ?? "—"],
-                  ["Tamanho", formatBytes(selectedFile.file_size_bytes)],
-                  ["Status", selectedFile.status],
-                  ["Tentativas", String(selectedFile.retry_count)],
-                  ["Falha definitiva", selectedFile.is_permanent_failure ? "Sim" : "Não"],
-                  ["Remetente", selectedFile.sender_name || selectedFile.sender_phone || "—"],
+                  [t("admin.media.type"), selectedFile.file_type],
+                  [t("admin.media.mime"), selectedFile.mime_type ?? "—"],
+                  [t("admin.media.colSize"), formatBytes(selectedFile.file_size_bytes)],
+                  [t("admin.media.status"), selectedFile.status],
+                  [t("admin.media.attempts"), String(selectedFile.retry_count)],
+                  [t("admin.media.permanentFailure"), selectedFile.is_permanent_failure ? t("admin.financial.yes") : t("admin.financial.no")],
+                  [t("admin.media.colSender"), selectedFile.sender_name || selectedFile.sender_phone || "—"],
                   ["WhatsApp Media ID", selectedFile.whatsapp_media_id],
-                  ["Recebido em", format(new Date(selectedFile.received_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })],
-                  ["Processado em", selectedFile.processed_at ? format(new Date(selectedFile.processed_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR }) : "—"],
+                  [t("admin.media.colReceived"), format(new Date(selectedFile.received_at), "dd/MM/yyyy HH:mm:ss", { locale: getDateFnsLocale() })],
+                  [t("logs.processedAt"), selectedFile.processed_at ? format(new Date(selectedFile.processed_at), "dd/MM/yyyy HH:mm:ss", { locale: getDateFnsLocale() }) : "—"],
                   ["Google Drive URL", selectedFile.google_drive_url ?? "—"],
-                  ["Erro", selectedFile.error_message ?? "—"],
+                  [t("admin.status.error"), selectedFile.error_message ?? "—"],
                 ] as [string, string][]).map(([label, value]) => (
                   <div key={label} className="flex gap-3">
                     <span className="text-muted-foreground min-w-[120px] shrink-0">{label}</span>
@@ -316,12 +319,12 @@ export default function AdminMedia() {
           <div className="flex justify-end gap-2 pt-2">
             {selectedFile && (selectedFile.status === "failed" || selectedFile.status === "pending") && (
               <Button variant="outline" onClick={() => { handleReprocess(selectedFile); setSelectedFile(null); }}>
-                <RotateCcw className="h-4 w-4 mr-2" />Reprocessar
+                <RotateCcw className="h-4 w-4 mr-2" />{t("admin.media.reprocess")}
               </Button>
             )}
             {selectedFile?.google_drive_url && (
               <Button variant="outline" onClick={() => window.open(selectedFile.google_drive_url!, "_blank")}>
-                Abrir no Drive
+                {t("admin.media.openInDrive")}
               </Button>
             )}
           </div>

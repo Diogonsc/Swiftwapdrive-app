@@ -1,5 +1,6 @@
 import { AlertCircle, Lock } from "@/lib/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useTranslation } from "react-i18next";
 
 interface BlockedAccessProps {
   title?: string;
@@ -12,10 +13,11 @@ interface BlockedAccessProps {
  * a determinados dados via RLS. Sem layout próprio, apenas conteúdo.
  */
 export function BlockedAccess({
-  title = "Acesso indisponível",
+  title,
   description,
   variant = "warning",
 }: BlockedAccessProps) {
+  const { t } = useTranslation();
   const Icon = variant === "warning" ? AlertCircle : Lock;
   const borderClass =
     variant === "warning"
@@ -25,7 +27,7 @@ export function BlockedAccess({
   return (
     <Alert variant="default" className={borderClass}>
       <Icon className="h-4 w-4" />
-      <AlertTitle>{title}</AlertTitle>
+      <AlertTitle>{title ?? t("admin.blockedAccess.default")}</AlertTitle>
       <AlertDescription>{description}</AlertDescription>
     </Alert>
   );

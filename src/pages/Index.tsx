@@ -275,15 +275,21 @@ const Index = () => {
       }
 
       if (verifyData?.success) {
-        toast.success(verifyData.verified_name || verifyData.display_phone_number ? `Conectado: ${verifyData.verified_name || verifyData.display_phone_number}` : "WhatsApp conectado com sucesso!");
+        toast.success(
+          verifyData.verified_name || verifyData.display_phone_number
+            ? t('dashboard.toast.whatsappConnectedNamed', {
+                name: verifyData.verified_name || verifyData.display_phone_number,
+              })
+            : t('dashboard.toast.whatsappConnected'),
+        );
       } else if (verifyData?.error) {
         toast.error(verifyData.error);
       } else {
-        toast.success("Status atualizado!");
+        toast.success(t('dashboard.toast.statusUpdated'));
       }
     } catch (error) {
       console.error('Error refreshing WhatsApp status:', error);
-      toast.error("Erro ao atualizar status");
+      toast.error(t('dashboard.toast.statusUpdateError'));
     } finally {
       setIsRefreshing(false);
     }
@@ -308,8 +314,7 @@ const Index = () => {
       }
     } catch (error) {
       console.error('Error connecting Google Drive:', error);
-      // TODO: i18n
-      toast.error("Erro ao conectar Google Drive");
+      toast.error(t('dashboard.toast.driveConnectError'));
     }
   };
 
@@ -320,8 +325,7 @@ const Index = () => {
       toast.success(t('dashboard.update'));
     } catch (error) {
       console.error('Error refreshing:', error);
-      // TODO: i18n
-      toast.error("Erro ao atualizar atividades");
+      toast.error(t('dashboard.toast.activityRefreshError'));
     } finally {
       setIsRefreshing(false);
     }
@@ -338,23 +342,23 @@ const Index = () => {
         body: { mediaFileId },
       });
       if (reprocessError) {
-        toast.error(reprocessError.message || "Erro ao reprocessar");
+        toast.error(reprocessError.message || t('dashboard.toast.reprocessError'));
         return;
       }
       if (!reprocessData?.success) {
-        toast.error(reprocessData?.message || "Erro ao reprocessar.");
+        toast.error(reprocessData?.message || t('dashboard.toast.reprocessError'));
         return;
       }
-      const msg = reprocessData?.message || "Arquivo reprocessado com sucesso.";
-      if (msg.includes("já em processamento")) {
-        toast.info("Arquivo já está em processamento.");
+      const msg = reprocessData?.message || t('dashboard.toast.reprocessSuccess');
+      if (msg.includes('processamento') || msg.toLowerCase().includes('processing')) {
+        toast.info(t('dashboard.toast.alreadyProcessing'));
       } else {
-        toast.success("Arquivo reprocessado e enviado ao Drive com sucesso.");
+        toast.success(t('dashboard.toast.reprocessSuccess'));
       }
       handleRefresh();
     } catch (err) {
       console.error("Reprocess error:", err);
-      toast.error("Erro ao reprocessar");
+      toast.error(t('dashboard.toast.reprocessError'));
     } finally {
       setReprocessingId(null);
     }

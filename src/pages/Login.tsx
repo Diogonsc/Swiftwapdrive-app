@@ -33,7 +33,7 @@ export default function Login() {
     if (error) {
       // TODO: i18n
       toast({
-        title: 'Erro ao fazer login',
+        title: t('auth.loginError'),
         description: error.message,
         variant: 'destructive',
       })
@@ -82,7 +82,7 @@ export default function Login() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="seu@email.com"
+                    placeholder={t('auth.placeholders.email')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required

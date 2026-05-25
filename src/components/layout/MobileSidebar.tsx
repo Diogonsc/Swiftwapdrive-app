@@ -7,46 +7,50 @@ import {
   Link2,
   Settings,
 } from "@/lib/icons";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { SheetClose } from "@/components/ui/sheet";
 import logo from "@/assets/logo.png"
 
 interface NavItem {
   icon: typeof LayoutDashboard;
-  label: string;
+  labelKey: string;
   href: string;
   badge?: string;
 }
 
-const navItems: NavItem[] = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/" },
-  { icon: Link2, label: "Conexões", href: "/connections" },
-  { icon: FolderOpen, label: "Arquivos", href: "/files" },
-  { icon: Activity, label: "Logs", href: "/logs", badge: "12" },
-  { icon: Settings, label: "Configurações", href: "/settings" },
-];
-
 export function MobileSidebar() {
+  const { t } = useTranslation();
   const location = useLocation();
+
+  const navItems: NavItem[] = useMemo(
+    () => [
+      { icon: LayoutDashboard, labelKey: "nav.dashboard", href: "/" },
+      { icon: Link2, labelKey: "nav.connections", href: "/connections" },
+      { icon: FolderOpen, labelKey: "nav.files", href: "/files" },
+      { icon: Activity, labelKey: "nav.logs", href: "/logs", badge: "12" },
+      { icon: Settings, labelKey: "nav.settings", href: "/settings" },
+    ],
+    [],
+  );
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
-      {/* Logo */}
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-4">
         <div className="flex items-center justify-center rounded-lg">
-          <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
+          <img src={logo} alt={t("common.appName")} className="h-10 w-10 rounded-lg text-primary-foreground" />
         </div>
         <div>
           <h1 className="text-lg font-bold tracking-tight text-foreground">
-            Swiftwapdrive
+            {t("common.appName")}
           </h1>
           <p className="text-xs text-muted-foreground -mt-0.5">
-            WhatsApp → Google Drive
+            {t("header.tagline")}
           </p>
         </div>
       </div>
 
-      {/* Navigation */}
       <nav className="flex-1 space-y-1 p-3">
         {navItems.map((item) => {
           const isActive = location.pathname === item.href;
@@ -62,7 +66,7 @@ export function MobileSidebar() {
                 )}
               >
                 <item.icon className={cn("h-5 w-5 shrink-0", isActive && "text-sidebar-primary")} />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1">{t(item.labelKey)}</span>
                 {item.badge && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
                     {item.badge}
@@ -74,7 +78,6 @@ export function MobileSidebar() {
         })}
       </nav>
 
-      {/* Help */}
       <div className="p-3">
         <div className="rounded-lg bg-sidebar-accent/50 p-4">
           <div className="flex items-center gap-3">
@@ -82,8 +85,8 @@ export function MobileSidebar() {
               <HelpCircle className="h-4 w-4 text-sidebar-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-sidebar-foreground">Precisa de ajuda?</p>
-              <p className="text-xs text-muted-foreground">Ver documentação</p>
+              <p className="text-sm font-medium text-sidebar-foreground">{t("layout.sidebar.helpTitle")}</p>
+              <p className="text-xs text-muted-foreground">{t("layout.sidebar.helpLink")}</p>
             </div>
           </div>
         </div>

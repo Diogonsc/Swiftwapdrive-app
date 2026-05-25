@@ -12,7 +12,8 @@ import {
 import { MediaTypeIcon } from "@/components/media/MediaTypeIcon";
 import { Bell } from "@/lib/icons";
 import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useTranslation } from "react-i18next";
+import { getDateFnsLocale } from "@/i18n/dateLocale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -30,16 +31,20 @@ type SavedFileRow = {
   google_drive_url: string | null;
 };
 
-function senderLabel(row: SavedFileRow): string {
-  const n = row.sender_name?.trim();
-  const p = row.sender_phone?.trim();
-  if (n) return n;
-  if (p) return p;
-  return "Contato";
-}
-
 export function NotificationBell() {
+  const { t } = useTranslation();
   const { user } = useAuth();
+
+  const senderLabel = useCallback(
+    (row: SavedFileRow): string => {
+      const n = row.sender_name?.trim();
+      const p = row.sender_phone?.trim();
+      if (n) return n;
+      if (p) return p;
+      return t("common.contact");
+    },
+    [t],
+  );
   const [items, setItems] = useState<SavedFileRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [lastReadAt, setLastReadAt] = useState<string | null>(() =>
@@ -133,7 +138,7 @@ export function NotificationBell() {
       }}
     >
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative shrink-0" aria-label="Notificações">
+        <Button variant="ghost" size="icon" className="relative shrink-0" aria-label={t("notifications.ariaLabel")}>
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-0.5 text-[10px] font-semibold text-primary-foreground">
@@ -145,23 +150,23 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-[min(calc(100vw-2rem),22rem)] p-0" sideOffset={8}>
         <Card className="border-0 shadow-none">
           <CardHeader className="space-y-1 border-b bg-muted/30 px-4 py-3">
-            <CardTitle className="text-base">Arquivos no Drive</CardTitle>
+            <CardTitle className="text-base">{t("notifications.title")}</CardTitle>
             <CardDescription className="text-xs">
-              Últimos envios concluídos com sucesso ao Google Drive
+              {t("notifications.description")}
             </CardDescription>
           </CardHeader>
           <CardContent className="max-h-[min(60vh,20rem)] overflow-y-auto p-2">
             {loading && items.length === 0 ? (
-              <p className="px-2 py-6 text-center text-sm text-muted-foreground">Carregando…</p>
+              <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("notifications.loading")}</p>
             ) : items.length === 0 ? (
               <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                Nenhum arquivo sincronizado ainda. Envie uma mídia pelo WhatsApp conectado.
+                {t("notifications.empty")}
               </p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {items.map((row) => {
                   const when = row.processed_at || row.uploaded_at || row.received_at;
-                  const rel = formatDistanceToNow(new Date(when), { addSuffix: true, locale: ptBR });
+                  const rel = formatDistanceToNow(new Date(when), { addSuffix: true, locale: getDateFnsLocale() });
                   return (
                     <li key={row.id}>
                       {row.google_drive_url ? (
@@ -199,7 +204,7 @@ export function NotificationBell() {
         </Card>
         <DropdownMenuSeparator className="my-0" />
         <DropdownMenuItem asChild className="cursor-pointer rounded-none py-2.5">
-          <Link to="/logs">Ver histórico completo</Link>
+          <Link to="/logs">{t("notifications.viewHistory")}</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

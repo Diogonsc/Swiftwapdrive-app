@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,25 +7,24 @@ import { Cloud, DevicePhoneMobile, HiXMark } from "@/lib/icons";
 import logo from "@/assets/logo.png"
 
 export function InstallBanner() {
+  const { t } = useTranslation();
   const { canPrompt, isInstalled, isIOS, promptInstall } = usePWAInstall();
   const [dismissed, setDismissed] = useState(false);
 
   if (isInstalled || dismissed) return null;
 
-  // iOS instructions
   if (isIOS) {
     return (
       <Card className="border-primary/30 bg-primary/5">
         <CardContent className="flex items-start gap-3 p-4">
           <div className="flex items-center justify-center rounded-lg">
-            <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
+            <img src={logo} alt={t("common.appName")} className="h-10 w-10 rounded-lg text-primary-foreground" />
             <Cloud className="h-5 w-5 text-primary-foreground" />
           </div>
           <div className="flex-1 space-y-1">
-            <p className="text-sm font-semibold text-foreground">Instale o Swiftwapdrive</p>
+            <p className="text-sm font-semibold text-foreground">{t("pwa.install.iosTitle")}</p>
             <p className="text-xs text-muted-foreground">
-              Toque em <span className="font-medium">Compartilhar</span> (ícone ↑) e depois em{" "}
-              <span className="font-medium">"Adicionar à Tela de Início"</span>.
+              {t("pwa.install.iosDescription")}
             </p>
           </div>
           <Button
@@ -40,7 +40,6 @@ export function InstallBanner() {
     );
   }
 
-  // Android / Desktop prompt
   if (!canPrompt) return null;
 
   return (
@@ -50,17 +49,17 @@ export function InstallBanner() {
           <DevicePhoneMobile className="h-5 w-5 text-primary-foreground" />
         </div>
         <div className="flex-1 space-y-0.5">
-          <p className="text-sm font-semibold text-foreground">Instale o app</p>
+          <p className="text-sm font-semibold text-foreground">{t("pwa.install.title")}</p>
           <p className="text-xs text-muted-foreground">
-            Acesse mais rápido direto da tela inicial.
+            {t("pwa.install.description")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => setDismissed(true)}>
-            Depois
+            {t("pwa.install.later")}
           </Button>
           <Button size="sm" onClick={promptInstall}>
-            Instalar
+            {t("pwa.install.install")}
           </Button>
         </div>
       </CardContent>

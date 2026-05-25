@@ -2,22 +2,18 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ShieldX } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
-const LAYER_LABELS: Record<string, string> = {
-  contact: "Contato",
-  connection: "Conexão WhatsApp",
-  global: "Global",
-  subscription: "Assinatura",
-  invalid_phone: "Telefone inválido",
-  system: "Sistema",
-};
-
-function buildTooltipText(reason?: string, layer?: string): string | null {
+function buildTooltipText(
+  reason: string | undefined,
+  layer: string | undefined,
+  layerLabels: Record<string, string>,
+): string | null {
   if (!reason && !layer) return null;
 
   const parts: string[] = [];
   if (layer) {
-    parts.push(LAYER_LABELS[layer] ?? layer);
+    parts.push(layerLabels[layer] ?? layer);
   }
   if (reason) {
     parts.push(reason);
@@ -38,7 +34,18 @@ export function BlockedContactBadge({
   size = "sm",
   className,
 }: BlockedContactBadgeProps) {
-  const tooltipText = buildTooltipText(reason, layer);
+  const { t } = useTranslation();
+
+  const layerLabels: Record<string, string> = {
+    contact: t("settings.blockLayers.contact"),
+    connection: t("settings.blockLayers.connection"),
+    global: t("settings.blockLayers.global"),
+    subscription: t("settings.blockLayers.global"),
+    invalid_phone: t("settings.blockLayers.contact"),
+    system: t("settings.blockLayers.global"),
+  };
+
+  const tooltipText = buildTooltipText(reason, layer, layerLabels);
   const isSmall = size === "sm";
 
   const badge = (
@@ -51,7 +58,7 @@ export function BlockedContactBadge({
       )}
     >
       <ShieldX className={cn(isSmall ? "h-3 w-3" : "h-4 w-4")} />
-      Bloqueado
+      {t("settings.blockLayers.blocked")}
     </Badge>
   );
 

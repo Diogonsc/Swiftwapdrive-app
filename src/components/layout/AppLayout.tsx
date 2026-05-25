@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AppSidebar } from "@/components/app-sidebar";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -29,6 +30,7 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
+  const { t } = useTranslation();
   const { isAdmin } = useIsAdmin();
 
   return (
@@ -43,16 +45,16 @@ export function AppLayout({ children }: AppLayoutProps) {
               <div className="flex items-center justify-center rounded-lg">
                 <img
                   src={logo}
-                  alt="Swiftwapdrive"
+                  alt={t("common.appName")}
                   className="h-6 w-6 rounded-lg text-primary-foreground"
                 />
               </div>
               <div className="min-w-0">
                 <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
-                  Swiftwapdrive
+                  {t("common.appName")}
                 </h1>
                 <p className="hidden text-xs text-muted-foreground -mt-0.5 sm:block">
-                  WhatsApp → Google Drive
+                  {t("header.tagline")}
                 </p>
               </div>
             </Link>
@@ -66,13 +68,13 @@ export function AppLayout({ children }: AppLayoutProps) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Painel Admin"
+                        aria-label={t("layout.adminPanel")}
                       >
                         <ShieldCheck className="h-5 w-5" />
                       </Button>
                     </Link>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Painel Admin</TooltipContent>
+                  <TooltipContent side="bottom">{t("layout.adminPanel")}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             )}

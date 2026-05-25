@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowPath, Cloud, WifiOutline } from "@/lib/icons";
 
 export default function Offline() {
+  const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
 
   const handleRetry = () => {
@@ -36,15 +38,13 @@ export default function Offline() {
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-foreground">Sem conexão</h1>
-            <p className="text-sm text-muted-foreground">
-              Parece que você está offline. Verifique sua conexão com a internet e tente novamente.
-            </p>
+            <h1 className="text-xl font-bold text-foreground">{t("offline.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("offline.description")}</p>
           </div>
 
           <Button onClick={handleRetry} disabled={checking} className="w-full gap-2">
             <ArrowPath className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
-            {checking ? "Verificando..." : "Tentar novamente"}
+            {checking ? t("offline.checking") : t("offline.retry")}
           </Button>
         </CardContent>
       </Card>

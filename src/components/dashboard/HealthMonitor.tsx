@@ -113,16 +113,16 @@ export function HealthMonitor() {
       const message = newHealth[msg] || "";
 
       if (newStatus === "critical") {
-        toast.error(`⚠️ ${label}: ${message}`, {
+        toast.error(t('dashboard.toast.healthAlert', { label, message }), {
           duration: 10000,
-          description: "Ação necessária para restaurar o funcionamento.",
+          description: t('dashboard.toast.healthActionRequired'),
         });
       } else if (newStatus === "warning") {
         toast.warning(`${label}: ${message}`, {
           duration: 7000,
         });
       } else if (newStatus === "healthy" && oldStatus && oldStatus !== "unknown") {
-        toast.success(`${label} restaurado`, { duration: 4000 });
+        toast.success(t('dashboard.toast.healthRestored', { label }), { duration: 4000 });
       }
     }
   };
@@ -195,11 +195,11 @@ export function HealthMonitor() {
         toast.success(t('dashboard.verified'));
         await loadHealth();
       } else {
-        toast.error("Erro na verificação");
+        toast.error(t('dashboard.toast.verifyError'));
       }
     } catch (err) {
       console.error("Health check error:", err);
-      toast.error("Erro ao executar verificação de saúde");
+      toast.error(t('dashboard.toast.verifyRunError'));
     } finally {
       setIsChecking(false);
     }
@@ -282,7 +282,7 @@ export function HealthMonitor() {
 
         {!health && !isLoading && (
           <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground mb-2">Nenhuma verificação realizada ainda</p>
+            <p className="text-sm text-muted-foreground mb-2">{t('dashboard.toast.noCheckYet')}</p>
             <Button size="sm" variant="outline" onClick={runHealthCheck} disabled={isChecking}>
               <RefreshCw className={cn("mr-2 h-3.5 w-3.5", isChecking && "animate-spin")} />
               Executar primeira verificação
