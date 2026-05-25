@@ -220,18 +220,18 @@ export default function AdminLogs() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 min-w-0">
-              <div className="relative min-w-0 lg:col-span-2">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-center">
+              <div className="relative min-w-0">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder={t("admin.logs.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
+                  className="h-9 min-w-0 pl-8 text-sm"
                 />
               </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 min-w-0 text-sm">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -246,17 +246,24 @@ export default function AdminLogs() {
                 placeholder={t("admin.logs.actionContains")}
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value)}
+                className="h-9 min-w-0 text-sm"
               />
               <Input
                 placeholder={t("admin.logs.userIdExact")}
                 value={userIdFilter}
                 onChange={(e) => setUserIdFilter(e.target.value)}
+                className="h-9 min-w-0 text-sm"
               />
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.from")}
+                  <Button
+                    variant="outline"
+                    className="h-9 w-full min-w-0 justify-start truncate px-2 text-sm font-normal"
+                  >
+                    <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.from")}
+                    </span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -265,9 +272,14 @@ export default function AdminLogs() {
               </Popover>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.to")}
+                  <Button
+                    variant="outline"
+                    className="h-9 w-full min-w-0 justify-start truncate px-2 text-sm font-normal"
+                  >
+                    <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: getDateFnsLocale() }) : t("admin.logs.to")}
+                    </span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
