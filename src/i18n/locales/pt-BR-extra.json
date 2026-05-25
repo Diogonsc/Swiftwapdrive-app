@@ -493,7 +493,8 @@
       "routingRemoveError": "Erro ao remover regra",
       "noWhatsappConnected": "Nenhum número conectado.",
       "noGoogleConnected": "Nenhuma conta Google Drive conectada.",
-      "noRules": "Nenhuma regra criada."
+      "noRules": "Nenhuma regra criada.",
+      "tokenRenewFailed": "Falha ao renovar token"
     },
     "automation": {
       "controlInGeneral": "(controlar na aba Geral)",

@@ -31,13 +31,16 @@ export interface ConnectionAutomationCardProps {
   onUpdate: () => void;
 }
 
-function connectionTitle(connection: ConnectionAutomationConnection): string {
+function connectionTitle(
+  connection: ConnectionAutomationConnection,
+  t: (key: string, options?: Record<string, string>) => string,
+): string {
   if (connection.label?.trim()) {
     return connection.label.trim();
   }
   const id = connection.phone_number_id ?? "";
   const suffix = id.length >= 4 ? id.slice(-4) : id || "????";
-  return `WhatsApp •••${suffix}`;
+  return t("settings.automation.fallbackTitle", { suffix });
 }
 
 function metaPhoneNumberId(connection: ConnectionAutomationConnection): string {
@@ -57,8 +60,8 @@ function statusBadge(status: ConnectionAutomationStatus, t: (key: string) => str
   return <Badge variant="outline">{t("admin.status.disconnected")}</Badge>;
 }
 
-function formatPausedAt(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: getDateFnsLocale() });
+function formatPausedAt(iso: string, dateTimeFormat: string): string {
+  return format(new Date(iso), dateTimeFormat, { locale: getDateFnsLocale() });
 }
 
 export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAutomationCardProps) {
@@ -100,9 +103,10 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
     }
   };
 
+  const dateTimeFormat = t("settings.automation.dateTimeFormat");
   const pausedAtLabel =
     connection.automation_paused_at && paused
-      ? formatPausedAt(connection.automation_paused_at)
+      ? formatPausedAt(connection.automation_paused_at, dateTimeFormat)
       : null;
   const pauseReason = connection.automation_pause_reason?.trim();
 
@@ -111,9 +115,9 @@ export function ConnectionAutomationCard({ connection, onUpdate }: ConnectionAut
       <CardContent className="space-y-4 pt-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="font-medium text-foreground">{connectionTitle(connection)}</p>
+            <p className="font-medium text-foreground">{connectionTitle(connection, t)}</p>
             <p className="font-mono text-xs text-muted-foreground">
-              Phone Number ID (Meta): {metaPhoneNumberId(connection)}
+              {t("settings.whatsapp.phoneNumberId")}: {metaPhoneNumberId(connection)}
             </p>
             {connection.customer_phone_number ? (
               <p className="text-xs text-muted-foreground">

@@ -176,13 +176,21 @@
       "active": "Active",
       "connected_badge": "Connected",
       "phoneNumberId": "Phone Number ID (Meta)",
+      "number": "Number",
+      "fallbackLabel": "WhatsApp {{suffix}}",
       "disconnect": "Disconnect"
     },
     "google": {
       "title": "Google Drive Accounts",
       "connect": "Connect Google Drive",
       "connected": "Connected",
-      "renewToken": "Renew token"
+      "renewToken": "Renew token",
+      "defaultAccount": "Google Drive account",
+      "emailUnknown": "Email not identified",
+      "saveFolder": "Save folder",
+      "disconnect": "Disconnect",
+      "defaultDriveLabel": "Main Drive",
+      "folderPlaceholder": "/SwiftWapDrive"
     },
     "routing": {
       "title": "Routing Rules",
@@ -190,7 +198,11 @@
       "addRule": "Add rule",
       "active": "Active",
       "default": "Default",
-      "editRules": "Edit rules"
+      "editRules": "Edit rules",
+      "whatsappNumber": "WhatsApp number",
+      "googleAccount": "Google Drive account",
+      "fileType": "File type",
+      "markAsDefault": "Mark as default rule"
     },
     "automation": {
       "title": "Automation by WhatsApp number",
@@ -215,12 +227,18 @@
       "permanent": "Permanent",
       "cancel": "Cancel",
       "confirm": "Confirm",
-      "duplicateError": "This number is already blocked in this scope."
+      "duplicateError": "This number is already blocked in this scope.",
+      "displayNamePlaceholder": "Client, supplier...",
+      "phoneHint": "Digits only, as sent by WhatsApp (8 to 15 characters).",
+      "fallbackTitle": "WhatsApp •••{{suffix}}",
+      "dateTimeFormat": "MMM d, yyyy 'at' h:mm a",
+      "dateFormat": "MMM d, yyyy"
     },
     "general": {
       "title": "Sync",
       "subtitle": "Configure which media types will be automatically synced",
       "autoSync": "Automatic sync",
+      "autoSyncHint": "Automatically syncs when media is received",
       "syncImages": "Sync images",
       "syncVideos": "Sync videos",
       "syncAudio": "Sync audio",
@@ -237,7 +255,11 @@
       "currentPlan": "Current plan",
       "filesProcessed": "Files processed",
       "included": "included",
-      "counterReset": "The counter resets automatically at each monthly cycle."
+      "counterReset": "The counter resets automatically at each monthly cycle.",
+      "defaultPlanName": "Professional",
+      "usageDescription": "{{planName}} — {{limit}} media included | ${{overagePrice}} per extra file",
+      "overageActive": "Overage active:",
+      "overageExtra": "{{count}} extra files = ${{amount}} additional this month"
     }
   },
   "help": {

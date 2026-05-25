@@ -63,16 +63,18 @@ function resolveScopeLabel(
   return t("settings.automation.connectionWhatsapp");
 }
 
-function formatCreatedAt(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy 'às' HH:mm", { locale: getDateFnsLocale() });
+function formatCreatedAt(iso: string, dateTimeFormat: string): string {
+  return format(new Date(iso), dateTimeFormat, { locale: getDateFnsLocale() });
 }
 
-function formatBlockedUntil(iso: string): string {
-  return format(new Date(iso), "dd/MM/yyyy", { locale: getDateFnsLocale() });
+function formatBlockedUntil(iso: string, dateFormat: string): string {
+  return format(new Date(iso), dateFormat, { locale: getDateFnsLocale() });
 }
 
 export function ContactBlockList({ userId, whatsappConnections }: ContactBlockListProps) {
   const { t } = useTranslation();
+  const dateTimeFormat = t("settings.automation.dateTimeFormat");
+  const dateFormat = t("settings.automation.dateFormat");
   const { blocks, isLoading, fetchBlocks, removeBlock } = useContactBlocks(userId);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -132,7 +134,7 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
               {blocks.map((block) => {
                 const displayName = block.sender_display_name?.trim();
                 const untilLabel = block.blocked_until
-                  ? formatBlockedUntil(block.blocked_until)
+                  ? formatBlockedUntil(block.blocked_until, dateFormat)
                   : null;
 
                 return (
@@ -161,7 +163,7 @@ export function ContactBlockList({ userId, whatsappConnections }: ContactBlockLi
                         {t("settings.automation.scopeLabel")} {resolveScopeLabel(block, whatsappConnections, t)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatCreatedAt(block.created_at)}
+                        {formatCreatedAt(block.created_at, dateTimeFormat)}
                       </p>
                       {untilLabel ? (
                         <p className="text-xs text-muted-foreground">{t("settings.automation.until")} {untilLabel}</p>

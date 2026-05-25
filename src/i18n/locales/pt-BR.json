@@ -176,13 +176,21 @@
       "active": "Ativo",
       "connected_badge": "Conectado",
       "phoneNumberId": "Phone Number ID (Meta)",
+      "number": "Número",
+      "fallbackLabel": "WhatsApp {{suffix}}",
       "disconnect": "Desconectar"
     },
     "google": {
       "title": "Contas Google Drive",
       "connect": "Conectar Google Drive",
       "connected": "Conectado",
-      "renewToken": "Renovar token"
+      "renewToken": "Renovar token",
+      "defaultAccount": "Conta Google Drive",
+      "emailUnknown": "Email não identificado",
+      "saveFolder": "Salvar pasta",
+      "disconnect": "Desconectar",
+      "defaultDriveLabel": "Drive Principal",
+      "folderPlaceholder": "/SwiftWapDrive"
     },
     "routing": {
       "title": "Regras de Roteamento",
@@ -190,7 +198,11 @@
       "addRule": "Adicionar regra",
       "active": "Ativa",
       "default": "Padrão",
-      "editRules": "Editar regras"
+      "editRules": "Editar regras",
+      "whatsappNumber": "Número WhatsApp",
+      "googleAccount": "Conta Google Drive",
+      "fileType": "Tipo de arquivo",
+      "markAsDefault": "Marcar como regra padrão"
     },
     "automation": {
       "title": "Automação por número WhatsApp",
@@ -215,12 +227,18 @@
       "permanent": "Permanente",
       "cancel": "Cancelar",
       "confirm": "Confirmar",
-      "duplicateError": "Este número já está bloqueado neste escopo."
+      "duplicateError": "Este número já está bloqueado neste escopo.",
+      "displayNamePlaceholder": "Cliente, fornecedor...",
+      "phoneHint": "Somente dígitos, como enviado pelo WhatsApp (8 a 15 caracteres).",
+      "fallbackTitle": "WhatsApp •••{{suffix}}",
+      "dateTimeFormat": "dd/MM/yyyy 'às' HH:mm",
+      "dateFormat": "dd/MM/yyyy"
     },
     "general": {
       "title": "Sincronização",
       "subtitle": "Configure quais tipos de mídia serão sincronizados automaticamente",
       "autoSync": "Sincronização automática",
+      "autoSyncHint": "Sincroniza automaticamente ao receber mídias",
       "syncImages": "Sincronizar imagens",
       "syncVideos": "Sincronizar vídeos",
       "syncAudio": "Sincronizar áudios",
@@ -237,7 +255,11 @@
       "currentPlan": "Plano atual",
       "filesProcessed": "Mídias processadas",
       "included": "inclusas",
-      "counterReset": "O contador é zerado automaticamente a cada ciclo mensal."
+      "counterReset": "O contador é zerado automaticamente a cada ciclo mensal.",
+      "defaultPlanName": "Profissional",
+      "usageDescription": "{{planName}} — {{limit}} mídias inclusas | R$ {{overagePrice}} por mídia excedente",
+      "overageActive": "Excedente ativo:",
+      "overageExtra": "{{count}} mídias extras = R$ {{amount}} adicionais este mês"
     }
   },
   "help": {

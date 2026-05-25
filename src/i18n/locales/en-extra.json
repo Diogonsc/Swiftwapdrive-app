@@ -493,7 +493,8 @@
       "routingRemoveError": "Error removing rule",
       "noWhatsappConnected": "No number connected.",
       "noGoogleConnected": "No Google Drive account connected.",
-      "noRules": "No rules created."
+      "noRules": "No rules created.",
+      "tokenRenewFailed": "Failed to renew token"
     },
     "automation": {
       "controlInGeneral": "(control in General tab)",

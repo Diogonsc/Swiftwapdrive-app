@@ -80,7 +80,7 @@ interface GeneralConfigState {
 }
 
 export default function Settings() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = (VALID_TABS.includes(searchParams.get("tab") as SettingsTab)
@@ -180,7 +180,7 @@ export default function Settings() {
       if (subscriptionData) {
         setSubscription({
           plan: subscriptionData.plan ?? "professional",
-          plan_name: subscriptionData.plan_name ?? "Profissional",
+          plan_name: subscriptionData.plan_name ?? t("settings.general.defaultPlanName"),
           plan_price: subscriptionData.plan_price ?? 9700,
           monthly_file_limit: subscriptionData.monthly_file_limit ?? 200,
           files_used_current_month: subscriptionData.files_used_current_month ?? 0,
@@ -205,7 +205,7 @@ export default function Settings() {
       console.error(error);
       toast.error(t("settings.toast.loadError"));
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     loadConfig();
@@ -273,7 +273,7 @@ export default function Settings() {
   const handleAuthorizeGoogle = async () => {
     toast.info(t("settings.toast.oauthStarting"));
     try {
-      localStorage.setItem("google_oauth_account_label", newGoogleLabel.trim() || "Drive Principal");
+      localStorage.setItem("google_oauth_account_label", newGoogleLabel.trim() || t("settings.google.defaultDriveLabel"));
       const { data, error } = await supabase.functions.invoke("google-oauth", {
         body: {
           action: "authorize",
@@ -351,7 +351,7 @@ export default function Settings() {
         body: { action: "refresh", accountId },
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Falha ao renovar token");
+      if (!data?.success) throw new Error(data?.error || t("settings.toast.tokenRenewFailed"));
       await loadConfig();
       toast.success(t("settings.toast.googleTokenRenewed"));
     } catch (error) {
@@ -579,19 +579,21 @@ export default function Settings() {
                         <div>
                           <p className="font-medium">
                             {item.label ||
-                              `WhatsApp ${(item.phone_number_id || "").slice(-4)}`}
+                              t("settings.whatsapp.fallbackLabel", {
+                                suffix: (item.phone_number_id || "").slice(-4),
+                              })}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            Número: {displayWhatsAppNumber(item)}
+                            {t("settings.whatsapp.number")}: {displayWhatsAppNumber(item)}
                           </p>
                           {(item.meta_phone_number_id || item.phone_number_id) ? (
                             <p className="text-xs text-muted-foreground font-mono">
-                              Phone Number ID (Meta): {metaOrDisplayId(item)}
+                              {t("settings.whatsapp.phoneNumberId")}: {metaOrDisplayId(item)}
                             </p>
                           ) : null}
                           {item.customer_phone_number ? (
                             <p className="text-xs text-muted-foreground">
-                              Seu número: {item.customer_phone_number}
+                              {t("settings.automation.yourNumber")} {item.customer_phone_number}
                             </p>
                           ) : null}
                         </div>
@@ -637,8 +639,8 @@ export default function Settings() {
                   <div key={account.id} className="rounded-lg border p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-medium">{account.label || "Conta Google Drive"}</p>
-                        <p className="text-xs text-muted-foreground">{account.account_email || "Email não identificado"}</p>
+                        <p className="font-medium">{account.label || t("settings.google.defaultAccount")}</p>
+                        <p className="text-xs text-muted-foreground">{account.account_email || t("settings.google.emailUnknown")}</p>
                       </div>
                       {statusBadge(account.status)}
                     </div>
@@ -648,10 +650,10 @@ export default function Settings() {
                         onChange={(event) =>
                           setFolderDrafts((prev) => ({ ...prev, [account.id]: event.target.value }))
                         }
-                        placeholder="/SwiftWapDrive"
+                        placeholder={t("settings.google.folderPlaceholder")}
                       />
                       <Button variant="outline" onClick={() => handleSaveGoogleFolder(account.id)}>
-                        Salvar pasta
+                        {t("settings.google.saveFolder")}
                       </Button>
                     </div>
                     <div className="flex gap-2">
@@ -665,7 +667,7 @@ export default function Settings() {
                       </Button>
                       <Button variant="destructive" onClick={() => handleDisconnectGoogle(account.id)}>
                         <Trash2 className="h-4 w-4 mr-2" />
-                        {t('settings.whatsapp.disconnect')}
+                        {t('settings.google.disconnect')}
                       </Button>
                     </div>
                   </div>
@@ -686,7 +688,7 @@ export default function Settings() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Número WhatsApp</Label>
+                  <Label>{t("settings.routing.whatsappNumber")}</Label>
                   <Select
                     value={newRule.whatsappConnectionId}
                     onValueChange={(value) =>
@@ -706,7 +708,7 @@ export default function Settings() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Conta Google Drive</Label>
+                  <Label>{t("settings.routing.googleAccount")}</Label>
                   <Select
                     value={newRule.googleDriveAccountId}
                     onValueChange={(value) =>
@@ -726,7 +728,7 @@ export default function Settings() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Tipo de arquivo</Label>
+                  <Label>{t("settings.routing.fileType")}</Label>
                   <Select
                     value={newRule.fileType}
                     onValueChange={(value) =>
@@ -746,7 +748,7 @@ export default function Settings() {
                   </Select>
                 </div>
                 <div className="flex items-center justify-between rounded-md border px-3 py-2">
-                  <Label>Marcar como regra padrão</Label>
+                  <Label>{t("settings.routing.markAsDefault")}</Label>
                   <Switch
                     checked={newRule.isDefault}
                     onCheckedChange={(checked) => setNewRule((prev) => ({ ...prev, isDefault: checked }))}
@@ -816,7 +818,7 @@ export default function Settings() {
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <Label>{t('settings.general.autoSync')}</Label>
-                  <p className="text-xs text-muted-foreground">Sincroniza automaticamente ao receber mídias</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.general.autoSyncHint")}</p>
                 </div>
                 <Switch
                   checked={generalConfig.autoSyncEnabled}
@@ -903,15 +905,18 @@ export default function Settings() {
             <CardHeader>
               <CardTitle>{t('settings.general.monthlyUsage')}</CardTitle>
               <CardDescription>
-                {subscription?.plan_name ?? "Profissional"} —{" "}
-                {subscription?.monthly_file_limit ?? 200} mídias inclusas | R$ 0,25 por mídia excedente
+                {t("settings.general.usageDescription", {
+                  planName: subscription?.plan_name ?? t("settings.general.defaultPlanName"),
+                  limit: subscription?.monthly_file_limit ?? 200,
+                  overagePrice: i18n.language?.startsWith("en") ? "0.25" : "0,25",
+                })}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">{t('settings.general.currentPlan')}</span>
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                  {subscription?.plan_name ?? "Profissional"}
+                  {subscription?.plan_name ?? t("settings.general.defaultPlanName")}
                 </span>
               </div>
 
@@ -945,18 +950,20 @@ export default function Settings() {
               {(subscription?.files_used_current_month ?? 0) >
                 (subscription?.monthly_file_limit ?? 200) && (
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-                  <strong>Excedente ativo:</strong>{" "}
-                  {(subscription?.files_used_current_month ?? 0) -
-                    (subscription?.monthly_file_limit ?? 200)}{" "}
-                  mídias extras = R${" "}
-                  {(
-                    ((subscription?.files_used_current_month ?? 0) -
-                      (subscription?.monthly_file_limit ?? 200)) *
-                    0.25
-                  )
-                    .toFixed(2)
-                    .replace(".", ",")}{" "}
-                  adicionais este mês
+                  <strong>{t("settings.general.overageActive")}</strong>{" "}
+                  {t("settings.general.overageExtra", {
+                    count:
+                      (subscription?.files_used_current_month ?? 0) -
+                      (subscription?.monthly_file_limit ?? 200),
+                    amount: (() => {
+                      const value =
+                        ((subscription?.files_used_current_month ?? 0) -
+                          (subscription?.monthly_file_limit ?? 200)) *
+                        0.25;
+                      const formatted = value.toFixed(2);
+                      return i18n.language?.startsWith("en") ? formatted : formatted.replace(".", ",");
+                    })(),
+                  })}
                 </div>
               )}
 

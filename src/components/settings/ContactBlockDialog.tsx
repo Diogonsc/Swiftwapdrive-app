@@ -175,7 +175,7 @@ export function ContactBlockDialog({
               required
             />
             <p className="text-xs text-muted-foreground">
-              Somente dígitos, como enviado pelo WhatsApp (8 a 15 caracteres).
+              {t("settings.automation.phoneHint")}
             </p>
           </div>
 
@@ -183,7 +183,7 @@ export function ContactBlockDialog({
             <Label htmlFor="block-display-name">{t("settings.automation.displayName")}</Label>
             <Input
               id="block-display-name"
-              placeholder="Cliente, fornecedor..."
+              placeholder={t("settings.automation.displayNamePlaceholder")}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               disabled={isSubmitting}
