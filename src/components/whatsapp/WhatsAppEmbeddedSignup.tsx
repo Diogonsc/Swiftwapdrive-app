@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -28,6 +28,49 @@ export function WhatsAppEmbeddedSignup({
   const [step, setStep] = useState<SignupStep>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  const handleFBResponse = useCallback(async (response: {
+    authResponse?: {
+      code?: string
+      extras?: { setup?: { phone_number_id?: string; waba_id?: string } }
+    }
+  }) => {
+    if (!response.authResponse?.code) {
+      setStep('idle')
+      return
+    }
+
+    const code = response.authResponse.code
+    const extras = response.authResponse?.extras
+    const phoneNumberId = extras?.setup?.phone_number_id
+    const wabaId = extras?.setup?.waba_id
+
+    try {
+      if (!phoneNumberId) {
+        throw new Error(
+          'Não foi possível identificar o número WhatsApp. ' +
+          'Certifique-se de selecionar um número durante o processo de conexão.',
+        )
+      }
+
+      const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
+        body: { code, phoneNumberId, wabaId },
+      })
+
+      if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
+      if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+
+      setStep('success')
+      toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
+      onSuccess?.({ phone_number: data.display_phone_number, status: 'connected' })
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
+      setStep('error')
+      setErrorMessage(msg)
+      toast.error(msg)
+      onError?.(msg)
+    }
+  }, [onSuccess, onError])
+
   const handleEmbeddedSignup = () => {
     if (!META_APP_ID) {
       setErrorMessage('META_APP_ID não configurado.')
@@ -48,51 +91,8 @@ export function WhatsAppEmbeddedSignup({
 
     try {
       window.FB.login(
-        async (response) => {
-          if (!response.authResponse?.code) {
-            // Usuário cancelou ou houve erro
-            setStep('idle')
-            return
-          }
-
-          const code = response.authResponse.code
-
-          try {
-            // O code vem do popup — enviar para a Edge Function junto com
-            // phoneNumberId e wabaId que vieram dos extras do callback
-            // A Meta passa esses dados via extras no callback do Embedded Signup
-            const extras = (response as { authResponse?: { extras?: { setup?: { phone_number_id?: string; waba_id?: string } } } })
-              .authResponse?.extras
-            const phoneNumberId = extras?.setup?.phone_number_id as string | undefined
-            const wabaId = extras?.setup?.waba_id as string | undefined
-
-            if (!phoneNumberId) {
-              throw new Error(
-                'Não foi possível identificar o número WhatsApp. ' +
-                'Certifique-se de selecionar um número durante o processo de conexão.',
-              )
-            }
-
-            const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
-              body: { code, phoneNumberId, wabaId },
-            })
-
-            if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
-            if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
-
-            setStep('success')
-            toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
-            onSuccess?.({
-              phone_number: data.display_phone_number,
-              status: 'connected',
-            })
-          } catch (err: unknown) {
-            const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
-            setStep('error')
-            setErrorMessage(msg)
-            toast.error(msg)
-            onError?.(msg)
-          }
+        (response) => {
+          void handleFBResponse(response)
         },
         {
           config_id: import.meta.env.VITE_META_CONFIG_ID ?? '',
