@@ -13,7 +13,7 @@ interface WhatsAppEmbeddedSignupProps {
   className?: string
 }
 
-type SignupStep = 'idle' | 'loading_sdk' | 'connecting' | 'success' | 'error'
+type SignupStep = 'idle' | 'connecting' | 'success' | 'error'
 
 export function WhatsAppEmbeddedSignup({
   onSuccess,
@@ -35,74 +35,81 @@ export function WhatsAppEmbeddedSignup({
       return
     }
 
-    if (!sdkLoaded) {
-      setStep('loading_sdk')
+    if (!sdkLoaded || !window.FB) {
+      setErrorMessage(
+        'Facebook SDK ainda carregando. Aguarde alguns segundos e tente novamente.',
+      )
+      setStep('error')
       return
     }
 
     setStep('connecting')
     setErrorMessage(null)
 
-    // Abre o popup OAuth da Meta com Embedded Signup
-    window.FB.login(
-      async (response) => {
-        if (!response.authResponse?.code) {
-          // Usuário cancelou ou houve erro
-          setStep('idle')
-          return
-        }
-
-        const code = response.authResponse.code
-
-        try {
-          // O code vem do popup — enviar para a Edge Function junto com
-          // phoneNumberId e wabaId que vieram dos extras do callback
-          // A Meta passa esses dados via extras no callback do Embedded Signup
-          const extras = (response as { authResponse?: { extras?: { setup?: { phone_number_id?: string; waba_id?: string } } } })
-            .authResponse?.extras
-          const phoneNumberId = extras?.setup?.phone_number_id as string | undefined
-          const wabaId = extras?.setup?.waba_id as string | undefined
-
-          if (!phoneNumberId) {
-            throw new Error(
-              'Não foi possível identificar o número WhatsApp. ' +
-              'Certifique-se de selecionar um número durante o processo de conexão.'
-            )
+    try {
+      window.FB.login(
+        async (response) => {
+          if (!response.authResponse?.code) {
+            // Usuário cancelou ou houve erro
+            setStep('idle')
+            return
           }
 
-          const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
-            body: { code, phoneNumberId, wabaId },
-          })
+          const code = response.authResponse.code
 
-          if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
-          if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+          try {
+            // O code vem do popup — enviar para a Edge Function junto com
+            // phoneNumberId e wabaId que vieram dos extras do callback
+            // A Meta passa esses dados via extras no callback do Embedded Signup
+            const extras = (response as { authResponse?: { extras?: { setup?: { phone_number_id?: string; waba_id?: string } } } })
+              .authResponse?.extras
+            const phoneNumberId = extras?.setup?.phone_number_id as string | undefined
+            const wabaId = extras?.setup?.waba_id as string | undefined
 
-          setStep('success')
-          toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
-          onSuccess?.({
-            phone_number: data.display_phone_number,
-            status: 'connected',
-          })
-        } catch (err: unknown) {
-          const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
-          setStep('error')
-          setErrorMessage(msg)
-          toast.error(msg)
-          onError?.(msg)
-        }
-      },
-      {
-        config_id: import.meta.env.VITE_META_CONFIG_ID ?? '',
-        // Embedded Signup requer response_type: 'code' para OAuth PKCE
-        response_type: 'code',
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-          featureName: 'whatsapp_embedded_signup',
-          sessionInfoVersion: '3',
+            if (!phoneNumberId) {
+              throw new Error(
+                'Não foi possível identificar o número WhatsApp. ' +
+                'Certifique-se de selecionar um número durante o processo de conexão.',
+              )
+            }
+
+            const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
+              body: { code, phoneNumberId, wabaId },
+            })
+
+            if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
+            if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
+
+            setStep('success')
+            toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
+            onSuccess?.({
+              phone_number: data.display_phone_number,
+              status: 'connected',
+            })
+          } catch (err: unknown) {
+            const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
+            setStep('error')
+            setErrorMessage(msg)
+            toast.error(msg)
+            onError?.(msg)
+          }
         },
-      },
-    )
+        {
+          config_id: import.meta.env.VITE_META_CONFIG_ID ?? '',
+          response_type: 'code',
+          override_default_response_type: true,
+          extras: {
+            setup: {},
+            featureName: 'whatsapp_embedded_signup',
+            sessionInfoVersion: '3',
+          },
+        },
+      )
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Erro ao abrir o popup da Meta.'
+      setStep('error')
+      setErrorMessage(msg)
+    }
   }
 
   if (step === 'success') {
@@ -138,7 +145,8 @@ export function WhatsAppEmbeddedSignup({
     )
   }
 
-  const isConnecting = step === 'connecting' || step === 'loading_sdk'
+  const isConnecting = step === 'connecting'
+  const isSdkLoading = !sdkLoaded && !sdkError
 
   if (sdkError) {
     return (
@@ -155,16 +163,20 @@ export function WhatsAppEmbeddedSignup({
     <div className={cn('space-y-3', className)}>
       <Button
         onClick={handleEmbeddedSignup}
-        disabled={isConnecting}
+        disabled={isConnecting || isSdkLoading}
         className="w-full gap-2"
         size="default"
       >
-        {isConnecting ? (
+        {(isConnecting || isSdkLoading) ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <FaWhatsapp className="h-4 w-4" />
         )}
-        {isConnecting ? 'Conectando...' : 'Conectar WhatsApp Business'}
+        {isSdkLoading
+          ? 'Carregando...'
+          : isConnecting
+            ? 'Conectando...'
+            : 'Conectar WhatsApp Business'}
       </Button>
       <p className="text-xs text-muted-foreground text-center">
         Você será redirecionado para autenticar com sua conta Meta Business
