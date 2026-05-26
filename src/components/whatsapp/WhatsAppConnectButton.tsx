@@ -9,6 +9,7 @@ import { CheckCircle2, FaWhatsapp, Loader2, XCircle } from '@/lib/icons'
 import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { cn } from '@/lib/utils'
+import { WhatsAppEmbeddedSignup } from '@/components/whatsapp/WhatsAppEmbeddedSignup'
 
 type ConnectStep = 'idle' | 'connecting' | 'success' | 'error'
 
@@ -40,6 +41,7 @@ export function WhatsAppConnectButton({
   const [step, setStep] = useState<ConnectStep>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [showManual, setShowManual] = useState(false)
   const compactBox = variant === 'compact'
 
   const handleConnect = async () => {
@@ -134,6 +136,24 @@ export function WhatsAppConnectButton({
         >
           {t('offline.retry')}
         </Button>
+      </div>
+    )
+  }
+
+  if (!showManual) {
+    return (
+      <div className={cn('space-y-4', compactBox && 'space-y-3', className)}>
+        <WhatsAppEmbeddedSignup
+          onSuccess={onSuccess}
+          onError={onError}
+        />
+        <button
+          type="button"
+          onClick={() => setShowManual(true)}
+          className="w-full text-xs text-muted-foreground text-center underline hover:text-foreground transition-colors"
+        >
+          Conectar manualmente (administradores)
+        </button>
       </div>
     )
   }
