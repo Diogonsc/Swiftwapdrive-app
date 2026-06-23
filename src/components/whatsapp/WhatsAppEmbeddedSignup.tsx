@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -15,6 +15,11 @@ interface WhatsAppEmbeddedSignupProps {
 
 type SignupStep = 'idle' | 'connecting' | 'success' | 'error'
 
+type EmbeddedSignupSession = {
+  phoneNumberId?: string
+  wabaId?: string
+}
+
 export function WhatsAppEmbeddedSignup({
   onSuccess,
   onError,
@@ -27,6 +32,37 @@ export function WhatsAppEmbeddedSignup({
 
   const [step, setStep] = useState<SignupStep>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const sessionRef = useRef<EmbeddedSignupSession>({})
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!event.origin.endsWith('facebook.com')) return
+
+      try {
+        const data = JSON.parse(event.data as string) as {
+          type?: string
+          event?: string
+          data?: { phone_number_id?: string; waba_id?: string }
+        }
+
+        if (data.type !== 'WA_EMBEDDED_SIGNUP') return
+
+        if (data.event === 'FINISH' && data.data) {
+          sessionRef.current = {
+            phoneNumberId: data.data.phone_number_id,
+            wabaId: data.data.waba_id,
+          }
+        } else if (data.event === 'CANCEL') {
+          setStep('idle')
+        }
+      } catch {
+        // Mensagem não-JSON do iframe da Meta — ignorar
+      }
+    }
+
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [])
 
   const handleFBResponse = useCallback(async (response: {
     authResponse?: {
@@ -41,8 +77,12 @@ export function WhatsAppEmbeddedSignup({
 
     const code = response.authResponse.code
     const extras = response.authResponse?.extras
-    const phoneNumberId = extras?.setup?.phone_number_id
-    const wabaId = extras?.setup?.waba_id
+    const phoneNumberId =
+      sessionRef.current.phoneNumberId ||
+      extras?.setup?.phone_number_id
+    const wabaId =
+      sessionRef.current.wabaId ||
+      extras?.setup?.waba_id
 
     try {
       if (!phoneNumberId) {
@@ -61,6 +101,7 @@ export function WhatsAppEmbeddedSignup({
 
       setStep('success')
       toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
+      sessionRef.current = {}
       onSuccess?.({ phone_number: data.display_phone_number, status: 'connected' })
     } catch (err: unknown) {
       const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
@@ -86,6 +127,7 @@ export function WhatsAppEmbeddedSignup({
       return
     }
 
+    sessionRef.current = {}
     setStep('connecting')
     setErrorMessage(null)
 

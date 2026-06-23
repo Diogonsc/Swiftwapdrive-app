@@ -80,6 +80,46 @@ async function findPhoneNumberId(
   return null
 }
 
+async function fetchPhoneDetailsForMode2(
+  phoneNumberId: string,
+  accessToken: string,
+): Promise<{
+  displayPhone: string
+  verifiedName: string
+  wabaId: string | null
+}> {
+  const phoneRes = await fetch(
+    `https://graph.facebook.com/v21.0/${phoneNumberId}` +
+      `?fields=display_phone_number,verified_name,whatsapp_business_account`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+  const phoneData = phoneRes.ok ? await phoneRes.json() : {}
+  const wabaAccount = phoneData.whatsapp_business_account
+  const wabaId =
+    (typeof wabaAccount === 'object' && wabaAccount?.id) ||
+    (typeof wabaAccount === 'string' ? wabaAccount : null)
+
+  return {
+    displayPhone: phoneData.display_phone_number || phoneNumberId,
+    verifiedName: phoneData.verified_name || 'WhatsApp Business',
+    wabaId,
+  }
+}
+
+async function isAdminUser(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('role', 'admin')
+    .limit(1)
+    .maybeSingle()
+  return !error && !!data
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   if (req.method !== 'POST') {
@@ -133,6 +173,22 @@ Deno.serve(async (req) => {
       // ================================
       // MODO 1: Número de telefone
       // ================================
+      const isAdmin = await isAdminUser(supabase, user.id)
+      if (!isAdmin) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error:
+              'Conexão manual por número é restrita a administradores. ' +
+              'Use o botão "Conectar WhatsApp Business" para conectar via Meta.',
+          }),
+          {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          },
+        )
+      }
+
       console.log(`[META] Modo simplificado — número: ${phoneNumber}`)
       accessToken = getGlobalAccessToken()
 
@@ -176,26 +232,37 @@ Deno.serve(async (req) => {
 
       const tokenData = await tokenRes.json()
       const userToken = tokenData.access_token
+      if (!userToken) {
+        throw new Error('Resposta do OAuth não contém access_token.')
+      }
 
       const longRes = await fetch(
         `https://graph.facebook.com/v21.0/oauth/access_token?` +
           `grant_type=fb_exchange_token&client_id=${META_APP_ID}` +
           `&client_secret=${META_APP_SECRET}&fb_exchange_token=${userToken}`,
       )
+      if (!longRes.ok) {
+        const err = await longRes.json().catch(() => ({}))
+        throw new Error(
+          `Falha ao obter token de longa duração: ${err.error?.message || longRes.status}`,
+        )
+      }
       const longData = await longRes.json()
+      if (!longData.access_token && !userToken) {
+        throw new Error('Resposta do exchange de token não contém access_token.')
+      }
       accessToken = longData.access_token || userToken
+      if (!longData.access_token) {
+        console.warn('[META] Exchange long-lived sem access_token; usando token curto do OAuth.')
+      }
 
       if (directPhoneId) {
         resolvedPhoneNumberId = directPhoneId
-        resolvedWabaId = directWabaId || ''
-        const phoneRes = await fetch(
-          `https://graph.facebook.com/v21.0/${directPhoneId}` +
-            `?fields=display_phone_number,verified_name`,
-          { headers: { Authorization: `Bearer ${accessToken}` } },
-        )
-        const phoneData = phoneRes.ok ? await phoneRes.json() : {}
-        displayPhone = phoneData.display_phone_number || directPhoneId
-        verifiedName = phoneData.verified_name || 'WhatsApp Business'
+        const phoneDetails = await fetchPhoneDetailsForMode2(directPhoneId, accessToken)
+        displayPhone = phoneDetails.displayPhone
+        verifiedName = phoneDetails.verifiedName
+        const wabaFromRequest = directWabaId?.trim() || ''
+        resolvedWabaId = wabaFromRequest || phoneDetails.wabaId || ''
       } else {
         throw new Error('Phone Number ID obrigatório no modo Embedded Signup.')
       }
@@ -219,7 +286,7 @@ Deno.serve(async (req) => {
         label: `${verifiedName} (${displayPhone})`,
         phone_number_id: resolvedPhoneNumberId,
         meta_phone_number_id: resolvedPhoneNumberId,
-        meta_waba_id: resolvedWabaId || null,
+        meta_waba_id: resolvedWabaId.trim() || null,
         meta_access_token: accessToken,
         provider: 'meta',
         status: 'connected',
