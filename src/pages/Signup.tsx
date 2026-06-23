@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from 'react-i18next'
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AuthBranding } from "@/components/auth/AuthBranding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ function isPlanSlug(value: string | null): value is PlanSlug {
 
 export default function Signup() {
   const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
   const [step, setStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -59,6 +60,18 @@ export default function Signup() {
     [t],
   );
 
+  const selectedPlan = useMemo(
+    () => plans.find((plan) => plan.slug === selectedPlanSlug) ?? null,
+    [plans, selectedPlanSlug],
+  );
+
+  useEffect(() => {
+    const planParam = searchParams.get("plan");
+    if (isPlanSlug(planParam)) {
+      setSelectedPlanSlug(planParam);
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("canceled") !== "true") return;
@@ -78,37 +91,46 @@ export default function Signup() {
   const canAdvanceStep1 =
     fullName.trim().length > 0 && email.trim().length > 0 && passwordOk && passwordsMatch && emailOk;
 
-  const goToStep2 = () => {
-    if (!canAdvanceStep1) {
-      if (!fullName.trim()) {
-        // TODO: i18n
-        toast({ title: t("auth.signup.nameRequired"), description: t("auth.signup.nameRequiredDescription"), variant: "destructive" });
-        return;
-      }
-      if (!email.trim()) {
-        toast({ title: t("auth.signup.emailRequired"), description: t("auth.signup.emailRequiredDescription"), variant: "destructive" });
-        return;
-      }
-      if (!emailOk) {
-        toast({ title: t("auth.signup.invalidEmail"), description: t("auth.signup.invalidEmailDescription"), variant: "destructive" });
-        return;
-      }
-      if (!passwordOk) {
-        toast({
-          title: t("auth.signup.passwordShortTitle"),
-          description: t("auth.signup.passwordShortDescription"),
-          variant: "destructive",
-        });
-        return;
-      }
-      if (!passwordsMatch) {
-        toast({ title: t("auth.signup.passwordMismatch"), description: t("auth.signup.passwordMismatchDescription"), variant: "destructive" });
-        return;
-      }
+  const validateStep1 = (): boolean => {
+    if (!fullName.trim()) {
+      toast({ title: t("auth.signup.nameRequired"), description: t("auth.signup.nameRequiredDescription"), variant: "destructive" });
+      return false;
+    }
+    if (!email.trim()) {
+      toast({ title: t("auth.signup.emailRequired"), description: t("auth.signup.emailRequiredDescription"), variant: "destructive" });
+      return false;
+    }
+    if (!emailOk) {
+      toast({ title: t("auth.signup.invalidEmail"), description: t("auth.signup.invalidEmailDescription"), variant: "destructive" });
+      return false;
+    }
+    if (!passwordOk) {
+      toast({
+        title: t("auth.signup.passwordShortTitle"),
+        description: t("auth.signup.passwordShortDescription"),
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (!passwordsMatch) {
+      toast({ title: t("auth.signup.passwordMismatch"), description: t("auth.signup.passwordMismatchDescription"), variant: "destructive" });
+      return false;
+    }
+    return true;
+  };
+
+  const handleStep1Continue = () => {
+    if (!canAdvanceStep1 && !validateStep1()) return;
+    if (!canAdvanceStep1) return;
+
+    if (selectedPlanSlug) {
+      void handleCheckout();
       return;
     }
     setStep(2);
   };
+
+  const goToStep2 = handleStep1Continue;
 
   const handleCheckout = async () => {
     if (!selectedPlanSlug) return;
@@ -226,18 +248,57 @@ export default function Signup() {
 
           <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
             <span className={cn("font-medium", step === 1 ? "text-foreground" : "")}>{t("auth.signup.stepAccount")}</span>
-            <span aria-hidden>→</span>
-            <span className={cn("font-medium", step === 2 ? "text-foreground" : "")}>{t("auth.signup.stepPlan")}</span>
+            {!selectedPlanSlug && (
+              <>
+                <span aria-hidden>→</span>
+                <span className={cn("font-medium", step === 2 ? "text-foreground" : "")}>{t("auth.signup.stepPlan")}</span>
+              </>
+            )}
           </div>
 
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
             {step === 1 ? (
               <>
                 <CardHeader className="space-y-1 pb-6">
-                  <CardTitle className="text-2xl font-bold">{t('auth.signup')}</CardTitle>
-                  <CardDescription>{t("auth.signup.subtitle")}</CardDescription>
+                  <CardTitle className="text-2xl font-bold">{t("auth.createAccount")}</CardTitle>
+                  <CardDescription>
+                    {selectedPlan
+                      ? t("auth.signup.subtitleWithPlan", { planName: selectedPlan.name })
+                      : t("auth.signup.subtitle")}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {selectedPlan && (
+                    <div className="rounded-lg border-2 border-primary bg-primary/5 p-4 space-y-3">
+                      <p className="text-xs font-medium uppercase tracking-wide text-primary">
+                        {t("auth.signup.selectedPlan")}
+                      </p>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-lg">{selectedPlan.name}</p>
+                          <p className="text-primary font-medium">{selectedPlan.priceLabel}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="shrink-0 text-xs h-auto py-1"
+                          onClick={() => setStep(2)}
+                          disabled={loading}
+                        >
+                          {t("auth.signup.changePlan")}
+                        </Button>
+                      </div>
+                      <ul className="space-y-1.5 text-sm text-muted-foreground">
+                        {selectedPlan.features.map((feature) => (
+                          <li key={feature} className="flex gap-2">
+                            <Check className="h-4 w-4 shrink-0 text-primary mt-0.5" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="fullName">{t("auth.signup.fullName")}</Label>
                     <Input
@@ -316,7 +377,16 @@ export default function Signup() {
                 </CardContent>
                 <CardFooter className="flex flex-col gap-4 pt-2">
                   <Button type="button" className="w-full" onClick={goToStep2} disabled={loading}>
-                    {t("auth.signup.continue")}
+                    {loading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {t("auth.signup.redirecting")}
+                      </>
+                    ) : selectedPlanSlug ? (
+                      t("auth.signup.continueToPayment")
+                    ) : (
+                      t("auth.signup.continue")
+                    )}
                   </Button>
                   <p className="text-sm text-muted-foreground text-center">
                     {t('auth.hasAccount')}{" "}
