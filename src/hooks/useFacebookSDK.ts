@@ -20,7 +20,7 @@ interface UseFacebookSDKOptions {
   version?: string
 }
 
-export function useFacebookSDK({ appId, version = 'v21.0' }: UseFacebookSDKOptions) {
+export function useFacebookSDK({ appId, version = 'v25.0' }: UseFacebookSDKOptions) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
