@@ -140,11 +140,7 @@ export function WhatsAppEmbeddedSignup({
           config_id: import.meta.env.VITE_META_CONFIG_ID ?? '',
           response_type: 'code',
           override_default_response_type: true,
-          extras: {
-            setup: {},
-            featureName: 'whatsapp_embedded_signup',
-            sessionInfoVersion: '3',
-          },
+          extras: { version: 'v4' },
         },
       )
     } catch (err: unknown) {
