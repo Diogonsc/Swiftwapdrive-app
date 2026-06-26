@@ -120,6 +120,42 @@ async function isAdminUser(
   return !error && !!data
 }
 
+async function tryEnableCoexistence(
+  phoneNumberId: string,
+  accessToken: string,
+): Promise<void> {
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/v21.0/${phoneNumberId}/register`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          pin: '000000', // PIN padrão — pode ser customizado
+        }),
+      },
+    )
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      // Não bloquear o fluxo — Coexistence pode não estar disponível
+      // para todos os números. Apenas logar.
+      console.warn(
+        '[COEXISTENCE] Registro não concluído (pode ser normal para números novos):',
+        err?.error?.message || res.status,
+      )
+    } else {
+      console.log('[COEXISTENCE] Número registrado com suporte a Coexistence')
+    }
+  } catch (err) {
+    // Não bloquear o fluxo principal
+    console.warn('[COEXISTENCE] Erro ao tentar habilitar Coexistence:', err)
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   if (req.method !== 'POST') {
@@ -301,6 +337,12 @@ Deno.serve(async (req) => {
     )
 
     if (upsertError) throw new Error(`Falha ao salvar: ${upsertError.message}`)
+
+    if (code) {
+      // Tenta habilitar Coexistence (número continua funcionando no app)
+      // Não bloqueia o fluxo em caso de falha
+      await tryEnableCoexistence(resolvedPhoneNumberId, accessToken)
+    }
 
     console.log(`[META] Conectado: ${displayPhone} → user ${user.id}`)
 

@@ -141,6 +141,7 @@ export function WhatsAppEmbeddedSignup({
           response_type: 'code',
           override_default_response_type: true,
           extras: { version: 'v4' },
+          feature: 'whatsapp_embedded_signup',
         },
       )
     } catch (err: unknown) {
