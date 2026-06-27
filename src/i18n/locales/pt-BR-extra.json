@@ -433,6 +433,10 @@
   "legal": {
     "backToApp": "Voltar ao app",
     "lastUpdated": "Última atualização:",
+    "footerLinks": "Links legais",
+    "privacyPolicy": "Política de Privacidade",
+    "termsOfUse": "Termos de Uso",
+    "dataDeletion": "Exclusão de Dados",
     "viewPrivacy": "Ver Política de Privacidade",
     "viewTerms": "Ver Termos de Serviço",
     "terms": {

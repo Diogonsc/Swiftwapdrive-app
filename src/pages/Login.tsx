@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { AuthBranding } from '@/components/auth/AuthBranding'
+import { AuthLegalLinks } from '@/components/auth/AuthLegalLinks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -143,6 +144,7 @@ export default function Login() {
               </CardFooter>
             </form>
           </Card>
+          <AuthLegalLinks />
         </div>
       </div>
     </div>
