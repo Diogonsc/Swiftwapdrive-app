@@ -10,9 +10,9 @@ const corsHeaders = {
 }
 
 const ALLOWED_PRICE_IDS = [
-  'price_1TSQUV0sgLseC26AakPcHCSo',
-  'price_1TSQVY0sgLseC26ANk1YOutv',
-  'price_1TSQWQ0sgLseC26AFTt3xkRc',
+  'price_1TowAG2336EUtQc3XOUqbXYo',
+  'price_1TowAo2336EUtQc3Jo0m1Ljj',
+  'price_1TowBP2336EUtQc3vXH7GFWz',
 ] as const
 
 interface CheckoutBody {

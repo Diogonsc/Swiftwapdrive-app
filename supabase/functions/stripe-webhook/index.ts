@@ -17,19 +17,19 @@ const PRICE_TO_PLAN: Record<
     monthly_file_limit: number
   }
 > = {
-  price_1TSQUV0sgLseC26AakPcHCSo: {
+  price_1TowAG2336EUtQc3XOUqbXYo: {
     plan: 'starter',
     plan_name: 'Starter',
     plan_price: 5900,
     monthly_file_limit: 80,
   },
-  price_1TSQVY0sgLseC26ANk1YOutv: {
+  price_1TowAo2336EUtQc3Jo0m1Ljj: {
     plan: 'professional',
     plan_name: 'Profissional',
     plan_price: 9700,
     monthly_file_limit: 200,
   },
-  price_1TSQWQ0sgLseC26AFTt3xkRc: {
+  price_1TowBP2336EUtQc3vXH7GFWz: {
     plan: 'scale',
     plan_name: 'Scale',
     plan_price: 24700,

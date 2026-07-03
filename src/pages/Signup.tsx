@@ -13,9 +13,9 @@ import { Loader2, Eye, EyeOff, Check, ArrowLeft } from "@/lib/icons";
 import logo from "@/assets/logo.png";
 
 const PLAN_PRICE_IDS = {
-  starter: "price_1TSQUV0sgLseC26AakPcHCSo",
-  professional: "price_1TSQVY0sgLseC26ANk1YOutv",
-  scale: "price_1TSQWQ0sgLseC26AFTt3xkRc",
+  starter: "price_1TowAG2336EUtQc3XOUqbXYo",
+  professional: "price_1TowAo2336EUtQc3Jo0m1Ljj",
+  scale: "price_1TowBP2336EUtQc3vXH7GFWz",
 } as const;
 
 type PlanSlug = keyof typeof PLAN_PRICE_IDS;
