@@ -35,6 +35,10 @@ import {
   Trash2,
 } from "@/lib/icons";
 import { AutomationSettingsTab } from "@/components/settings/AutomationSettingsTab";
+import {
+  defaultExtractionLimitForPlan,
+  planAllowsAiExtraction,
+} from "@/lib/planExtraction";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -65,6 +69,8 @@ interface SubscriptionInfo {
   plan_price: number | null;
   monthly_file_limit: number | null;
   files_used_current_month: number | null;
+  monthly_extraction_limit: number | null;
+  extractions_used_current_month: number | null;
   overage_enabled: boolean;
 }
 
@@ -77,6 +83,7 @@ interface GeneralConfigState {
   folderStructure: string;
   notificationOnError: boolean;
   notificationOnSuccess: boolean;
+  aiExtractionEnabled: boolean;
 }
 
 export default function Settings() {
@@ -135,6 +142,7 @@ export default function Settings() {
     folderStructure: "date_type",
     notificationOnError: true,
     notificationOnSuccess: false,
+    aiExtractionEnabled: false,
   });
   const [newRule, setNewRule] = useState<{
     whatsappConnectionId: string;
@@ -167,7 +175,7 @@ export default function Settings() {
       ] = await Promise.all([
         supabase
           .from("subscriptions")
-          .select("plan, plan_name, plan_price, monthly_file_limit, files_used_current_month, overage_enabled")
+          .select("plan, plan_name, plan_price, monthly_file_limit, files_used_current_month, monthly_extraction_limit, extractions_used_current_month, overage_enabled")
           .eq("user_id", user.id)
           .maybeSingle(),
         supabase
@@ -184,6 +192,9 @@ export default function Settings() {
           plan_price: subscriptionData.plan_price ?? 9700,
           monthly_file_limit: subscriptionData.monthly_file_limit ?? 200,
           files_used_current_month: subscriptionData.files_used_current_month ?? 0,
+          monthly_extraction_limit: subscriptionData.monthly_extraction_limit
+            ?? defaultExtractionLimitForPlan(subscriptionData.plan),
+          extractions_used_current_month: subscriptionData.extractions_used_current_month ?? 0,
           overage_enabled: subscriptionData.overage_enabled ?? false,
         });
       }
@@ -198,6 +209,7 @@ export default function Settings() {
           folderStructure: settingsData.folder_structure,
           notificationOnError: settingsData.notification_on_error,
           notificationOnSuccess: settingsData.notification_on_success,
+          aiExtractionEnabled: settingsData.ai_extraction_enabled ?? false,
         });
       }
 
@@ -259,6 +271,7 @@ export default function Settings() {
           folder_structure: generalConfig.folderStructure,
           notification_on_error: generalConfig.notificationOnError,
           notification_on_success: generalConfig.notificationOnSuccess,
+          ai_extraction_enabled: generalConfig.aiExtractionEnabled,
         }, { onConflict: "user_id" });
       if (error) throw error;
       toast.success(t('settings.general.saveSettings'));
@@ -898,6 +911,80 @@ export default function Settings() {
               </div>
               <Separator />
               <PushNotificationToggle />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="h-5 w-5" />
+                {t('settings.general.aiExtraction.title')}
+              </CardTitle>
+              <CardDescription>{t('settings.general.aiExtraction.subtitle')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!planAllowsAiExtraction(subscription?.plan) && (
+                <Alert>
+                  <AlertTitle>{t('settings.general.aiExtraction.planRequiredTitle')}</AlertTitle>
+                  <AlertDescription>
+                    {t('settings.general.aiExtraction.planRequiredDescription')}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {planAllowsAiExtraction(subscription?.plan) && (
+                <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+                  <p className="font-medium text-foreground">
+                    {t('settings.general.aiExtraction.usageTitle')}
+                  </p>
+                  <p className="text-muted-foreground mt-1">
+                    {subscription?.extractions_used_current_month ?? 0}
+                    {' / '}
+                    {subscription?.monthly_extraction_limit
+                      ?? defaultExtractionLimitForPlan(subscription?.plan)}
+                    {' '}
+                    {t('settings.general.aiExtraction.usageIncluded')}
+                  </p>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <Label>{t('settings.general.aiExtraction.enable')}</Label>
+                  <p className="text-xs text-muted-foreground max-w-prose">
+                    {t('settings.general.aiExtraction.enableHint')}
+                  </p>
+                </div>
+                <Switch
+                  checked={generalConfig.aiExtractionEnabled}
+                  disabled={!planAllowsAiExtraction(subscription?.plan)}
+                  onCheckedChange={async (checked) => {
+                    if (!planAllowsAiExtraction(subscription?.plan)) {
+                      toast.error(t('settings.general.aiExtraction.planRequiredDescription'));
+                      return;
+                    }
+                    setGeneralConfig((prev) => ({ ...prev, aiExtractionEnabled: checked }));
+                    const { error } = await supabase
+                      .from('user_settings')
+                      .update({ ai_extraction_enabled: checked })
+                      .eq('user_id', user?.id);
+                    if (error) {
+                      toast.error(t('settings.toast.saveError'));
+                      setGeneralConfig((prev) => ({ ...prev, aiExtractionEnabled: !checked }));
+                      return;
+                    }
+                    toast.success(
+                      checked
+                        ? t('settings.general.aiExtraction.enabledToast')
+                        : t('settings.general.aiExtraction.disabledToast'),
+                    );
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.general.aiExtraction.privacyNote')}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.general.aiExtraction.lgpdNote')}
+              </p>
             </CardContent>
           </Card>
 

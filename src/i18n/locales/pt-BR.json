@@ -117,7 +117,88 @@
     "documents": "Documentos",
     "file": "arquivo",
     "files": "arquivos",
-    "folderInfo": "Os arquivos são organizados automaticamente em subpastas por tipo e data. Para alterar a estrutura de pastas, acesse as"
+    "folderInfo": "Os arquivos são organizados automaticamente em subpastas por tipo e data. Para alterar a estrutura de pastas, acesse as",
+    "documentCategories": {
+      "identification": "Identificação",
+      "financial_receipt": "Comprovante",
+      "proof_of_residence": "Residência",
+      "contract": "Contrato",
+      "invoice": "Nota fiscal",
+      "other": "Outro"
+    },
+    "extractionStatus": {
+      "pending": "Classificação pendente",
+      "processing": "Classificando…",
+      "failed": "Falha na classificação",
+      "low_confidence": "Baixa confiança",
+      "not_applicable": "Não aplicável"
+    },
+    "classification": {
+      "title": "Documentos classificados",
+      "subtitle": "Categorias e dados de comprovantes extraídos automaticamente após o upload",
+      "searchPlaceholder": "Buscar por arquivo, remetente, valor ou favorecido…",
+      "allCategories": "Todos",
+      "dateFrom": "Data inicial",
+      "dateTo": "Data final",
+      "empty": "Nenhum arquivo encontrado com os filtros atuais.",
+      "unnamed": "Arquivo sem nome",
+      "confidence": "{{value}}% de confiança",
+      "reprocess": "Reprocessar extração",
+      "reprocessSuccess": "Extração reenviada para processamento",
+      "reprocessError": "Erro ao reprocessar extração"
+    },
+    "checklist": {
+      "title": "Checklist por contato",
+      "subtitle": "Defina documentos obrigatórios e acompanhe o que já foi recebido",
+      "phone": "Telefone (WhatsApp)",
+      "displayName": "Nome do contato",
+      "caseLabel": "Nome do caso",
+      "requiredDocs": "Documentos obrigatórios",
+      "add": "Adicionar checklist",
+      "empty": "Nenhum checklist configurado.",
+      "received": "recebidos",
+      "sendReminder": "Enviar lembrete WhatsApp",
+      "reminderSent": "Lembrete enviado pelo WhatsApp",
+      "allComplete": "Todos os documentos já foram recebidos",
+      "created": "Checklist criado",
+      "loadError": "Erro ao carregar checklists",
+      "saveError": "Erro ao salvar checklist",
+      "invalidPhone": "Informe um telefone válido (8–15 dígitos)",
+      "noCategories": "Selecione ao menos uma categoria"
+    },
+    "export": {
+      "button": "Exportar planilha",
+      "csv": "Exportar CSV",
+      "xlsx": "Exportar Excel (XLSX)",
+      "success": "{{count}} documentos exportados",
+      "empty": "Nenhum documento para exportar no período selecionado",
+      "error": "Erro ao exportar documentos",
+      "columns": {
+        "date": "Data",
+        "amount": "Valor",
+        "payee": "Favorecido",
+        "payer": "Pagador",
+        "type": "Tipo",
+        "sender": "Remetente WhatsApp",
+        "file": "Arquivo",
+        "driveLink": "Link Drive",
+        "status": "Status extração",
+        "category": "Categoria",
+        "summary": "Resumo extraído",
+        "processedAt": "Processado em",
+        "holder": "Titular",
+        "issueDate": "Data emissão",
+        "issuer": "Emissor",
+        "title": "Título",
+        "parties": "Partes",
+        "contractDate": "Data contrato",
+        "invoiceNumber": "Número NF"
+      }
+    },
+    "toast": {
+      "loadError": "Erro ao carregar arquivos",
+      "empty": "Nenhuma pasta do Drive encontrada ainda"
+    }
   },
   "logs": {
     "title": "Logs de Atividade",
@@ -270,7 +351,21 @@
       "defaultPlanName": "Profissional",
       "usageDescription": "{{planName}} — {{limit}} mídias inclusas | R$ {{overagePrice}} por mídia excedente",
       "overageActive": "Excedente ativo:",
-      "overageExtra": "{{count}} mídias extras = R$ {{amount}} adicionais este mês"
+      "overageExtra": "{{count}} mídias extras = R$ {{amount}} adicionais este mês",
+      "aiExtraction": {
+        "title": "Classificação inteligente",
+        "subtitle": "Analisa documentos após o upload no Drive e identifica o tipo automaticamente",
+        "enable": "Ativar classificação de documentos",
+        "enableHint": "Opt-in: só arquivos novos (após ativar) serão classificados. O pipeline de sincronização não é afetado.",
+        "privacyNote": "A IA lê o conteúdo do documento para classificar. Dados sensíveis são protegidos por RLS. Você pode desativar a qualquer momento.",
+        "lgpdNote": "Documentos de identificação são apenas classificados (tipo RG/CNH) — extração de CPF completo não é feita nesta versão.",
+        "planRequiredTitle": "Disponível nos planos Profissional e Scale",
+        "planRequiredDescription": "Faça upgrade do plano para ativar classificação e extração inteligente de documentos.",
+        "usageTitle": "Uso de extrações no mês",
+        "usageIncluded": "extrações inclusas",
+        "enabledToast": "Classificação inteligente ativada",
+        "disabledToast": "Classificação inteligente desativada"
+      }
     }
   },
   "help": {

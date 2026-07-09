@@ -12,6 +12,7 @@ import {
   LucideIcon
 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
+import { ExtractionSummaryChip } from "@/components/files/ExtractionSummaryChip";
 
 type MediaType = "image" | "video" | "audio" | "document";
 type LogStatus = "success" | "error" | "pending" | "skipped";
@@ -24,6 +25,9 @@ interface LogEntry {
   timestamp: Date;
   status: LogStatus;
   errorMessage?: string;
+  documentCategory?: string | null;
+  extractedFields?: unknown;
+  showExtraction?: boolean;
 }
 
 interface ActivityLogProps {
@@ -60,7 +64,7 @@ function truncateFileNameForMobile(fileName: string, maxLength = 22): string {
 }
 
 export function ActivityLog({ entries, className, onReprocess, reprocessingId }: ActivityLogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const statusConfig: Record<LogStatus, { icon: LucideIcon; color: string; labelKey: string }> = {
     success: { icon: CheckCircle2, color: "text-success", labelKey: "dashboard.saved" },
@@ -126,6 +130,16 @@ export function ActivityLog({ entries, className, onReprocess, reprocessingId }:
               <p className="text-xs text-muted-foreground">
                 {t("logs.sender")} <span className="font-medium">{entry.sender}</span>
               </p>
+              {entry.showExtraction && entry.documentCategory && (
+                <div className="mt-1">
+                  <ExtractionSummaryChip
+                    category={entry.documentCategory}
+                    extractedFields={entry.extractedFields}
+                    locale={i18n.language}
+                    className="text-xs"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col items-end gap-2 shrink-0 sm:flex-row sm:items-center sm:gap-3">

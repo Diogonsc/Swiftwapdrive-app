@@ -117,7 +117,88 @@
     "documents": "Documents",
     "file": "file",
     "files": "files",
-    "folderInfo": "Files are automatically organized into subfolders by type and date. To change the folder structure, go to"
+    "folderInfo": "Files are automatically organized into subfolders by type and date. To change the folder structure, go to",
+    "documentCategories": {
+      "identification": "ID document",
+      "financial_receipt": "Receipt",
+      "proof_of_residence": "Proof of residence",
+      "contract": "Contract",
+      "invoice": "Invoice",
+      "other": "Other"
+    },
+    "extractionStatus": {
+      "pending": "Classification pending",
+      "processing": "Classifying…",
+      "failed": "Classification failed",
+      "low_confidence": "Low confidence",
+      "not_applicable": "Not applicable"
+    },
+    "classification": {
+      "title": "Classified documents",
+      "subtitle": "Categories and receipt data extracted automatically after upload",
+      "searchPlaceholder": "Search by file, sender, amount or payee…",
+      "allCategories": "All",
+      "dateFrom": "Start date",
+      "dateTo": "End date",
+      "empty": "No files match the current filters.",
+      "unnamed": "Unnamed file",
+      "confidence": "{{value}}% confidence",
+      "reprocess": "Reprocess extraction",
+      "reprocessSuccess": "Extraction queued for reprocessing",
+      "reprocessError": "Failed to reprocess extraction"
+    },
+    "checklist": {
+      "title": "Contact checklist",
+      "subtitle": "Define required documents and track what has been received",
+      "phone": "Phone (WhatsApp)",
+      "displayName": "Contact name",
+      "caseLabel": "Case name",
+      "requiredDocs": "Required documents",
+      "add": "Add checklist",
+      "empty": "No checklists configured.",
+      "received": "received",
+      "sendReminder": "Send WhatsApp reminder",
+      "reminderSent": "Reminder sent via WhatsApp",
+      "allComplete": "All required documents have been received",
+      "created": "Checklist created",
+      "loadError": "Failed to load checklists",
+      "saveError": "Failed to save checklist",
+      "invalidPhone": "Enter a valid phone (8–15 digits)",
+      "noCategories": "Select at least one category"
+    },
+    "export": {
+      "button": "Export spreadsheet",
+      "csv": "Export CSV",
+      "xlsx": "Export Excel (XLSX)",
+      "success": "{{count}} documents exported",
+      "empty": "No documents to export for the selected period",
+      "error": "Failed to export documents",
+      "columns": {
+        "date": "Date",
+        "amount": "Amount",
+        "payee": "Payee",
+        "payer": "Payer",
+        "type": "Type",
+        "sender": "WhatsApp sender",
+        "file": "File",
+        "driveLink": "Drive link",
+        "status": "Extraction status",
+        "category": "Category",
+        "summary": "Extracted summary",
+        "processedAt": "Processed at",
+        "holder": "Holder",
+        "issueDate": "Issue date",
+        "issuer": "Issuer",
+        "title": "Title",
+        "parties": "Parties",
+        "contractDate": "Contract date",
+        "invoiceNumber": "Invoice number"
+      }
+    },
+    "toast": {
+      "loadError": "Failed to load files",
+      "empty": "No Drive folder found yet"
+    }
   },
   "logs": {
     "title": "Activity Logs",
@@ -270,7 +351,21 @@
       "defaultPlanName": "Professional",
       "usageDescription": "{{planName}} — {{limit}} media included | ${{overagePrice}} per extra file",
       "overageActive": "Overage active:",
-      "overageExtra": "{{count}} extra files = ${{amount}} additional this month"
+      "overageExtra": "{{count}} extra files = ${{amount}} additional this month",
+      "aiExtraction": {
+        "title": "Smart classification",
+        "subtitle": "Analyzes documents after Drive upload and identifies the type automatically",
+        "enable": "Enable document classification",
+        "enableHint": "Opt-in: only new files (after enabling) will be classified. The sync pipeline is not affected.",
+        "privacyNote": "AI reads document content to classify. Sensitive data is protected by RLS. You can disable anytime.",
+        "lgpdNote": "ID documents are classified only (RG/CNH type) — full CPF extraction is not performed in this version.",
+        "planRequiredTitle": "Available on Professional and Scale plans",
+        "planRequiredDescription": "Upgrade your plan to enable smart document classification and extraction.",
+        "usageTitle": "Monthly extraction usage",
+        "usageIncluded": "extractions included",
+        "enabledToast": "Smart classification enabled",
+        "disabledToast": "Smart classification disabled"
+      }
     }
   },
   "help": {

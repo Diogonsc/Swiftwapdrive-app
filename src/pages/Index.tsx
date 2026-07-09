@@ -46,6 +46,7 @@ const Index = () => {
     storageUsed: "0 B",
   });
   const [logEntries, setLogEntries] = useState<LogEntry[]>([]);
+  const [aiExtractionEnabled, setAiExtractionEnabled] = useState(false);
   const [lastMediaReceivedAt, setLastMediaReceivedAt] = useState<string | null>(null);
   const [reprocessingId, setReprocessingId] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -142,24 +143,51 @@ const Index = () => {
   const loadRecentActivity = useCallback(async () => {
     if (!user) return;
     try {
-      const { data, error } = await supabase
-        .from('media_files')
-        .select('id, file_name, file_type, sender_phone, sender_name, status, error_message, received_at')
-        .eq('user_id', user.id)
-        .order('received_at', { ascending: false })
-        .limit(8);
+      const [{ data: settings }, { data, error }] = await Promise.all([
+        supabase
+          .from('user_settings')
+          .select('ai_extraction_enabled')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        supabase
+          .from('media_files')
+          .select(`
+            id, file_name, file_type, sender_phone, sender_name, status, error_message, received_at,
+            document_category,
+            media_extractions ( extracted_fields )
+          `)
+          .eq('user_id', user.id)
+          .order('received_at', { ascending: false })
+          .limit(8),
+      ]);
 
       if (error) throw error;
 
-      const entries: LogEntry[] = (data || []).map(file => ({
-        id: file.id,
-        mediaType: mapMediaType(file.file_type),
-        fileName: file.file_name,
-        sender: file.sender_phone || file.sender_name || 'Desconhecido',
-        timestamp: new Date(file.received_at),
-        status: mapStatus(file.status),
-        errorMessage: file.error_message || undefined,
-      }));
+      const extractionEnabled = Boolean(settings?.ai_extraction_enabled);
+      setAiExtractionEnabled(extractionEnabled);
+
+      const entries: LogEntry[] = (data || []).map((file) => {
+        const extractionJoin = file.media_extractions as
+          | { extracted_fields: unknown }
+          | { extracted_fields: unknown }[]
+          | null;
+        const extractedFields = Array.isArray(extractionJoin)
+          ? extractionJoin[0]?.extracted_fields
+          : extractionJoin?.extracted_fields;
+
+        return {
+          id: file.id,
+          mediaType: mapMediaType(file.file_type),
+          fileName: file.file_name,
+          sender: file.sender_phone || file.sender_name || 'Desconhecido',
+          timestamp: new Date(file.received_at),
+          status: mapStatus(file.status),
+          errorMessage: file.error_message || undefined,
+          documentCategory: file.document_category,
+          extractedFields,
+          showExtraction: extractionEnabled,
+        };
+      });
 
       setLogEntries(entries);
     } catch (error) {

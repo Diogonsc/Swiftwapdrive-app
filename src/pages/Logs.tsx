@@ -52,6 +52,7 @@ import {
   ShieldX,
 } from "@/lib/icons";
 import { LogEntry, MediaType } from "@/components/ui/ActivityLog";
+import { ExtractionSummaryChip } from "@/components/files/ExtractionSummaryChip";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -134,6 +135,7 @@ function truncateFileNameForMobile(fileName: string, maxLength = 22): string {
 
 
 const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProps) => {
+  const { i18n } = useTranslation();
   return (
     <div className="rounded-lg border p-3 space-y-2">
       <div className="flex items-start justify-between gap-3">
@@ -144,6 +146,16 @@ const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProp
           <div className="min-w-0">
             <p className="font-medium text-foreground truncate">{truncateFileNameForMobile(log.fileName)}</p>
             <p className="text-xs text-muted-foreground truncate">{log.sender}</p>
+            {log.showExtraction && log.documentCategory && (
+              <div className="mt-1">
+                <ExtractionSummaryChip
+                  category={log.documentCategory}
+                  extractedFields={log.extractedFields}
+                  locale={i18n.language}
+                  className="text-xs"
+                />
+              </div>
+            )}
           </div>
         </div>
         <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => onViewDetail(log.id)}>
@@ -202,6 +214,7 @@ export default function Logs() {
   const [selectedLog, setSelectedLog] = useState<LogDetail | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const [aiExtractionEnabled, setAiExtractionEnabled] = useState(false)
   const itemsPerPage = 10;
 
   // Função para mapear status do banco para o tipo LogStatus
@@ -212,6 +225,16 @@ export default function Logs() {
     return 'pending';
   };
 
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from('user_settings')
+      .select('ai_extraction_enabled')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => setAiExtractionEnabled(Boolean(data?.ai_extraction_enabled)));
+  }, [user]);
+
   // Carregar logs do banco
   const loadLogs = async () => {
     if (!user) return;
@@ -220,7 +243,11 @@ export default function Logs() {
     try {
       let query = supabase
         .from('media_files')
-        .select('id, file_name, file_type, sender_phone, sender_name, status, error_message, received_at', { count: 'exact' })
+        .select(`
+          id, file_name, file_type, sender_phone, sender_name, status, error_message, received_at,
+          document_category,
+          media_extractions ( extracted_fields )
+        `, { count: 'exact' })
         .eq('user_id', user.id)
         .order('received_at', { ascending: false })
         .range((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage - 1);
@@ -260,16 +287,29 @@ export default function Logs() {
 
       if (error) throw error;
 
-      const logEntries: TableLogEntry[] = (data || []).map(file => ({
-        id: file.id,
-        mediaType: mapMediaType(file.file_type),
-        fileName: file.file_name,
-        senderName: file.sender_name || '—',
-        sender: file.sender_phone || file.sender_name || 'Desconhecido',
-        timestamp: new Date(file.received_at),
-        status: mapStatus(file.status),
-        errorMessage: file.error_message || undefined,
-      }));
+      const logEntries: TableLogEntry[] = (data || []).map(file => {
+        const extractionJoin = file.media_extractions as
+          | { extracted_fields: unknown }
+          | { extracted_fields: unknown }[]
+          | null;
+        const extractedFields = Array.isArray(extractionJoin)
+          ? extractionJoin[0]?.extracted_fields
+          : extractionJoin?.extracted_fields;
+
+        return {
+          id: file.id,
+          mediaType: mapMediaType(file.file_type),
+          fileName: file.file_name,
+          senderName: file.sender_name || '—',
+          sender: file.sender_phone || file.sender_name || 'Desconhecido',
+          timestamp: new Date(file.received_at),
+          status: mapStatus(file.status),
+          errorMessage: file.error_message || undefined,
+          documentCategory: file.document_category,
+          extractedFields,
+          showExtraction: aiExtractionEnabled,
+        };
+      });
 
       setLogs(logEntries);
       setTotalCount(count ?? 0);
@@ -283,7 +323,7 @@ export default function Logs() {
 
   useEffect(() => {
     loadLogs();
-  }, [user, mediaTypeFilter, statusFilter, dateFrom, dateTo]);
+  }, [user, mediaTypeFilter, statusFilter, dateFrom, dateTo, aiExtractionEnabled]);
 
   const filteredLogs = useMemo(() => {
     if (!searchQuery) return logs;
@@ -603,6 +643,16 @@ export default function Logs() {
                               <p className="text-xs text-muted-foreground sm:hidden">
                                 {log.sender}
                               </p>
+                              {log.showExtraction && log.documentCategory && (
+                                <div className="mt-1">
+                                  <ExtractionSummaryChip
+                                    category={log.documentCategory}
+                                    extractedFields={log.extractedFields}
+                                    locale={i18n.language}
+                                    className="text-xs"
+                                  />
+                                </div>
+                              )}
                               {log.errorMessage && (
                                 <p className="text-xs text-destructive mt-0.5">
                                   {log.errorMessage}

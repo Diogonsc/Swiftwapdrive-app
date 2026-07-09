@@ -15,6 +15,20 @@ export type MediaType = 'image' | 'video' | 'audio' | 'document'
 export type PlanType = 'free' | 'starter' | 'pro' | 'business' | 'professional' | 'scale'
 export type SyncStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'skipped'
 export type ContactSyncRule = 'block' | 'allow'
+export type DocumentCategory =
+  | 'identification'
+  | 'financial_receipt'
+  | 'proof_of_residence'
+  | 'contract'
+  | 'invoice'
+  | 'other'
+export type ExtractionStatus =
+  | 'pending'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'low_confidence'
+  | 'not_applicable'
 
 export interface Database {
   public: {
@@ -117,6 +131,7 @@ export interface Database {
           notification_email: string | null
           notification_on_error: boolean
           notification_on_success: boolean
+          ai_extraction_enabled: boolean
           created_at: string
           updated_at: string
         }
@@ -132,6 +147,7 @@ export interface Database {
           notification_email?: string | null
           notification_on_error?: boolean
           notification_on_success?: boolean
+          ai_extraction_enabled?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -147,6 +163,7 @@ export interface Database {
           notification_email?: string | null
           notification_on_error?: boolean
           notification_on_success?: boolean
+          ai_extraction_enabled?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -176,6 +193,8 @@ export interface Database {
           received_at: string
           processed_at: string | null
           uploaded_at: string | null
+          document_category: DocumentCategory | null
+          extraction_status: ExtractionStatus | null
           created_at: string
         }
         Insert: {
@@ -202,6 +221,8 @@ export interface Database {
           received_at?: string
           processed_at?: string | null
           uploaded_at?: string | null
+          document_category?: DocumentCategory | null
+          extraction_status?: ExtractionStatus | null
           created_at?: string
         }
         Update: {
@@ -228,6 +249,49 @@ export interface Database {
           received_at?: string
           processed_at?: string | null
           uploaded_at?: string | null
+          document_category?: DocumentCategory | null
+          extraction_status?: ExtractionStatus | null
+          created_at?: string
+        }
+      }
+      media_extractions: {
+        Row: {
+          id: string
+          media_file_id: string
+          user_id: string
+          document_category: DocumentCategory | null
+          confidence_score: number | null
+          extracted_fields: Json
+          extraction_status: ExtractionStatus
+          error_message: string | null
+          model_used: string | null
+          processed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          media_file_id: string
+          user_id: string
+          document_category?: DocumentCategory | null
+          confidence_score?: number | null
+          extracted_fields?: Json
+          extraction_status?: ExtractionStatus
+          error_message?: string | null
+          model_used?: string | null
+          processed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          media_file_id?: string
+          user_id?: string
+          document_category?: DocumentCategory | null
+          confidence_score?: number | null
+          extracted_fields?: Json
+          extraction_status?: ExtractionStatus
+          error_message?: string | null
+          model_used?: string | null
+          processed_at?: string | null
           created_at?: string
         }
       }
@@ -363,6 +427,44 @@ export interface Database {
           created_by?: string | null
         }
       }
+      contact_document_checklists: {
+        Row: {
+          id: string
+          user_id: string
+          sender_phone_normalized: string
+          sender_display_name: string | null
+          case_label: string
+          required_categories: DocumentCategory[]
+          whatsapp_reminder_enabled: boolean
+          last_reminder_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          sender_phone_normalized: string
+          sender_display_name?: string | null
+          case_label?: string
+          required_categories: DocumentCategory[]
+          whatsapp_reminder_enabled?: boolean
+          last_reminder_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          sender_phone_normalized?: string
+          sender_display_name?: string | null
+          case_label?: string
+          required_categories?: DocumentCategory[]
+          whatsapp_reminder_enabled?: boolean
+          last_reminder_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
       subscriptions: {
         Row: {
           id: string
@@ -372,6 +474,8 @@ export interface Database {
           plan_price: number | null
           monthly_file_limit: number | null
           files_used_current_month: number | null
+          monthly_extraction_limit: number | null
+          extractions_used_current_month: number | null
           overage_enabled: boolean
           stripe_subscription_id: string | null
           stripe_customer_id: string | null
@@ -391,6 +495,8 @@ export interface Database {
           plan_price?: number | null
           monthly_file_limit?: number | null
           files_used_current_month?: number | null
+          monthly_extraction_limit?: number | null
+          extractions_used_current_month?: number | null
           overage_enabled?: boolean
           stripe_subscription_id?: string | null
           stripe_customer_id?: string | null
@@ -410,6 +516,8 @@ export interface Database {
           plan_price?: number | null
           monthly_file_limit?: number | null
           files_used_current_month?: number | null
+          monthly_extraction_limit?: number | null
+          extractions_used_current_month?: number | null
           overage_enabled?: boolean
           stripe_subscription_id?: string | null
           stripe_customer_id?: string | null
@@ -436,6 +544,23 @@ export interface Database {
           p_user_id: string
         }
         Returns: void
+      }
+      increment_extractions_used: {
+        Args: {
+          p_user_id: string
+        }
+        Returns: void
+      }
+      plan_allows_ai_extraction: {
+        Args: {
+          p_user_id: string
+        }
+        Returns: {
+          allowed: boolean
+          reason_code: string | null
+          used_count: number
+          limit_count: number
+        }[]
       }
       check_media_automation_allowed: {
         Args: {

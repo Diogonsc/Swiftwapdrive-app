@@ -15,6 +15,7 @@ const PRICE_TO_PLAN: Record<
     plan_name: string
     plan_price: number
     monthly_file_limit: number
+    monthly_extraction_limit: number
   }
 > = {
   price_1TowAG2336EUtQc3XOUqbXYo: {
@@ -22,18 +23,21 @@ const PRICE_TO_PLAN: Record<
     plan_name: 'Starter',
     plan_price: 5900,
     monthly_file_limit: 80,
+    monthly_extraction_limit: 0,
   },
   price_1TowAo2336EUtQc3Jo0m1Ljj: {
     plan: 'professional',
     plan_name: 'Profissional',
     plan_price: 9700,
     monthly_file_limit: 200,
+    monthly_extraction_limit: 200,
   },
   price_1TowBP2336EUtQc3vXH7GFWz: {
     plan: 'scale',
     plan_name: 'Scale',
     plan_price: 24700,
     monthly_file_limit: 600,
+    monthly_extraction_limit: 600,
   },
 }
 
@@ -137,7 +141,9 @@ Deno.serve(async (req: Request) => {
         plan_name: planData.plan_name,
         plan_price: planData.plan_price,
         monthly_file_limit: planData.monthly_file_limit,
+        monthly_extraction_limit: planData.monthly_extraction_limit,
         files_used_current_month: 0,
+        extractions_used_current_month: 0,
         overage_enabled: true,
         status: 'active',
         is_active: true,
@@ -199,6 +205,7 @@ Deno.serve(async (req: Request) => {
       .from('subscriptions')
       .update({
         files_used_current_month: 0,
+        extractions_used_current_month: 0,
         current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
         current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
         updated_at: new Date().toISOString(),

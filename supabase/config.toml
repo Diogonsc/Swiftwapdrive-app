@@ -58,3 +58,19 @@ verify_jwt = true
 # Stripe — Webhook público (assinatura Stripe)
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Extract Media Data — Interno (disparado via trigger pg_net após upload)
+[functions.extract-media-data]
+verify_jwt = false
+
+# Reprocess Extraction — Autenticado (re-dispara classificação/extração)
+[functions.reprocess-extraction]
+verify_jwt = true
+
+# Send Checklist Reminder — Autenticado (lembrete WhatsApp Fase 4)
+[functions.send-checklist-reminder]
+verify_jwt = true
+
+# Process Checklist Reminders — Cron diário (pg_cron + service role)
+[functions.process-checklist-reminders]
+verify_jwt = false
