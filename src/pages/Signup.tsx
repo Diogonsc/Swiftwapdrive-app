@@ -248,17 +248,14 @@ export default function Signup() {
     }
   };
 
-  const highlightedFeatures = selectedPlan?.features.filter((f) => f.highlight && f.included) ?? [];
-  const primaryFeature = selectedPlan?.features[0];
-
   return (
     <div className="min-h-screen flex">
-      <div className="hidden lg:flex lg:w-[48%] xl:w-[52%] bg-primary">
+      <div className="hidden lg:flex lg:w-[42%] xl:w-[44%] bg-primary">
         <AuthBranding />
       </div>
 
-      <div className="w-full lg:w-[52%] xl:w-[48%] flex items-center justify-center p-4 sm:p-6 lg:px-8 lg:py-6">
-        <div className={cn("w-full", step === 1 ? "max-w-xl" : "max-w-5xl")}>
+      <div className="w-full lg:w-[58%] xl:w-[56%] flex items-center justify-center p-4 sm:p-6 lg:px-10 lg:py-6">
+        <div className={cn("w-full", step === 1 ? "max-w-3xl" : "max-w-5xl")}>
           <div className="lg:hidden flex flex-col items-center text-center mb-5">
             <div className="flex items-center justify-center rounded-lg">
               <img src={logo} alt="Swiftwapdrive" className="h-9 w-9 rounded-lg text-primary-foreground" />
@@ -278,10 +275,10 @@ export default function Signup() {
           <Card className="border-0 shadow-none lg:shadow-md lg:border">
             {step === 1 ? (
               <>
-                <CardHeader className="space-y-1 pb-3 pt-5 px-5 sm:px-6">
+                <CardHeader className="space-y-1 pb-4 pt-6 px-6 sm:px-8">
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
+                      <CardTitle className="text-2xl font-bold tracking-tight">
                         {t("auth.createAccount")}
                       </CardTitle>
                       <CardDescription className="text-sm">
@@ -297,51 +294,69 @@ export default function Signup() {
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 px-5 sm:px-6 pb-2">
+                <CardContent className="space-y-5 px-6 sm:px-8 pb-2">
                   {selectedPlan && (
-                    <div className="rounded-lg border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex items-center gap-2.5 flex-wrap">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-base leading-none">{selectedPlan.name}</p>
-                              <span className="text-sm font-semibold text-primary tabular-nums">
-                                {selectedPlan.priceLabel}
-                              </span>
-                              {selectedPlan.includesAi && (
-                                <Badge className="gap-1 h-5 px-1.5 bg-primary/15 text-primary hover:bg-primary/15 text-[10px] font-medium border-0">
-                                  <Zap className="h-3 w-3" />
-                                  {t("auth.signup.aiIncludedBadge")}
-                                </Badge>
-                              )}
-                              {selectedPlan.badge && (
-                                <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
-                                  {selectedPlan.badge}
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="mt-1.5 text-xs text-muted-foreground truncate">
-                              {[primaryFeature?.label, ...highlightedFeatures.map((f) => f.label)]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
+                    <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 sm:p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                            {t("auth.signup.selectedPlan")}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <p className="text-xl font-bold tracking-tight">{selectedPlan.name}</p>
+                            <span className="text-base font-semibold text-primary tabular-nums">
+                              {selectedPlan.priceLabel}
+                            </span>
+                            {selectedPlan.includesAi && (
+                              <Badge className="gap-1 h-5 px-1.5 bg-primary/15 text-primary hover:bg-primary/15 text-[10px] font-medium border-0">
+                                <Zap className="h-3 w-3" />
+                                {t("auth.signup.aiIncludedBadge")}
+                              </Badge>
+                            )}
+                            {selectedPlan.badge && (
+                              <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
+                                {selectedPlan.badge}
+                              </Badge>
+                            )}
                           </div>
                         </div>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="shrink-0 h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          className="shrink-0 h-8"
                           onClick={() => setStep(2)}
                           disabled={loading}
                         >
                           {t("auth.signup.changePlan")}
                         </Button>
                       </div>
+                      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                        {selectedPlan.features.map((feature) => (
+                          <li
+                            key={feature.label}
+                            className={cn(
+                              "flex gap-2 text-sm",
+                              feature.included
+                                ? feature.highlight
+                                  ? "font-medium text-foreground"
+                                  : "text-muted-foreground"
+                                : "text-muted-foreground/70",
+                            )}
+                          >
+                            {feature.included ? (
+                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            ) : (
+                              <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
+                            )}
+                            <span>{feature.label}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="fullName" className="text-sm">{t("auth.signup.fullName")}</Label>
                       <Input
@@ -352,7 +367,7 @@ export default function Signup() {
                         onChange={(e) => setFullName(e.target.value)}
                         disabled={loading}
                         autoComplete="name"
-                        className="h-10"
+                        className="h-11"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -365,7 +380,7 @@ export default function Signup() {
                         onChange={(e) => setEmail(e.target.value)}
                         disabled={loading}
                         autoComplete="email"
-                        className="h-10"
+                        className="h-11"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -379,13 +394,13 @@ export default function Signup() {
                           onChange={(e) => setPassword(e.target.value)}
                           disabled={loading}
                           autoComplete="new-password"
-                          className="h-10 pr-10"
+                          className="h-11 pr-10"
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="absolute right-0 top-0 h-10 w-10 hover:bg-transparent"
+                          className="absolute right-0 top-0 h-11 w-11 hover:bg-transparent"
                           onClick={() => setShowPassword(!showPassword)}
                         >
                           {showPassword ? (
@@ -406,12 +421,12 @@ export default function Signup() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         disabled={loading}
                         autoComplete="new-password"
-                        className="h-10"
+                        className="h-11"
                       />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
                     {[
                       { label: t("auth.signup.validEmail"), valid: emailOk && email.trim().length > 0 },
                       { label: t("auth.signup.min8chars"), valid: passwordOk },
@@ -424,8 +439,8 @@ export default function Signup() {
                     ))}
                   </div>
                 </CardContent>
-                <CardFooter className="flex flex-col gap-2.5 px-5 sm:px-6 pt-2 pb-5">
-                  <Button type="button" className="w-full h-10" onClick={goToStep2} disabled={loading}>
+                <CardFooter className="flex flex-col gap-2.5 px-6 sm:px-8 pt-3 pb-6">
+                  <Button type="button" className="w-full h-11" onClick={goToStep2} disabled={loading}>
                     {loading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
