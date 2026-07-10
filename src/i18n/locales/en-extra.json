@@ -121,6 +121,7 @@
       "subtitle": "Enter your details to continue and choose a plan.",
       "subtitleWithPlan": "Complete your details to activate the {{planName}} plan.",
       "selectedPlan": "Selected plan",
+      "aiIncludedBadge": "AI included",
       "changePlan": "Choose another plan",
       "continueToPayment": "Go to payment",
       "continue": "Continue",
@@ -132,22 +133,26 @@
           "name": "Starter",
           "price": "$59/month",
           "feature1": "Up to 80 media/month",
-          "feature2": "1 WhatsApp number",
-          "feature3": "1 Google Drive account"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Automatic organization",
+          "feature4": "AI classification not included"
         },
         "professional": {
           "name": "Professional",
           "price": "$97/month",
+          "badge": "Most popular",
           "feature1": "Up to 200 media/month",
-          "feature2": "1 WhatsApp number",
-          "feature3": "1 Google Drive account"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Smart AI document classification",
+          "feature4": "Up to 120 AI extractions/month"
         },
         "scale": {
           "name": "Scale",
           "price": "$247/month",
           "feature1": "Up to 600 media/month",
-          "feature2": "1 WhatsApp number",
-          "feature3": "1 Google Drive account"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Smart AI document classification",
+          "feature4": "Up to 350 AI extractions/month"
         }
       }
     },

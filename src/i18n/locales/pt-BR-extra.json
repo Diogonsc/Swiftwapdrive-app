@@ -121,6 +121,7 @@
       "subtitle": "Informe seus dados para continuar e escolher um plano.",
       "subtitleWithPlan": "Complete seus dados para ativar o plano {{planName}}.",
       "selectedPlan": "Plano selecionado",
+      "aiIncludedBadge": "IA incluída",
       "changePlan": "Escolher outro plano",
       "continueToPayment": "Ir para pagamento",
       "continue": "Continuar",
@@ -132,22 +133,26 @@
           "name": "Starter",
           "price": "R$ 59/mês",
           "feature1": "Até 80 mídias/mês",
-          "feature2": "1 número WhatsApp",
-          "feature3": "1 conta Google Drive"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Organização automática",
+          "feature4": "Classificação por IA não incluída"
         },
         "professional": {
           "name": "Profissional",
           "price": "R$ 97/mês",
+          "badge": "Mais popular",
           "feature1": "Até 200 mídias/mês",
-          "feature2": "1 número WhatsApp",
-          "feature3": "1 conta Google Drive"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Classificação inteligente por IA",
+          "feature4": "Até 120 extrações IA/mês"
         },
         "scale": {
           "name": "Scale",
           "price": "R$ 247/mês",
           "feature1": "Até 600 mídias/mês",
-          "feature2": "1 número WhatsApp",
-          "feature3": "1 conta Google Drive"
+          "feature2": "1 WhatsApp + 1 Google Drive",
+          "feature3": "Classificação inteligente por IA",
+          "feature4": "Até 350 extrações IA/mês"
         }
       }
     },

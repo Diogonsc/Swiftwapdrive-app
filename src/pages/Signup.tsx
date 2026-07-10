@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Loader2, Eye, EyeOff, Check, ArrowLeft } from "@/lib/icons";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Eye, EyeOff, Check, ArrowLeft, X, Zap } from "@/lib/icons";
 import logo from "@/assets/logo.png";
 
 const PLAN_PRICE_IDS = {
@@ -20,12 +21,22 @@ const PLAN_PRICE_IDS = {
 
 type PlanSlug = keyof typeof PLAN_PRICE_IDS;
 
+type PlanFeature = {
+  label: string;
+  included: boolean;
+  highlight: boolean;
+};
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PLAN_SLUGS: PlanSlug[] = ["starter", "professional", "scale"];
 
 function isPlanSlug(value: string | null): value is PlanSlug {
   return value === "starter" || value === "professional" || value === "scale";
+}
+
+function planIncludesAi(slug: PlanSlug): boolean {
+  return slug === "professional" || slug === "scale";
 }
 
 export default function Signup() {
@@ -47,16 +58,23 @@ export default function Signup() {
 
   const plans = useMemo(
     () =>
-      PLAN_SLUGS.map((slug) => ({
-        slug,
-        name: t(`auth.signup.plans.${slug}.name`),
-        priceLabel: t(`auth.signup.plans.${slug}.price`),
-        features: [
-          t(`auth.signup.plans.${slug}.feature1`),
-          t(`auth.signup.plans.${slug}.feature2`),
-          t(`auth.signup.plans.${slug}.feature3`),
-        ],
-      })),
+      PLAN_SLUGS.map((slug) => {
+        const includesAi = planIncludesAi(slug);
+        const features: PlanFeature[] = [
+          { label: t(`auth.signup.plans.${slug}.feature1`), included: true, highlight: false },
+          { label: t(`auth.signup.plans.${slug}.feature2`), included: true, highlight: false },
+          { label: t(`auth.signup.plans.${slug}.feature3`), included: true, highlight: includesAi },
+          { label: t(`auth.signup.plans.${slug}.feature4`), included: includesAi, highlight: includesAi },
+        ];
+        return {
+          slug,
+          name: t(`auth.signup.plans.${slug}.name`),
+          priceLabel: t(`auth.signup.plans.${slug}.price`),
+          badge: slug === "professional" ? t("auth.signup.plans.professional.badge") : null,
+          includesAi,
+          features,
+        };
+      }),
     [t],
   );
 
@@ -269,34 +287,65 @@ export default function Signup() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {selectedPlan && (
-                    <div className="rounded-lg border-2 border-primary bg-primary/5 p-4 space-y-3">
-                      <p className="text-xs font-medium uppercase tracking-wide text-primary">
-                        {t("auth.signup.selectedPlan")}
-                      </p>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-lg">{selectedPlan.name}</p>
-                          <p className="text-primary font-medium">{selectedPlan.priceLabel}</p>
+                    <div className="overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-br from-primary/[0.07] to-transparent">
+                      <div className="flex items-center justify-between gap-3 border-b border-primary/15 px-4 py-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                            {t("auth.signup.selectedPlan")}
+                          </span>
+                          {selectedPlan.badge && (
+                            <Badge variant="secondary" className="text-[10px] font-medium">
+                              {selectedPlan.badge}
+                            </Badge>
+                          )}
+                          {selectedPlan.includesAi && (
+                            <Badge className="gap-1 bg-primary/15 text-primary hover:bg-primary/15 text-[10px] font-medium border-0">
+                              <Zap className="h-3 w-3" />
+                              {t("auth.signup.aiIncludedBadge")}
+                            </Badge>
+                          )}
                         </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="shrink-0 text-xs h-auto py-1"
+                          className="shrink-0 h-auto px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => setStep(2)}
                           disabled={loading}
                         >
                           {t("auth.signup.changePlan")}
                         </Button>
                       </div>
-                      <ul className="space-y-1.5 text-sm text-muted-foreground">
-                        {selectedPlan.features.map((feature) => (
-                          <li key={feature} className="flex gap-2">
-                            <Check className="h-4 w-4 shrink-0 text-primary mt-0.5" />
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="space-y-3 px-4 py-4">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-xl font-bold tracking-tight">{selectedPlan.name}</p>
+                          <p className="text-lg font-semibold text-primary tabular-nums">
+                            {selectedPlan.priceLabel}
+                          </p>
+                        </div>
+                        <ul className="grid gap-2 sm:grid-cols-2">
+                          {selectedPlan.features.map((feature) => (
+                            <li
+                              key={feature.label}
+                              className={cn(
+                                "flex gap-2 text-sm",
+                                feature.included
+                                  ? feature.highlight
+                                    ? "font-medium text-foreground"
+                                    : "text-muted-foreground"
+                                  : "text-muted-foreground/70",
+                              )}
+                            >
+                              {feature.included ? (
+                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                              ) : (
+                                <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
+                              )}
+                              <span>{feature.label}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                   )}
                   <div className="space-y-2">
@@ -415,28 +464,66 @@ export default function Signup() {
                     {plans.map((plan) => {
                       const selected = selectedPlanSlug === plan.slug;
                       return (
-                        <Button
+                        <button
                           key={plan.slug}
                           type="button"
-                          variant="outline"
                           disabled={loading}
                           onClick={() => setSelectedPlanSlug(plan.slug)}
                           className={cn(
-                            "h-auto min-h-0 w-full flex-col items-stretch gap-0 rounded-lg border-2 p-4 text-left font-normal shadow-none transition-colors",
-                            selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40",
+                            "relative flex h-full w-full flex-col items-stretch rounded-xl border-2 p-4 text-left transition-colors",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                            selected
+                              ? "border-primary bg-primary/[0.06] shadow-sm"
+                              : "border-border bg-background hover:border-primary/40",
+                            loading && "opacity-60 pointer-events-none",
                           )}
                         >
-                          <div className="font-semibold text-lg">{plan.name}</div>
-                          <div className="mt-1 text-primary font-medium">{plan.priceLabel}</div>
-                          <ul className="mt-3 w-full space-y-2 text-sm text-muted-foreground">
+                          {(plan.badge || plan.includesAi) && (
+                            <div className="mb-3 flex flex-wrap gap-1.5">
+                              {plan.badge && (
+                                <Badge variant="secondary" className="text-[10px] font-medium">
+                                  {plan.badge}
+                                </Badge>
+                              )}
+                              {plan.includesAi && (
+                                <Badge className="gap-1 bg-primary/15 text-primary hover:bg-primary/15 text-[10px] font-medium border-0">
+                                  <Zap className="h-3 w-3" />
+                                  {t("auth.signup.aiIncludedBadge")}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                          <div className="font-semibold text-lg tracking-tight">{plan.name}</div>
+                          <div className="mt-1 text-primary font-semibold tabular-nums">{plan.priceLabel}</div>
+                          <ul className="mt-4 w-full flex-1 space-y-2 text-sm">
                             {plan.features.map((f) => (
-                              <li key={f} className="flex gap-2">
-                                <Check className="h-4 w-4 shrink-0 text-primary mt-0.5" />
-                                <span>{f}</span>
+                              <li
+                                key={f.label}
+                                className={cn(
+                                  "flex gap-2",
+                                  f.included
+                                    ? f.highlight
+                                      ? "font-medium text-foreground"
+                                      : "text-muted-foreground"
+                                    : "text-muted-foreground/70",
+                                )}
+                              >
+                                {f.included ? (
+                                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                ) : (
+                                  <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
+                                )}
+                                <span>{f.label}</span>
                               </li>
                             ))}
                           </ul>
-                        </Button>
+                          {selected && (
+                            <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-primary">
+                              <Check className="h-3.5 w-3.5" />
+                              {t("auth.signup.selectedPlan")}
+                            </div>
+                          )}
+                        </button>
                       );
                     })}
                   </div>
