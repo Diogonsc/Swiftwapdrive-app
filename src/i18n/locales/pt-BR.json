@@ -363,6 +363,11 @@
         "planRequiredDescription": "Faça upgrade do plano para ativar classificação e extração inteligente de documentos.",
         "usageTitle": "Uso de extrações no mês",
         "usageIncluded": "extrações inclusas",
+        "usageThisMonth": "usadas este mês",
+        "notIncludedMessage": "Classificação por IA não incluída no seu plano",
+        "upgradeCta": "Ver planos disponíveis",
+        "limitReachedTitle": "Limite mensal de extrações atingido:",
+        "limitReachedDescription": "Novas classificações não serão executadas automaticamente até o próximo ciclo. Seus arquivos continuam sendo salvos no Google Drive normalmente — apenas a classificação por IA fica pausada.",
         "enabledToast": "Classificação inteligente ativada",
         "disabledToast": "Classificação inteligente desativada"
       }

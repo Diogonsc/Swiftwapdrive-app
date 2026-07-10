@@ -14,7 +14,7 @@ export function planAllowsAiExtraction(plan: string | null | undefined): boolean
 
 export function defaultExtractionLimitForPlan(plan: string | null | undefined): number {
   const normalized = (plan ?? "").toLowerCase();
-  if (normalized === "scale" || normalized === "business") return 600;
-  if (normalized === "professional" || normalized === "pro") return 200;
+  if (normalized === "scale" || normalized === "business") return 350;
+  if (normalized === "professional" || normalized === "pro") return 120;
   return 0;
 }

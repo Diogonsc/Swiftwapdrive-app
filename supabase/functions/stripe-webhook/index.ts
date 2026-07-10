@@ -30,14 +30,14 @@ const PRICE_TO_PLAN: Record<
     plan_name: 'Profissional',
     plan_price: 9700,
     monthly_file_limit: 200,
-    monthly_extraction_limit: 200,
+    monthly_extraction_limit: 120,
   },
   price_1TowBP2336EUtQc3vXH7GFWz: {
     plan: 'scale',
     plan_name: 'Scale',
     plan_price: 24700,
     monthly_file_limit: 600,
-    monthly_extraction_limit: 600,
+    monthly_extraction_limit: 350,
   },
 }
 

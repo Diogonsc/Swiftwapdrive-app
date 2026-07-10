@@ -923,29 +923,69 @@ export default function Settings() {
               <CardDescription>{t('settings.general.aiExtraction.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {!planAllowsAiExtraction(subscription?.plan) && (
-                <Alert>
-                  <AlertTitle>{t('settings.general.aiExtraction.planRequiredTitle')}</AlertTitle>
-                  <AlertDescription>
-                    {t('settings.general.aiExtraction.planRequiredDescription')}
-                  </AlertDescription>
-                </Alert>
-              )}
-              {planAllowsAiExtraction(subscription?.plan) && (
-                <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-                  <p className="font-medium text-foreground">
-                    {t('settings.general.aiExtraction.usageTitle')}
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    {subscription?.extractions_used_current_month ?? 0}
-                    {' / '}
-                    {subscription?.monthly_extraction_limit
-                      ?? defaultExtractionLimitForPlan(subscription?.plan)}
-                    {' '}
-                    {t('settings.general.aiExtraction.usageIncluded')}
-                  </p>
-                </div>
-              )}
+              {(() => {
+                const extractionsUsed = subscription?.extractions_used_current_month ?? 0;
+                const extractionLimit =
+                  subscription?.monthly_extraction_limit
+                  ?? defaultExtractionLimitForPlan(subscription?.plan);
+
+                if (!extractionLimit) {
+                  return (
+                    <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm space-y-3">
+                      <p className="font-medium text-foreground">
+                        {t("settings.general.aiExtraction.notIncludedMessage")}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {t("settings.general.aiExtraction.planRequiredDescription")}
+                      </p>
+                      <Button asChild size="sm" variant="default">
+                        <a
+                          href="https://site.swiftwapdrive.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("settings.general.aiExtraction.upgradeCta")}
+                        </a>
+                      </Button>
+                    </div>
+                  );
+                }
+
+                const extractionLimitReached = extractionsUsed >= extractionLimit;
+
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        {t("settings.general.aiExtraction.usageTitle")}
+                      </span>
+                      <span className="font-semibold">
+                        {extractionsUsed}
+                        {" / "}
+                        {extractionLimit}{" "}
+                        {t("settings.general.aiExtraction.usageThisMonth")}
+                      </span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-primary h-2 rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(100, (extractionsUsed / extractionLimit) * 100)}%`,
+                          backgroundColor: extractionLimitReached
+                            ? "hsl(var(--destructive))"
+                            : undefined,
+                        }}
+                      />
+                    </div>
+                    {extractionLimitReached && (
+                      <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200">
+                        <strong>{t("settings.general.aiExtraction.limitReachedTitle")}</strong>{" "}
+                        {t("settings.general.aiExtraction.limitReachedDescription")}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
                   <Label>{t('settings.general.aiExtraction.enable')}</Label>

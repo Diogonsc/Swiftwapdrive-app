@@ -363,6 +363,11 @@
         "planRequiredDescription": "Upgrade your plan to enable smart document classification and extraction.",
         "usageTitle": "Monthly extraction usage",
         "usageIncluded": "extractions included",
+        "usageThisMonth": "used this month",
+        "notIncludedMessage": "AI classification is not included in your plan",
+        "upgradeCta": "View available plans",
+        "limitReachedTitle": "Monthly extraction limit reached:",
+        "limitReachedDescription": "New classifications will not run automatically until the next billing cycle. Your files continue to be saved to Google Drive as usual — only AI classification is paused.",
         "enabledToast": "Smart classification enabled",
         "disabledToast": "Smart classification disabled"
       }
