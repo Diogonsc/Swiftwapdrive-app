@@ -24,7 +24,8 @@ export default defineConfig(({ mode }) => ({
       srcDir: "src",
       filename: "sw.ts",
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "logo.png"],
+      injectRegister: false,
+      includeAssets: ["favicon.ico", "apple-touch-icon.png", "logo.png", "android-chrome-192x192.png", "android-chrome-512x512.png"],
       manifest: {
         name: "Swiftwapdrive - WhatsApp to Google Drive",
         short_name: "Swiftwapdrive",
@@ -34,8 +35,10 @@ export default defineConfig(({ mode }) => ({
         display: "standalone",
         start_url: "/",
         icons: [
-          { src: "/logo.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
-          { src: "/logo.png", sizes: "1024x1024", type: "image/png", purpose: "any maskable" },
+          { src: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       injectManifest: {

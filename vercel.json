@@ -9,12 +9,22 @@
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://connect.facebook.net https://www.facebook.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graph.facebook.com https://www.facebook.com https://connect.facebook.net https://api.resend.com; frame-src https://www.facebook.com; font-src 'self'; object-src 'none'; base-uri 'self'; worker-src 'self'"
+          "value": "default-src 'self'; script-src 'self' https://connect.facebook.net https://www.facebook.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graph.facebook.com https://www.facebook.com https://connect.facebook.net https://api.resend.com; frame-src https://www.facebook.com; font-src 'self'; object-src 'none'; base-uri 'self'; worker-src 'self'; manifest-src 'self'"
         }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
       ]
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/((?!sw\\.js|workbox-.*\\.js|registerSW\\.js|manifest\\.webmanifest|site\\.webmanifest).*)",
+      "destination": "/index.html"
+    }
   ]
 }
