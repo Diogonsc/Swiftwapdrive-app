@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
-import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -16,7 +15,6 @@ export default function OAuthCallback() {
   const [errorMessage, setErrorMessage] = useState('')
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { session } = useAuth()
   const { toast } = useToast()
 
   useEffect(() => {
@@ -36,7 +34,8 @@ export default function OAuthCallback() {
         return
       }
 
-      if (!session) {
+      const { data: { session: freshSession } } = await supabase.auth.getSession()
+      if (!freshSession) {
         setStatus('error')
         setErrorMessage(t('oauth.notLoggedIn'))
         return
@@ -80,7 +79,7 @@ export default function OAuthCallback() {
     }
 
     handleCallback()
-  }, [searchParams, session, navigate, toast, t])
+  }, [searchParams])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/20 p-4">
