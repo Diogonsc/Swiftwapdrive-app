@@ -3,11 +3,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { assertAutomationAllowed, logAutomationSkip } from '../_shared/automationPolicy.ts'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-hub-signature-256',
-}
+import { getCorsHeaders } from '../_shared/cors.ts'
 
 async function validateMetaSignature(
   rawBody: string,
@@ -56,6 +52,7 @@ function getFileType(mime: string): 'image' | 'video' | 'audio' | 'document' {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req)
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   const supabase = createClient(
@@ -87,14 +84,15 @@ Deno.serve(async (req) => {
   const rawBody = await req.text()
 
   const signature = req.headers.get('x-hub-signature-256') || ''
-  const appSecret = Deno.env.get('META_APP_SECRET') || ''
-
-  if (appSecret) {
-    const isValid = await validateMetaSignature(rawBody, signature, appSecret)
-    if (!isValid) {
-      console.error('[WEBHOOK] Assinatura Meta inválida')
-      return new Response('Forbidden', { status: 403 })
-    }
+  const appSecret = Deno.env.get('META_APP_SECRET')
+  if (!appSecret) {
+    console.error('[WEBHOOK] META_APP_SECRET não configurado — rejeitando request')
+    return new Response('Forbidden', { status: 403 })
+  }
+  const isValid = await validateMetaSignature(rawBody, signature, appSecret)
+  if (!isValid) {
+    console.error('[WEBHOOK] Assinatura Meta inválida')
+    return new Response('Forbidden', { status: 403 })
   }
 
   let payload: Record<string, unknown>
@@ -130,7 +128,7 @@ Deno.serve(async (req) => {
 
       const { data: activeConnection } = await supabase
         .from('whatsapp_connections')
-        .select('id, user_id, meta_access_token, meta_phone_number_id')
+        .select('id, user_id, meta_phone_number_id')
         .eq('meta_phone_number_id', phoneNumberId)
         .in('status', ['connected', 'pending'])
         .order('created_at', { ascending: true })

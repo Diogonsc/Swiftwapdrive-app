@@ -1,18 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
+import { getCorsHeaders } from '../_shared/cors.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN_EXPIRY_BUFFER_MS = 2 * 60 * 1000;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 type SyncFileType = "image" | "video" | "audio" | "document";
 
@@ -89,9 +84,9 @@ async function resolveMetaCredentials(media: Record<string, unknown>): Promise<{
 
   if (whatsappConnectionId) {
     const { data } = await supabase
-      .from('whatsapp_connections')
+      .from('whatsapp_connection_secrets')
       .select('meta_access_token')
-      .eq('id', whatsappConnectionId)
+      .eq('connection_id', whatsappConnectionId)
       .maybeSingle()
 
     if (data?.meta_access_token) {
@@ -589,7 +584,36 @@ async function registerPlanUsage(
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // ── Auth: verificar JWT e ownership ──────────────────────────────
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const isInternalCall = authHeader.slice(7) === SUPABASE_SERVICE_ROLE_KEY;
+  let user: { id: string } | null = null;
+  if (!isInternalCall) {
+    const userClient = createClient(
+      SUPABASE_URL,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user: jwtUser }, error: authError } = await userClient.auth.getUser();
+    if (authError || !jwtUser) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    user = { id: jwtUser.id };
+  }
+  // ────────────────────────────────────────────────────────────────
 
   const startTime = Date.now();
   let mediaFileId: string | null = null;
@@ -599,11 +623,14 @@ Deno.serve(async (req) => {
     mediaFileId = body.mediaFileId;
     if (!mediaFileId) throw new Error("mediaFileId é obrigatório");
 
-    const { data: media, error: fetchError } = await supabase
+    // Buscar media validando ownership pelo user autenticado (JWT).
+    // Chamadas internas (webhook / reprocess-media com service role) seguem sem filtro de user_id.
+    let mediaQuery = supabase
       .from("media_files")
       .select("*")
-      .eq("id", mediaFileId)
-      .single();
+      .eq("id", mediaFileId);
+    if (user) mediaQuery = mediaQuery.eq("user_id", user.id);
+    const { data: media, error: fetchError } = await mediaQuery.single();
 
     if (fetchError || !media) throw new Error("Arquivo não encontrado");
 

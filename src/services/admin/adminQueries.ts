@@ -165,7 +165,8 @@ export async function fetchAllLogs(filters?: {
     q = q.eq("status", filters.status);
   }
   if (filters?.action) {
-    q = q.ilike("action", `%${filters.action}%`);
+    const safeAction = filters.action.replace(/[^a-zA-Z0-9_\-]/g, "");
+    if (safeAction) q = q.ilike("action", `%${safeAction}%`);
   }
   if (filters?.userId) {
     q = q.eq("user_id", filters.userId);
@@ -255,15 +256,21 @@ export interface FinancialCustomer {
   updated_at: string;
 }
 
-export async function fetchFinancialCustomers(): Promise<FinancialCustomer[]> {
-  const [{ data: subs, error: subsError }, { data: driveRows, error: driveError }] =
+export async function fetchFinancialCustomers(
+  page = 1,
+  limit = 50,
+): Promise<{ data: FinancialCustomer[]; total: number }> {
+  const from = (page - 1) * limit;
+  const [{ data: subs, error: subsError, count }, { data: driveRows, error: driveError }] =
     await Promise.all([
       supabase
         .from("subscriptions")
         .select(
           "user_id, plan, plan_name, plan_price, payment_status, current_period_end, is_active, manually_disabled, disabled_reason, stripe_subscription_id, stripe_customer_id, files_used_current_month, monthly_file_limit, updated_at",
+          { count: "exact" },
         )
-        .order("updated_at", { ascending: false }),
+        .order("updated_at", { ascending: false })
+        .range(from, from + limit - 1),
       supabase.from("google_drive_accounts").select("user_id, account_email"),
     ]);
 
@@ -279,7 +286,7 @@ export async function fetchFinancialCustomers(): Promise<FinancialCustomer[]> {
     }
   }
 
-  return (subs ?? []).map((r) => ({
+  const result = (subs ?? []).map((r) => ({
     user_id: r.user_id,
     account_email: emailByUserId.get(r.user_id) ?? null,
     plan: r.plan,
@@ -296,6 +303,8 @@ export async function fetchFinancialCustomers(): Promise<FinancialCustomer[]> {
     monthly_file_limit: r.monthly_file_limit,
     updated_at: r.updated_at,
   }));
+
+  return { data: result, total: count ?? 0 };
 }
 
 export async function toggleUserActive(

@@ -383,6 +383,57 @@ export interface Database {
           updated_at?: string
         }
       }
+      /** Somente service_role. O frontend não deve consultar esta tabela. */
+      whatsapp_connection_secrets: {
+        Row: {
+          id: string
+          connection_id: string
+          meta_access_token: string | null
+          twilio_account_sid: string | null
+          twilio_auth_token: string | null
+          twilio_subaccount_auth_token: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          connection_id: string
+          meta_access_token?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_subaccount_auth_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          connection_id?: string
+          meta_access_token?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_subaccount_auth_token?: string | null
+          updated_at?: string
+        }
+      }
+      /** Somente service_role. O frontend não deve consultar esta tabela. */
+      rate_limit_events: {
+        Row: {
+          id: string
+          user_id: string
+          action: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          action: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          action?: string
+          created_at?: string
+        }
+      }
       contact_sync_blocks: {
         Row: {
           id: string
@@ -569,6 +620,15 @@ export interface Database {
           p_sender_phone: string
         }
         Returns: Json
+      }
+      check_and_record_rate_limit: {
+        Args: {
+          p_user_id: string
+          p_action: string
+          p_max_requests: number
+          p_window_seconds: number
+        }
+        Returns: boolean
       }
     }
   }

@@ -3,15 +3,10 @@
  * Chamado via pg_cron + service role. Respeita cooldown de 24h por checklist.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -63,7 +58,7 @@ async function sendWhatsAppReminder(
 ): Promise<void> {
   const { data: waConn } = await admin
     .from("whatsapp_connections")
-    .select("meta_phone_number_id, meta_access_token, phone_number_id")
+    .select("id, meta_phone_number_id, phone_number_id")
     .eq("user_id", checklist.user_id)
     .eq("status", "connected")
     .order("created_at", { ascending: true })
@@ -71,7 +66,16 @@ async function sendWhatsAppReminder(
     .maybeSingle();
 
   const phoneNumberId = waConn?.meta_phone_number_id || waConn?.phone_number_id;
-  const accessToken = waConn?.meta_access_token || Deno.env.get("META_ACCESS_TOKEN");
+  let storedToken: string | null = null;
+  if (waConn?.id) {
+    const { data: secrets } = await admin
+      .from("whatsapp_connection_secrets")
+      .select("meta_access_token")
+      .eq("connection_id", waConn.id)
+      .maybeSingle();
+    storedToken = secrets?.meta_access_token ?? null;
+  }
+  const accessToken = storedToken || Deno.env.get("META_ACCESS_TOKEN");
 
   if (!phoneNumberId || !accessToken) {
     throw new Error(`WhatsApp não conectado para user ${checklist.user_id}`);
@@ -116,6 +120,7 @@ async function sendWhatsAppReminder(
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {

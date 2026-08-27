@@ -8,14 +8,16 @@
 // =====================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
   // =========================
   // CORS
   // =========================
@@ -69,7 +71,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: connectionData } = await supabaseAdmin
       .from("whatsapp_connections")
-      .select("id, meta_phone_number_id, meta_access_token")
+      .select("id, meta_phone_number_id")
       .eq("user_id", user.id)
       .in("status", ["connected", "pending"])
       .order("created_at", { ascending: true })
@@ -77,11 +79,16 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     const phoneNumberId = connectionData?.meta_phone_number_id as string | null
-    const accessToken = (
-      (connectionData?.meta_access_token as string | null)?.trim() ||
-      Deno.env.get("META_ACCESS_TOKEN") ||
-      ""
-    )
+    let storedToken = ""
+    if (connectionData?.id) {
+      const { data: secrets } = await supabaseAdmin
+        .from("whatsapp_connection_secrets")
+        .select("meta_access_token")
+        .eq("connection_id", connectionData.id)
+        .maybeSingle();
+      storedToken = (secrets?.meta_access_token as string | null)?.trim() || ""
+    }
+    const accessToken = storedToken || Deno.env.get("META_ACCESS_TOKEN") || ""
 
     if (!phoneNumberId || !accessToken) {
       return json(
@@ -139,13 +146,3 @@ Deno.serve(async (req: Request) => {
     );
   }
 });
-
-// =========================
-// Helpers
-// =========================
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}

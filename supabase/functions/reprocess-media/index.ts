@@ -2,6 +2,8 @@
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
+import { checkRateLimit } from "../_shared/rateLimit.ts";
 
 /* =========================
    ENV
@@ -11,17 +13,44 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-/* =========================
-   CORS
-========================= */
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // ── Auth ──────────────────────────────────────────────────────────
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  const userClient = createClient(
+    SUPABASE_URL,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: authHeader } } }
+  );
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  if (authError || !user) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  // ─────────────────────────────────────────────────────────────────
+
+  const allowed = await checkRateLimit(supabase, user.id, "reprocess-media", 10, 60);
+  if (!allowed) {
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: "Too many requests",
+        message: "Limite de 10 reprocessamentos por minuto atingido. Tente novamente em instantes.",
+      }),
+      {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "60" },
+      },
+    );
+  }
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -32,6 +61,7 @@ serve(async (req) => {
       .from("media_files")
       .select("id, user_id, status, last_attempt_at")
       .eq("id", mediaFileId)
+      .eq("user_id", user.id)
       .maybeSingle();
 
     if (fetchError || !media) throw new Error("Arquivo não encontrado");

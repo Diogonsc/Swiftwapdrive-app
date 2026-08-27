@@ -2,23 +2,19 @@
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
 const TOKEN_WARNING_HOURS = 24;
 const MEDIA_FAILURE_THRESHOLD = 0.3; // 30% failure rate = warning
 const STALE_MEDIA_HOURS = 48; // No media in 48h when connected = warning
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
@@ -141,7 +137,7 @@ async function checkWhatsApp(conn: any, userId: string, logs: any[]) {
   const { data: waConn } = await supabase
     .from("whatsapp_connections")
     .select(
-      "id, status, provider, meta_phone_number_id, meta_access_token",
+      "id, status, provider, meta_phone_number_id",
     )
     .eq("user_id", userId)
     .in("status", ["connected", "pending"])
@@ -165,7 +161,12 @@ async function checkWhatsApp(conn: any, userId: string, logs: any[]) {
     (waConn.meta_phone_number_id != null && String(waConn.meta_phone_number_id).trim() !== "");
 
   if (isMetaIntegration) {
-    const rowToken = typeof waConn.meta_access_token === "string" ? waConn.meta_access_token.trim() : "";
+    const { data: secrets } = await supabase
+      .from("whatsapp_connection_secrets")
+      .select("meta_access_token")
+      .eq("connection_id", waConn.id)
+      .maybeSingle();
+    const rowToken = typeof secrets?.meta_access_token === "string" ? secrets.meta_access_token.trim() : "";
     const envToken = (Deno.env.get("META_ACCESS_TOKEN") || "").trim();
     if (!rowToken && !envToken) {
       logs.push({

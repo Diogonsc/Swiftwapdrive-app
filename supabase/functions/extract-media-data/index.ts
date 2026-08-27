@@ -6,6 +6,7 @@
  * não inclui _shared no bundle de deploy de funções isoladas).
  */
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 // ---------------------------------------------------------------------------
 // googleDriveClient (inline — espelha process-media/index.ts)
@@ -219,12 +220,6 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const CONFIDENCE_THRESHOLD = 0.7;
 const LEVEL1_MODEL = Deno.env.get("GEMINI_EXTRACTION_MODEL") || "gemini-2.0-flash-lite";
@@ -520,6 +515,7 @@ async function markExtractionFailed(
 // ---------------------------------------------------------------------------
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const startTime = Date.now();
@@ -527,10 +523,28 @@ Deno.serve(async (req) => {
   let userId: string | undefined;
 
   try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) throw new Error("Não autenticado");
+
+    const isInternalCall = authHeader.slice(7) === SUPABASE_SERVICE_ROLE_KEY;
+    let jwtUser: { id: string } | null = null;
+    if (!isInternalCall) {
+      const anonClient = createClient(
+        SUPABASE_URL,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: { user }, error: authError } = await anonClient.auth.getUser();
+      if (authError || !user) throw new Error("Não autenticado");
+      jwtUser = { id: user.id };
+    }
+
     const body = await req.json().catch(() => ({}));
     mediaFileId = body.media_file_id as string | undefined;
-    userId = body.user_id as string | undefined;
-    if (!mediaFileId || !userId) throw new Error("media_file_id e user_id são obrigatórios");
+    // user_id sempre do JWT quando a chamada vem do browser; trigger interno (service role) usa o body.
+    userId = jwtUser?.id ?? (body.user_id as string | undefined);
+    if (!mediaFileId) throw new Error("media_file_id é obrigatório");
+    if (!userId) throw new Error("Não autenticado");
 
     const { data: settings } = await supabase
       .from("user_settings")

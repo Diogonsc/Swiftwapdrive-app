@@ -2,11 +2,7 @@
 // O cliente informa apenas o número — o sistema busca o Phone Number ID
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { getCorsHeaders } from '../_shared/cors.ts'
 
 const META_APP_ID = Deno.env.get('META_APP_ID') || ''
 const META_APP_SECRET = Deno.env.get('META_APP_SECRET') || ''
@@ -157,6 +153,7 @@ async function tryEnableCoexistence(
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req)
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
@@ -315,28 +312,44 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Salva conexão no banco
-    const { error: upsertError } = await supabase.from('whatsapp_connections').upsert(
+    // Salva conexão no banco (tokens vão para whatsapp_connection_secrets)
+    const { data: savedConnection, error: upsertError } = await supabase
+      .from('whatsapp_connections')
+      .upsert(
+        {
+          user_id: user.id,
+          label: `${verifiedName} (${displayPhone})`,
+          phone_number_id: resolvedPhoneNumberId,
+          meta_phone_number_id: resolvedPhoneNumberId,
+          meta_waba_id: resolvedWabaId.trim() || null,
+          provider: 'meta',
+          status: 'connected',
+          connected_at: new Date().toISOString(),
+          twilio_whatsapp_number: null,
+          twilio_subaccount_sid: null,
+        },
+        { onConflict: 'user_id,phone_number_id' },
+      )
+      .select('id')
+      .single()
+
+    if (upsertError || !savedConnection?.id) {
+      throw new Error(`Falha ao salvar: ${upsertError?.message || 'conexão sem id'}`)
+    }
+
+    const { error: secretsError } = await supabase.from('whatsapp_connection_secrets').upsert(
       {
-        user_id: user.id,
-        label: `${verifiedName} (${displayPhone})`,
-        phone_number_id: resolvedPhoneNumberId,
-        meta_phone_number_id: resolvedPhoneNumberId,
-        meta_waba_id: resolvedWabaId.trim() || null,
+        connection_id: savedConnection.id,
         meta_access_token: accessToken,
-        provider: 'meta',
-        status: 'connected',
-        connected_at: new Date().toISOString(),
-        twilio_whatsapp_number: null,
-        twilio_subaccount_sid: null,
-        twilio_subaccount_auth_token: null,
         twilio_account_sid: null,
         twilio_auth_token: null,
+        twilio_subaccount_auth_token: null,
+        updated_at: new Date().toISOString(),
       },
-      { onConflict: 'user_id,phone_number_id' },
+      { onConflict: 'connection_id' },
     )
 
-    if (upsertError) throw new Error(`Falha ao salvar: ${upsertError.message}`)
+    if (secretsError) throw new Error(`Falha ao salvar credenciais: ${secretsError.message}`)
 
     if (code) {
       // Tenta habilitar Coexistence (número continua funcionando no app)

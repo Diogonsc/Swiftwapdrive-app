@@ -103,10 +103,11 @@ export default function AdminFinancial() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: customers, isLoading, refetch } = useQuery({
+  const { data: customersPage, isLoading, refetch } = useQuery({
     queryKey: ["admin-financial-customers"],
     queryFn: fetchFinancialCustomers,
   });
+  const customers = customersPage?.data;
 
   const paymentOptions = useMemo(() => {
     const set = new Set<string>();

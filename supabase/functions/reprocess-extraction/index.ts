@@ -3,18 +3,15 @@
  * Não altera media_files.status (sync). Requer JWT do dono do arquivo.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
+import { checkRateLimit } from "../_shared/rateLimit.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
@@ -27,11 +24,26 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) throw new Error("Não autenticado");
 
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    const allowed = await checkRateLimit(admin, user.id, "reprocess-extraction", 10, 60);
+    if (!allowed) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Too many requests",
+          message: "Limite de 10 reprocessamentos de extração por minuto atingido. Tente novamente em instantes.",
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "60" },
+        },
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const mediaFileId = body.mediaFileId as string | undefined;
     if (!mediaFileId) throw new Error("mediaFileId é obrigatório");
-
-    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const { data: media, error: mediaError } = await admin
       .from("media_files")

@@ -2,12 +2,8 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-}
+import { getCorsHeaders } from '../_shared/cors.ts'
+import { checkRateLimit } from '../_shared/rateLimit.ts'
 
 const ALLOWED_PRICE_IDS = [
   'price_1TowAG2336EUtQc3XOUqbXYo',
@@ -22,6 +18,7 @@ interface CheckoutBody {
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req)
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -91,6 +88,24 @@ Deno.serve(async (req: Request) => {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
+  }
+
+  const supabaseAdmin = createClient(
+    supabaseUrl,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  )
+  const allowed = await checkRateLimit(supabaseAdmin, user.id, 'create-checkout-session', 5, 60)
+  if (!allowed) {
+    return new Response(
+      JSON.stringify({
+        error: 'Too many requests',
+        message: 'Limite de 5 tentativas de checkout por minuto atingido. Tente novamente em instantes.',
+      }),
+      {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' },
+      },
+    )
   }
 
   if (user.email && email && user.email.toLowerCase() !== email.toLowerCase()) {

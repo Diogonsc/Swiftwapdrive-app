@@ -2,16 +2,11 @@
  * send-checklist-reminder — Envia lembrete WhatsApp com documentos faltantes (Fase 4).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const CATEGORY_LABELS: Record<string, string> = {
   identification: "Documento de identificação (RG/CNH)",
@@ -23,6 +18,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
@@ -76,7 +72,7 @@ Deno.serve(async (req) => {
 
     const { data: waConn } = await admin
       .from("whatsapp_connections")
-      .select("meta_phone_number_id, meta_access_token, phone_number_id")
+      .select("id, meta_phone_number_id, phone_number_id")
       .eq("user_id", user.id)
       .eq("status", "connected")
       .order("created_at", { ascending: true })
@@ -84,7 +80,16 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     const phoneNumberId = waConn?.meta_phone_number_id || waConn?.phone_number_id;
-    const accessToken = waConn?.meta_access_token || Deno.env.get("META_ACCESS_TOKEN");
+    let storedToken: string | null = null;
+    if (waConn?.id) {
+      const { data: secrets } = await admin
+        .from("whatsapp_connection_secrets")
+        .select("meta_access_token")
+        .eq("connection_id", waConn.id)
+        .maybeSingle();
+      storedToken = secrets?.meta_access_token ?? null;
+    }
+    const accessToken = storedToken || Deno.env.get("META_ACCESS_TOKEN");
 
     if (!phoneNumberId || !accessToken) {
       throw new Error("WhatsApp não conectado ou token indisponível para envio");

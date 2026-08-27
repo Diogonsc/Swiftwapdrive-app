@@ -318,7 +318,6 @@ export default function Settings() {
         .update({
           status: "disconnected",
           meta_phone_number_id: null,
-          meta_access_token: null,
           meta_waba_id: null,
           meta_token_expires_at: null,
           meta_webhook_verify_token: null,
