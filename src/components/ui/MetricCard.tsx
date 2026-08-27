@@ -20,14 +20,14 @@ export function MetricCard({ title, value, subtitle, icon: Icon, trend, classNam
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl bg-card border border-border p-5 shadow-soft transition-all duration-300 hover:border-primary/50 hover:shadow-medium hover:-translate-y-0.5",
+        "relative min-w-0 overflow-hidden rounded-xl bg-card border border-border p-4 shadow-soft transition-all duration-300 hover:border-primary/50 hover:shadow-medium sm:p-5 sm:hover:-translate-y-0.5",
         className
       )}
     >
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="text-2xl font-bold tracking-tight text-foreground">{value}</p>
+          <p className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">{value}</p>
           {subtitle && (
             <p className="text-xs text-muted-foreground">{subtitle}</p>
           )}

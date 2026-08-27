@@ -18,22 +18,23 @@ export function RecentActivity({ entries, onRefresh, onViewAll, onReprocess, rep
   return (
     <div className="rounded-xl border border-border bg-card shadow-soft">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div>
+      <div className="flex min-w-0 flex-col gap-3 border-b border-border px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="min-w-0">
           <h2 className="font-semibold text-foreground">{t('dashboard.recentActivity')}</h2>
           <p className="text-sm text-muted-foreground">{t('dashboard.lastProcessed')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
+            className="min-w-0 flex-1 sm:flex-none"
             onClick={onRefresh}
             disabled={isLoading}
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
             {t('dashboard.update')}
           </Button>
-          <Button variant="outline" size="sm" onClick={onViewAll}>
+          <Button variant="outline" size="sm" className="min-w-0 flex-1 sm:flex-none" onClick={onViewAll}>
             {t('dashboard.viewAll')}
             <ArrowRight className="h-4 w-4 ml-2" />
           </Button>

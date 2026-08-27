@@ -67,9 +67,9 @@ function HealthIndicator({ status, label, message, lastCheck, icon: ServiceIcon 
         <ServiceIcon className="h-4 w-4 text-muted-foreground" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-foreground">{label}</p>
-          <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-sm font-medium text-foreground">{label}</p>
+          <div className="flex shrink-0 items-center gap-1.5">
             <StatusIcon className={cn("h-3.5 w-3.5", config.color)} />
             <span className={cn("text-xs font-medium", config.color)}>{config.label}</span>
           </div>
@@ -221,12 +221,12 @@ export function HealthMonitor() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">{t('dashboard.integrationsHealth')}</CardTitle>
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2">
+            <Activity className="h-5 w-5 shrink-0 text-primary" />
+            <CardTitle className="truncate text-base">{t('dashboard.integrationsHealth')}</CardTitle>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
             <Badge variant={overallConfig.badgeVariant} className="gap-1">
               <OverallIcon className="h-3 w-3" />
               {overallConfig.label}

@@ -440,13 +440,13 @@ const Index = () => {
         onConnectGoogleDrive={handleConnectGoogleDrive}
       />
 
-      <div className="min-w-0 overflow-x-hidden">
+      <div className="min-w-0 overflow-x-clip">
         {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <div className="mb-6 min-w-0 sm:mb-8">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             {t('dashboard.title')}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground sm:text-base">
             {t('dashboard.subtitle')}
           </p>
         </div>

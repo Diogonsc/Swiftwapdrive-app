@@ -13,19 +13,18 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
   const allConnected = whatsappConnected && googleDriveConnected;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-6 shadow-soft">
-      <div className="mb-4">
+    <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-soft sm:p-6">
+      <div className="mb-4 min-w-0">
         <h3 className="font-semibold text-foreground">{t('dashboard.automationFlow')}</h3>
         <p className="text-sm text-muted-foreground">{t('dashboard.automationFlowSubtitle')}</p>
       </div>
 
-      <div className="overflow-x-auto">
-        <div className="flex items-center justify-between gap-2 py-4 sm:min-w-0">
+      <div className="flex min-w-0 items-center justify-between gap-1 py-3 sm:gap-2 sm:py-4">
           {/* WhatsApp */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2">
             <div
               className={cn(
-                "flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300",
+                "flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 sm:h-14 sm:w-14",
                 whatsappConnected
                   ? "bg-success/10 shadow-glow"
                   : "bg-muted"
@@ -33,22 +32,22 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
             >
               <FaWhatsapp
                 className={cn(
-                  "h-7 w-7",
+                  "h-5 w-5 sm:h-7 sm:w-7",
                   whatsappConnected ? "text-success" : "text-muted-foreground"
                 )}
               />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">WhatsApp</span>
+            <span className="max-w-[4.5rem] truncate text-center text-[10px] font-medium text-muted-foreground sm:max-w-none sm:text-xs">WhatsApp</span>
           </div>
 
           {/* Arrow 1 */}
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex min-w-0 flex-1 items-center justify-center">
             <div className={cn(
               "h-0.5 flex-1 max-w-16 transition-colors",
               whatsappConnected ? "bg-primary" : "bg-border"
             )} />
             <ArrowRight className={cn(
-              "h-5 w-5 mx-1 transition-colors",
+              "mx-0.5 h-4 w-4 shrink-0 transition-colors sm:mx-1 sm:h-5 sm:w-5",
               whatsappConnected ? "text-primary" : "text-muted-foreground",
               isProcessing && "animate-pulse"
             )} />
@@ -59,10 +58,10 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
           </div>
 
           {/* Backend */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2">
             <div
               className={cn(
-                "flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300",
+                "flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 sm:h-14 sm:w-14",
                 allConnected
                   ? "bg-primary/10 shadow-glow"
                   : "bg-muted"
@@ -70,23 +69,23 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
             >
               <Server
                 className={cn(
-                  "h-7 w-7",
+                  "h-5 w-5 sm:h-7 sm:w-7",
                   allConnected ? "text-primary" : "text-muted-foreground",
                   isProcessing && "animate-pulse"
                 )}
               />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">Swiftwapdrive</span>
+            <span className="max-w-[4.5rem] truncate text-center text-[10px] font-medium text-muted-foreground sm:max-w-none sm:text-xs">Swiftwapdrive</span>
           </div>
 
           {/* Arrow 2 */}
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex min-w-0 flex-1 items-center justify-center">
             <div className={cn(
               "h-0.5 flex-1 max-w-16 transition-colors",
               googleDriveConnected ? "bg-primary" : "bg-border"
             )} />
             <ArrowRight className={cn(
-              "h-5 w-5 mx-1 transition-colors",
+              "mx-0.5 h-4 w-4 shrink-0 transition-colors sm:mx-1 sm:h-5 sm:w-5",
               googleDriveConnected ? "text-primary" : "text-muted-foreground",
               isProcessing && "animate-pulse"
             )} />
@@ -97,10 +96,10 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
           </div>
 
           {/* Google Drive */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2">
             <div
               className={cn(
-                "flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300",
+                "flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300 sm:h-14 sm:w-14",
                 googleDriveConnected
                   ? "bg-primary/10 shadow-glow"
                   : "bg-muted"
@@ -108,21 +107,20 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
             >
               <FaGoogleDrive
                 className={cn(
-                  "h-7 w-7",
+                  "h-5 w-5 sm:h-7 sm:w-7",
                   googleDriveConnected ? "text-primary" : "text-muted-foreground"
                 )}
               />
             </div>
-            <span className="text-xs font-medium text-muted-foreground">{t('dashboard.googleDrive')}</span>
+            <span className="max-w-[4.5rem] truncate text-center text-[10px] font-medium text-muted-foreground sm:max-w-none sm:text-xs">{t('dashboard.googleDrive')}</span>
           </div>
-        </div>
       </div>
 
       {/* Status */}
-      <div className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-muted/50 px-4 py-2">
+      <div className="mt-4 flex min-w-0 items-center justify-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-center">
         {allConnected ? (
           <>
-            <CheckCircle2 className="h-4 w-4 text-success" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span className="text-sm font-medium text-success">{t('dashboard.automationActive')}</span>
           </>
         ) : (

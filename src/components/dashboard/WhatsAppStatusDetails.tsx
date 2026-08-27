@@ -81,14 +81,14 @@ export function WhatsAppStatusDetails({
   return (
     <Card className="border-border/50">
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base font-medium flex items-center gap-2">
-            <div className={`p-1.5 rounded-full ${config.bgColor}`}>
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle className="flex min-w-0 items-center gap-2 text-base font-medium">
+            <div className={`shrink-0 rounded-full p-1.5 ${config.bgColor}`}>
               <StatusIcon className={`h-4 w-4 ${config.color}`} />
             </div>
-            {t('dashboard.whatsappStatus')}
+            <span className="truncate">{t('dashboard.whatsappStatus')}</span>
           </CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
             <Badge variant={config.badgeVariant}>{config.label}</Badge>
             {onRefresh && status !== 'disconnected' && (
               <Button
@@ -120,13 +120,13 @@ export function WhatsAppStatusDetails({
         {/* Timestamps */}
         {status !== 'disconnected' && (
           <div className="grid gap-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t('dashboard.connectedAt')}:</span>
-              <span>{formatDate(connectedAt)}</span>
+            <div className="flex min-w-0 justify-between gap-2">
+              <span className="shrink-0 text-muted-foreground">{t('dashboard.connectedAt')}:</span>
+              <span className="min-w-0 text-right break-words">{formatDate(connectedAt)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t('dashboard.lastMessage')}:</span>
-              <span>{formatDate(lastMessageAt)}</span>
+            <div className="flex min-w-0 justify-between gap-2">
+              <span className="shrink-0 text-muted-foreground">{t('dashboard.lastMessage')}:</span>
+              <span className="min-w-0 text-right break-words">{formatDate(lastMessageAt)}</span>
             </div>
           </div>
         )}

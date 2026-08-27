@@ -87,22 +87,22 @@ export function MobileBottomNav() {
   };
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
-      <div className="grid grid-cols-5 gap-1">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
+      <div className="grid min-w-0 grid-cols-5 gap-0.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           return (
-            <Link key={item.id} to={item.path}>
+            <Link key={item.id} to={item.path} className="min-w-0">
               <Button
                 variant="ghost"
                 className={cn(
-                  "h-14 w-full flex-col gap-1 rounded-xl px-1",
+                  "h-14 w-full min-w-0 flex-col gap-1 whitespace-normal rounded-xl px-0.5",
                   active && "bg-primary/10 text-primary",
                 )}
               >
-                <Icon className="h-4 w-4" />
-                <span className="text-[11px] leading-none">{t(item.labelKey)}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="max-w-full truncate text-[10px] leading-tight">{t(item.labelKey)}</span>
               </Button>
             </Link>
           );
@@ -110,9 +110,9 @@ export function MobileBottomNav() {
 
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" className="h-14 w-full flex-col gap-1 rounded-xl px-1">
-              <UserCircleOutline className="h-4 w-4" />
-              <span className="text-[11px] leading-none">{t("layout.mobileNav.profile")}</span>
+            <Button variant="ghost" className="h-14 w-full min-w-0 flex-col gap-1 whitespace-normal rounded-xl px-0.5">
+              <UserCircleOutline className="h-4 w-4 shrink-0" />
+              <span className="max-w-full truncate text-[10px] leading-tight">{t("layout.mobileNav.profile")}</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="inset-x-0 w-full max-w-none max-h-[88dvh] rounded-t-2xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">

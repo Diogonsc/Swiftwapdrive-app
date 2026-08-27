@@ -166,6 +166,13 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+}
+
+body,
+#root {
+  max-width: 100%;
+  min-width: 0;
 }
 
 @media (max-width: 1080px) {

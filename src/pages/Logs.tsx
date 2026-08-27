@@ -137,22 +137,22 @@ function truncateFileNameForMobile(fileName: string, maxLength = 22): string {
 const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProps) => {
   const { i18n } = useTranslation();
   return (
-    <div className="rounded-lg border p-3 space-y-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
+    <div className="min-w-0 rounded-lg border p-3 space-y-2">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
             <MediaTypeIcon type={log.mediaType} />
           </div>
           <div className="min-w-0">
-            <p className="font-medium text-foreground truncate">{truncateFileNameForMobile(log.fileName)}</p>
-            <p className="text-xs text-muted-foreground truncate">{log.sender}</p>
+            <p className="truncate font-medium text-foreground">{truncateFileNameForMobile(log.fileName)}</p>
+            <p className="truncate text-xs text-muted-foreground">{log.sender}</p>
             {log.showExtraction && log.documentCategory && (
-              <div className="mt-1">
+              <div className="mt-1 min-w-0">
                 <ExtractionSummaryChip
                   category={log.documentCategory}
                   extractedFields={log.extractedFields}
                   locale={i18n.language}
-                  className="text-xs"
+                  className="max-w-full text-xs"
                 />
               </div>
             )}
@@ -163,13 +163,13 @@ const MobileLogCard = ({ log, formatTimestamp, onViewDetail }: MobileLogCardProp
         </Button>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <StatusBadge status={log.status} />
         <span className="text-xs text-muted-foreground">{formatTimestamp(log.timestamp)}</span>
       </div>
 
       {log.errorMessage && (
-        <p className="text-xs text-destructive">{log.errorMessage}</p>
+        <p className="break-words text-xs text-destructive">{log.errorMessage}</p>
       )}
     </div>
   );
@@ -430,23 +430,23 @@ export default function Logs() {
 
   return (
     <AppLayout>
-      <div className="min-w-0 overflow-x-hidden">
+      <div className="min-w-0 overflow-x-clip">
         {/* Page Header */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <div className="mb-6 flex min-w-0 flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {t('logs.title')}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-sm text-muted-foreground sm:text-base">
               {t('logs.subtitle')}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none" onClick={handleRefresh} disabled={isRefreshing}>
               <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
               {t('logs.update')}
             </Button>
-            <Button variant="outline" onClick={handleExport}>
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
               {t('logs.export')}
             </Button>
@@ -490,7 +490,7 @@ export default function Logs() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
                 {/* Search */}
                 <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -504,7 +504,7 @@ export default function Logs() {
 
                 {/* Media Type */}
                 <Select value={mediaTypeFilter} onValueChange={setMediaTypeFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger className="min-w-0">
                     <SelectValue placeholder="Tipo de mídia" />
                   </SelectTrigger>
                   <SelectContent>
@@ -518,7 +518,7 @@ export default function Logs() {
 
                 {/* Status */}
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger className="min-w-0">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -533,12 +533,12 @@ export default function Logs() {
                 {/* Date From */}
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="justify-start text-left font-normal">
+                    <Button variant="outline" className="w-full min-w-0 justify-start text-left font-normal">
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.startDate')}
+                      <span className="truncate">{dateFrom ? format(dateFrom, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.startDate')}</span>
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-[min(20.5rem,calc(100vw-2rem))] p-0" align="start" collisionPadding={12}>
                     <Calendar
                       mode="single"
                       selected={dateFrom}
@@ -551,12 +551,12 @@ export default function Logs() {
                 {/* Date To */}
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="justify-start text-left font-normal">
+                    <Button variant="outline" className="w-full min-w-0 justify-start text-left font-normal">
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateTo ? format(dateTo, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.endDate')}
+                      <span className="truncate">{dateTo ? format(dateTo, "dd/MM/yyyy", { locale: dateLocale }) : t('logs.endDate')}</span>
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-[min(20.5rem,calc(100vw-2rem))] p-0" align="start" collisionPadding={12}>
                     <Calendar
                       mode="single"
                       selected={dateTo}
@@ -598,7 +598,7 @@ export default function Logs() {
                 )}
               </div>
 
-              <div className="hidden overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:block">
+              <div className="hidden overflow-x-auto sm:block">
                 <Table className="w-full min-w-[680px]">
                   <TableHeader>
                     <TableRow>
@@ -689,7 +689,7 @@ export default function Logs() {
               {/* Pagination */}
               {totalPages > 1 && (
                 <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground break-words">
                     {t('logs.showing')} {(currentPage - 1) * itemsPerPage + 1} {t('logs.of')}{" "}
                     {Math.min(currentPage * itemsPerPage, filteredLogs.length)} {t('logs.of')}{" "}
                     {filteredLogs.length} {t('logs.results')}
@@ -718,7 +718,7 @@ export default function Logs() {
           </Card>
           {/* Sheet de Detalhes do Arquivo */}
           <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-            <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+            <SheetContent side="right" className="w-full max-w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">
                   {selectedLog && <MediaTypeIcon type={selectedLog.file_type} />}

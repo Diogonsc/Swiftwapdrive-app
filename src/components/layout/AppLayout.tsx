@@ -36,13 +36,13 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <header className="sticky top-0 z-40 flex h-16 min-w-0 shrink-0 items-center gap-2 overflow-x-clip border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-40 flex h-14 min-w-0 shrink-0 items-center gap-2 overflow-x-clip border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:h-16 sm:px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
+            <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+            <Separator orientation="vertical" className="mr-2 hidden h-4 md:block" />
             <Link to="/" className="flex min-w-0 items-center gap-2">
-              <div className="flex items-center justify-center rounded-lg">
+              <div className="flex shrink-0 items-center justify-center rounded-lg">
                 <img
                   src={logo}
                   alt={t("common.appName")}
@@ -59,7 +59,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               </div>
             </Link>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             {isAdmin && (
               <TooltipProvider>
                 <Tooltip>
@@ -81,14 +81,14 @@ export function AppLayout({ children }: AppLayoutProps) {
             <NotificationBell />
             <LanguageToggle />
             <ModeToggle />
-            <Link to="/settings">
+            <Link to="/settings" className="hidden md:inline-flex">
               <Button variant="ghost" size="icon">
                 <Settings className="h-5 w-5" />
               </Button>
             </Link>
           </div>
         </header>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-clip p-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-4 md:pb-6">
           <InstallBanner />
           {children}
         </div>

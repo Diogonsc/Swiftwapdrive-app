@@ -232,9 +232,9 @@ export function AnalyticsDashboard() {
                   <div key={type} className="flex items-center gap-3">
                     <TypeIcon className={cn("h-4 w-4 shrink-0", cfg.color)} />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-medium text-foreground">{cfg.label}</span>
-                        <span className="text-muted-foreground">{count} {t('files.files')} · {formatBytes(bytes)}</span>
+                      <div className="flex min-w-0 items-center justify-between text-xs mb-1 gap-2">
+                        <span className="min-w-0 truncate font-medium text-foreground">{cfg.label}</span>
+                        <span className="shrink-0 text-muted-foreground">{count} {t('files.files')} · {formatBytes(bytes)}</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div

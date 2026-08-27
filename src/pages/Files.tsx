@@ -436,26 +436,27 @@ export default function Files() {
 
   return (
     <AppLayout>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('files.title')}</h1>
-          <p className="text-muted-foreground">{t('files.subtitle')}</p>
+      <div className="min-w-0 overflow-x-clip">
+      <div className="mb-6 flex min-w-0 flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{t('files.title')}</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">{t('files.subtitle')}</p>
         </div>
-        <Button variant="outline" onClick={handleOpenDrive} disabled={!googleDriveUrl}>
+        <Button variant="outline" className="w-full sm:w-auto" onClick={handleOpenDrive} disabled={!googleDriveUrl}>
           <ExternalLink className="mr-2 h-4 w-4" />
           {t('files.openInDrive')}
         </Button>
       </div>
 
-      <Card className="mb-6 animate-fade-in" style={{ animationDelay: '100ms' }}>
+      <Card className="mb-6 min-w-0 animate-fade-in" style={{ animationDelay: '100ms' }}>
         <CardHeader className="pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
               <FolderOpen className="h-5 w-5 text-primary" />
             </div>
-            <div>
-              <CardTitle className="text-lg">{rootFolder}</CardTitle>
-              <CardDescription>{syncedLabel}</CardDescription>
+            <div className="min-w-0">
+              <CardTitle className="truncate text-lg">{rootFolder}</CardTitle>
+              <CardDescription className="truncate">{syncedLabel}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -471,34 +472,32 @@ export default function Files() {
           </CardContent>
         </Card>
       ) : (
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="grid gap-4 sm:min-w-0 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in" style={{ animationDelay: '200ms' }}>
-            {folderStats.map((folder) => (
-              <Card key={folder.nameKey} className="transition-all hover:shadow-md hover:border-primary/50">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-4">
-                    <div className={cn("flex h-12 w-12 items-center justify-center rounded-lg", folder.bgColor)}>
-                      <folder.icon className={cn("h-6 w-6", folder.color)} />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground">{t(`files.${folder.nameKey}`)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {folder.count} {folder.count === 1 ? t('files.file') : t('files.files')}
-                      </p>
-                    </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in" style={{ animationDelay: '200ms' }}>
+          {folderStats.map((folder) => (
+            <Card key={folder.nameKey} className="min-w-0 transition-all hover:shadow-md hover:border-primary/50">
+              <CardContent className="p-3 sm:p-6">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                  <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12", folder.bgColor)}>
+                    <folder.icon className={cn("h-5 w-5 sm:h-6 sm:w-6", folder.color)} />
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{t(`files.${folder.nameKey}`)}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {folder.count} {folder.count === 1 ? t('files.file') : t('files.files')}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
       {aiExtractionEnabled && !isLoading && (
-        <Card className="mt-6 animate-fade-in" style={{ animationDelay: '250ms' }}>
+        <Card className="mt-6 min-w-0 animate-fade-in" style={{ animationDelay: '250ms' }}>
           <CardHeader className="space-y-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0">
                 <CardTitle>{t('files.classification.title')}</CardTitle>
                 <CardDescription>{t('files.classification.subtitle')}</CardDescription>
               </div>
@@ -509,7 +508,7 @@ export default function Files() {
                       variant="outline"
                       size="sm"
                       disabled={isExporting}
-                      className="shrink-0"
+                      className="w-full shrink-0 sm:w-auto"
                     >
                       {isExporting
                         ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -535,8 +534,8 @@ export default function Files() {
             />
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="relative flex-1">
+            <div className="flex min-w-0 flex-col gap-3 lg:flex-row">
+              <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchQuery}
@@ -547,23 +546,23 @@ export default function Files() {
               </div>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="justify-start font-normal w-full lg:w-[160px]">
+                  <Button variant="outline" className="w-full min-w-0 justify-start font-normal lg:w-[160px]">
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {dateFrom ? format(dateFrom, "dd/MM/yy", { locale: dateLocale }) : t('files.classification.dateFrom')}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+                <PopoverContent className="w-[min(20.5rem,calc(100vw-2rem))] p-0" align="start" collisionPadding={12}>
                   <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={dateLocale} />
                 </PopoverContent>
               </Popover>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="justify-start font-normal w-full lg:w-[160px]">
+                  <Button variant="outline" className="w-full min-w-0 justify-start font-normal lg:w-[160px]">
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {dateTo ? format(dateTo, "dd/MM/yy", { locale: dateLocale }) : t('files.classification.dateTo')}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+                <PopoverContent className="w-[min(20.5rem,calc(100vw-2rem))] p-0" align="start" collisionPadding={12}>
                   <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={dateLocale} />
                 </PopoverContent>
               </Popover>
@@ -603,6 +602,7 @@ export default function Files() {
           </p>
         </CardContent>
       </Card>
+      </div>
     </AppLayout>
   );
 }

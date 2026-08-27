@@ -49,14 +49,14 @@ export function FileExtractionRow({
     : null;
 
   return (
-    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between hover:bg-muted/30 transition-colors">
+    <div className="flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 hover:bg-muted/30 transition-colors">
       <div className="flex min-w-0 items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
           <MediaTypeIcon type={file.file_type as "image" | "video" | "audio" | "document"} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate font-medium text-foreground max-w-full">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <p className="max-w-full truncate font-medium text-foreground">
               {file.file_name ?? t("files.classification.unnamed")}
             </p>
             <DocumentCategoryChip category={file.document_category} />
@@ -64,10 +64,10 @@ export function FileExtractionRow({
           </div>
 
           {summary && (
-            <p className="mt-1 text-sm font-medium text-foreground/90">{summary}</p>
+            <p className="mt-1 break-words text-sm font-medium text-foreground/90">{summary}</p>
           )}
 
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 break-words text-xs text-muted-foreground">
             {(file.sender_name || file.sender_phone || "—")} · {formattedDate}
             {confidenceLabel && (
               <span className="text-amber-600 dark:text-amber-400"> · {confidenceLabel}</span>
@@ -76,11 +76,12 @@ export function FileExtractionRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 gap-2 self-start sm:self-center">
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row sm:self-center">
         {showReprocess && (
           <Button
             variant="outline"
             size="sm"
+            className="w-full sm:w-auto"
             disabled={reprocessingId === file.id}
             onClick={() => onReprocess(file.id)}
           >
@@ -94,6 +95,7 @@ export function FileExtractionRow({
           <Button
             variant="outline"
             size="sm"
+            className="w-full sm:w-auto"
             onClick={() => window.open(file.google_drive_url!, "_blank")}
           >
             <ExternalLink className="mr-2 h-4 w-4" />
