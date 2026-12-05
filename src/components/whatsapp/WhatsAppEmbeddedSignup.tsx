@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { FaWhatsapp, Loader2, CheckCircle2, XCircle } from '@/lib/icons'
-import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { cn } from '@/lib/utils'
 
@@ -13,213 +14,144 @@ interface WhatsAppEmbeddedSignupProps {
   className?: string
 }
 
-type SignupStep = 'idle' | 'connecting' | 'success' | 'error'
+type Session = { phoneNumberId: string; wabaId: string; event: string }
 
-type EmbeddedSignupSession = {
-  phoneNumberId?: string
-  wabaId?: string
-}
+export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsAppEmbeddedSignupProps) {
+  const appId = import.meta.env.VITE_META_APP_ID as string | undefined
+  const configId = import.meta.env.VITE_META_CONFIG_ID as string | undefined
+  const { isLoaded, error: sdkError } = useFacebookSDK({ appId: appId ?? '' })
+  const [choice, setChoice] = useState<'existing' | 'new'>('existing')
+  const [pin, setPin] = useState('')
+  const [step, setStep] = useState<'idle' | 'connecting' | 'pending' | 'success' | 'error'>('idle')
+  const coexistenceEnabled = import.meta.env.VITE_META_COEXISTENCE_ENABLED === 'true'
+  const [errorMessage, setErrorMessage] = useState('')
+  const session = useRef<Session | null>(null)
+  const code = useRef<string | null>(null)
+  const submitted = useRef(false)
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const completeRef = useRef<() => void>(() => {})
 
-export function WhatsAppEmbeddedSignup({
-  onSuccess,
-  onError,
-  className,
-}: WhatsAppEmbeddedSignupProps) {
-  const META_APP_ID = import.meta.env.VITE_META_APP_ID as string | undefined
-  const { isLoaded: sdkLoaded, error: sdkError } = useFacebookSDK({
-    appId: META_APP_ID ?? '',
-  })
-
-  const [step, setStep] = useState<SignupStep>('idle')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const sessionRef = useRef<EmbeddedSignupSession>({})
+  completeRef.current = () => {
+    if (!code.current || !session.current || submitted.current) return
+    const result = session.current
+    if ((choice === 'new' && result.event !== 'FINISH') || (choice === 'existing' && result.event !== 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING')) {
+      setStep('error')
+      setErrorMessage('Este tipo de conexão ainda não está disponível. Procure o suporte para continuar com segurança.')
+      return
+    }
+    submitted.current = true
+    if (timeout.current) clearTimeout(timeout.current)
+    void (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
+          body: { code: code.current, phoneNumberId: result.phoneNumberId, wabaId: result.wabaId, signupType: choice === 'existing' ? 'business_app' : 'cloud_api', ...(choice === 'new' ? { pin } : {}) },
+        })
+        if (error) {
+          let message = 'Não foi possível concluir a conexão. Tente novamente ou contate o suporte.'
+          if (error.context instanceof Response) {
+            const payload = await error.context.json().catch(() => null)
+            if (payload?.error) message = payload.error
+          }
+          throw new Error(message)
+        }
+        if (!data?.success) throw new Error(data?.error || 'Não foi possível concluir a conexão.')
+        code.current = null
+        setPin('')
+        if (data.status === 'pending') { setStep('pending'); return }
+        setStep('success')
+        onSuccess?.({ phone_number: data.display_phone_number, status: 'connected' })
+      } catch (error) {
+        code.current = null
+        const message = error instanceof Error ? error.message : 'Não foi possível concluir a conexão.'
+        setErrorMessage(message)
+        setStep('error')
+        onError?.(message)
+      }
+    })()
+  }
 
   useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (!event.origin.endsWith('facebook.com')) return
-
+    const handleMessage = (message: MessageEvent) => {
+      let origin: URL
+      try { origin = new URL(message.origin) } catch { return }
+      if (origin.protocol !== 'https:' || (origin.hostname !== 'facebook.com' && !origin.hostname.endsWith('.facebook.com'))) return
       try {
-        const data = JSON.parse(event.data as string) as {
-          type?: string
-          event?: string
-          data?: { phone_number_id?: string; waba_id?: string }
-        }
-
-        if (data.type !== 'WA_EMBEDDED_SIGNUP') return
-
-        if (data.event === 'FINISH' && data.data) {
-          sessionRef.current = {
-            phoneNumberId: data.data.phone_number_id,
-            wabaId: data.data.waba_id,
-          }
-        } else if (data.event === 'CANCEL') {
+        const payload = typeof message.data === 'string' ? JSON.parse(message.data) : message.data
+        if (payload?.type !== 'WA_EMBEDDED_SIGNUP') return
+        if (payload.event === 'FINISH' || payload.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+          session.current = { phoneNumberId: payload.data?.phone_number_id, wabaId: payload.data?.waba_id, event: payload.event }
+          if (session.current.phoneNumberId && session.current.wabaId) completeRef.current()
+        } else if (payload.event === 'CANCEL') {
+          if (timeout.current) clearTimeout(timeout.current)
           setStep('idle')
+        } else if (payload.event === 'ERROR') {
+          if (timeout.current) clearTimeout(timeout.current)
+          setErrorMessage('A Meta não conseguiu concluir esta etapa. Confira os dados e tente novamente.')
+          setStep('error')
         }
-      } catch {
-        // Mensagem não-JSON do iframe da Meta — ignorar
-      }
+      } catch { /* Ignore unrelated messages. */ }
     }
-
     window.addEventListener('message', handleMessage)
-    return () => window.removeEventListener('message', handleMessage)
+    return () => { window.removeEventListener('message', handleMessage); if (timeout.current) clearTimeout(timeout.current) }
   }, [])
 
-  const handleFBResponse = useCallback(async (response: {
-    authResponse?: {
-      code?: string
-      extras?: { setup?: { phone_number_id?: string; waba_id?: string } }
-    }
-  }) => {
-    if (!response.authResponse?.code) {
-      setStep('idle')
-      return
-    }
-
-    const code = response.authResponse.code
-    const extras = response.authResponse?.extras
-    const phoneNumberId =
-      sessionRef.current.phoneNumberId ||
-      extras?.setup?.phone_number_id
-    const wabaId =
-      sessionRef.current.wabaId ||
-      extras?.setup?.waba_id
-
-    try {
-      if (!phoneNumberId) {
-        throw new Error(
-          'Não foi possível identificar o número WhatsApp. ' +
-          'Certifique-se de selecionar um número durante o processo de conexão.',
-        )
-      }
-
-      const { data, error } = await supabase.functions.invoke('meta-embedded-signup', {
-        body: { code, phoneNumberId, wabaId },
-      })
-
-      if (error) throw new Error(error.message || 'Erro ao conectar WhatsApp')
-      if (!data?.success) throw new Error(data?.error || 'Falha ao conectar WhatsApp')
-
-      setStep('success')
-      toast.success(`WhatsApp ${data.display_phone_number} conectado com sucesso!`)
-      sessionRef.current = {}
-      onSuccess?.({ phone_number: data.display_phone_number, status: 'connected' })
-    } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Erro ao conectar. Tente novamente.'
-      setStep('error')
-      setErrorMessage(msg)
-      toast.error(msg)
-      onError?.(msg)
-    }
-  }, [onSuccess, onError])
-
-  const handleEmbeddedSignup = () => {
-    if (!META_APP_ID) {
-      setErrorMessage('META_APP_ID não configurado.')
+  const start = () => {
+    if (!appId || !configId || !isLoaded || !window.FB) {
+      setErrorMessage('A conexão com a Meta está indisponível. Atualize a página ou entre em contato com o suporte.')
       setStep('error')
       return
     }
-
-    if (!sdkLoaded || !window.FB) {
-      setErrorMessage(
-        'Facebook SDK ainda carregando. Aguarde alguns segundos e tente novamente.',
-      )
-      setStep('error')
-      return
-    }
-
-    sessionRef.current = {}
+    if (choice === 'new' && !/^\d{6}$/.test(pin)) { setErrorMessage('Crie um PIN de seis dígitos para a verificação em duas etapas.'); return }
+    session.current = null
+    code.current = null
+    submitted.current = false
+    setErrorMessage('')
     setStep('connecting')
-    setErrorMessage(null)
-
     try {
-      window.FB.login(
-        (response) => {
-          void handleFBResponse(response)
-        },
-        {
-          config_id: import.meta.env.VITE_META_CONFIG_ID ?? '',
-          response_type: 'code',
-          override_default_response_type: true,
-          extras: { version: 'v4' },
-          feature: 'whatsapp_embedded_signup',
-        },
-      )
-    } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Erro ao abrir o popup da Meta.'
+      window.FB.login((response) => {
+        if (!response.authResponse?.code) {
+          setStep('error')
+          setErrorMessage('A autorização não foi concluída. Na última tela da Meta, selecione Concluir e tente novamente.')
+          return
+        }
+        code.current = response.authResponse.code
+        completeRef.current()
+        if (!submitted.current) timeout.current = setTimeout(() => {
+          code.current = null
+          setStep('error')
+          setErrorMessage('A Meta não retornou os dados do número. Tente novamente e conclua todas as etapas.')
+        }, 15000)
+      }, { config_id: configId, response_type: 'code', override_default_response_type: true, extras: { setup: {}, version: 'v4', sessionInfoVersion: '3', ...(choice === 'existing' ? { featureType: 'whatsapp_business_app_onboarding' } : {}) } })
+    } catch {
       setStep('error')
-      setErrorMessage(msg)
+      setErrorMessage('Não foi possível abrir a Meta. Verifique se o navegador permite janelas pop-up.')
     }
   }
 
-  if (step === 'success') {
-    return (
-      <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', className)}>
-        <div className="flex items-center gap-2 text-primary">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span className="font-medium text-sm">WhatsApp conectado com sucesso!</span>
-        </div>
-        <p className="text-xs text-muted-foreground pl-7">
-          Seus clientes já podem enviar arquivos para o seu número e eles serão
-          salvos automaticamente no Google Drive.
-        </p>
+  if (step === 'pending') return <Alert><Loader2 className="h-4 w-4 animate-spin" /><AlertDescription>A Meta está sincronizando a conta. Mantenha o WhatsApp Business aberto e conectado à internet. Acompanhe o estado em Conexões; se demorar, fale com o suporte.</AlertDescription></Alert>
+
+  if (step === 'success') return <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', className)}><div className="flex items-center gap-2 text-primary"><CheckCircle2 className="h-5 w-5" /><span className="font-medium">Autorização concluída</span></div><p className="text-sm text-muted-foreground">Agora conecte o Google Drive e envie um arquivo de outro número para testar a sincronização.</p></div>
+
+  return <div className={cn('space-y-4', className)}>
+    <div className="space-y-2">
+      <p className="text-sm font-medium">Como você usa este número?</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button type="button" variant={choice === 'existing' ? 'default' : 'outline'} onClick={() => setChoice('existing')}>Já uso WhatsApp Business</Button>
+        <Button type="button" variant={choice === 'new' ? 'default' : 'outline'} onClick={() => setChoice('new')}>Tenho um número novo</Button>
       </div>
-    )
-  }
-
-  if (step === 'error') {
-    return (
-      <div className={cn('space-y-3', className)}>
-        <Alert variant="destructive">
-          <XCircle className="h-4 w-4" />
-          <AlertDescription>{errorMessage}</AlertDescription>
-        </Alert>
-        <Button
-          onClick={() => { setStep('idle'); setErrorMessage(null) }}
-          variant="outline"
-          className="w-full"
-        >
-          Tentar novamente
-        </Button>
-      </div>
-    )
-  }
-
-  const isConnecting = step === 'connecting'
-  const isSdkLoading = !sdkLoaded && !sdkError
-
-  if (sdkError) {
-    return (
-      <Alert variant="destructive">
-        <XCircle className="h-4 w-4" />
-        <AlertDescription>
-          Erro ao carregar o Facebook SDK. Verifique sua conexão e tente novamente.
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
-  return (
-    <div className={cn('space-y-3', className)}>
-      <Button
-        onClick={handleEmbeddedSignup}
-        disabled={isConnecting || isSdkLoading}
-        className="w-full gap-2"
-        size="default"
-      >
-        {(isConnecting || isSdkLoading) ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <FaWhatsapp className="h-4 w-4" />
-        )}
-        {isSdkLoading
-          ? 'Carregando...'
-          : isConnecting
-            ? 'Conectando...'
-            : 'Conectar WhatsApp Business'}
-      </Button>
-      <p className="text-xs text-muted-foreground text-center">
-        Você será redirecionado para autenticar com sua conta Meta Business
-      </p>
     </div>
-  )
+    {choice === 'existing' && !coexistenceEnabled ? <Alert><AlertDescription>A conexão com o mesmo número do aplicativo Business está em preparação. Para proteger suas conversas, fale com o suporte antes de iniciar. Não exclua sua conta nem desconecte outros serviços.</AlertDescription></Alert> : <>
+      {choice === 'existing' ? <Alert><AlertDescription>Tenha acesso à conta Meta da empresa e ao WhatsApp Business atualizado. A Meta pode desativar mensagens temporárias, visualização única e listas de transmissão, além de desvincular aparelhos conectados. Seus grupos permanecem no aplicativo, mas não são sincronizados. No celular, confirme a conexão e mantenha o aplicativo aberto durante a sincronização.</AlertDescription></Alert> : <>
+      <div className="rounded-lg border bg-muted/30 p-4 text-sm space-y-2">
+        <p className="font-medium">Antes de começar</p>
+        <ol className="list-decimal space-y-1 pl-5 text-muted-foreground"><li>Tenha um número disponível para receber SMS ou ligação.</li><li>Acesse sua conta da Meta e escolha ou crie o portfólio da empresa.</li><li>Na janela da Meta, autorize o SwiftWapDrive e confirme o número.</li></ol>
+        <p className="text-muted-foreground">Se o número já usa WhatsApp ou outra plataforma, procure o suporte antes de continuar.</p>
+      </div>
+      <div className="space-y-2"><Label htmlFor="whatsapp-register-pin">PIN de seis dígitos</Label><Input id="whatsapp-register-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} /><p className="text-xs text-muted-foreground">Escolha e guarde este PIN de verificação em duas etapas do número. Ele pode ser necessário para gerenciar o número depois.</p></div></>}
+      {errorMessage && <Alert variant="destructive"><XCircle className="h-4 w-4" /><AlertDescription>{errorMessage}</AlertDescription></Alert>}
+      {sdkError && <p className="text-sm text-destructive">Não foi possível carregar a Meta. Verifique sua conexão e atualize a página.</p>}
+      <Button onClick={start} disabled={step === 'connecting' || !isLoaded || !!sdkError} className="w-full gap-2">{step === 'connecting' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FaWhatsapp className="h-4 w-4" />}{step === 'connecting' ? 'Concluindo conexão...' : 'Conectar com a Meta'}</Button>
+      <p className="text-center text-xs text-muted-foreground">A autorização acontece em uma janela segura da Meta.</p>
+    </>}
+  </div>
 }

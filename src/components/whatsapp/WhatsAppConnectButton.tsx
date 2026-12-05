@@ -24,6 +24,8 @@ export function WhatsAppConnectButton({
   const { t } = useTranslation()
   const compactBox = variant === 'compact'
 
+  if (currentStatus === 'pending') return <div className="rounded-lg border bg-muted/30 p-4 text-sm">A conexão está em configuração. Mantenha o WhatsApp Business aberto. Se ela não for concluída, entre em contato com o suporte.</div>
+
   if (currentStatus === 'connected') {
     return (
       <div className={cn('rounded-lg bg-primary/5 p-4 space-y-2', compactBox && 'p-3 text-sm', className)}>

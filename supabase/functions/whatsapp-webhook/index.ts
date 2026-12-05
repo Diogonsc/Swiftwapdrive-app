@@ -4,6 +4,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { assertAutomationAllowed, logAutomationSkip } from '../_shared/automationPolicy.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { readHistoryResult } from '../_shared/coexistence.ts'
 
 async function validateMetaSignature(
   rawBody: string,
@@ -113,7 +114,46 @@ Deno.serve(async (req) => {
 
     for (const change of changes) {
       const value = change.value as Record<string, unknown> | undefined
-      if (!value || change.field !== 'messages') continue
+      if (!value) continue
+      if (change.field === 'account_update' && ['PARTNER_REMOVED', 'ACCOUNT_OFFBOARDED'].includes(String(value.event))) {
+        const info = value.waba_info as Record<string, unknown> | undefined
+        const wabaId = (info?.waba_id || entry.id) as string | undefined
+        if (wabaId) {
+          const { error } = await supabase.from('whatsapp_connections').update({ status: 'disconnected' }).eq('meta_waba_id', wabaId).in('status', ['connected', 'pending'])
+          if (error) return new Response('Temporary error', { status: 500 })
+        }
+        continue
+      }
+      if (change.field === 'history') {
+        const meta = value.metadata as Record<string, unknown> | undefined
+        const phoneId = meta?.phone_number_id as string | undefined
+        const historyOutcome = readHistoryResult(value)
+        if (phoneId && historyOutcome) {
+          const { data: connection, error: findError } = await supabase.from('whatsapp_connections').select('id').eq('meta_phone_number_id', phoneId).in('status', ['pending', 'connected']).maybeSingle()
+          if (findError) return new Response('Temporary error', { status: 500 })
+          if (connection) {
+            const historyResult = historyOutcome.result
+            const { data: setup, error } = await supabase.from('whatsapp_coexistence_setup')
+              .update({ history_result: historyResult, history_progress: historyOutcome.progress, error_code: historyOutcome.errorCode, updated_at: new Date().toISOString() })
+              .eq('connection_id', connection.id).eq('history_result', 'waiting').select('contacts_state, history_state').maybeSingle()
+            if (error) return new Response('Temporary error', { status: 500 })
+            if (historyResult === 'failed' && setup) {
+              const { error: statusError } = await supabase.from('whatsapp_connections').update({ status: 'error' }).eq('id', connection.id).eq('status', 'pending')
+              if (statusError) return new Response('Temporary error', { status: 500 })
+            } else {
+              const { data: state, error: stateError } = await supabase.from('whatsapp_coexistence_setup').select('contacts_state, history_state, history_result').eq('connection_id', connection.id).maybeSingle()
+              if (stateError) return new Response('Temporary error', { status: 500 })
+              if (state && ['complete', 'declined'].includes(state.history_result) && state.contacts_state === 'accepted' && state.history_state === 'accepted') {
+                const { error: statusError } = await supabase.from('whatsapp_connections').update({ status: 'connected', connected_at: new Date().toISOString() }).eq('id', connection.id).eq('status', 'pending')
+                if (statusError) return new Response('Temporary error', { status: 500 })
+              }
+            }
+          }
+        }
+        continue
+      }
+      // SwiftWapDrive does not keep chat history, contacts or outgoing messages.
+      if (change.field !== 'messages') continue
 
       const messages = Array.isArray(value.messages)
         ? (value.messages as Record<string, unknown>[])
@@ -229,12 +269,6 @@ Deno.serve(async (req) => {
           .single()
 
         if (!mediaFile) continue
-
-        await supabase
-          .from('whatsapp_connections')
-          .update({ status: 'connected', connected_at: timestamp })
-          .eq('id', activeConnection.id)
-          .eq('status', 'pending')
 
         try {
           await supabase.functions.invoke('process-media', {

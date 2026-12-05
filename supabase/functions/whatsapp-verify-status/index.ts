@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: connectionData } = await supabaseAdmin
       .from("whatsapp_connections")
-      .select("id, meta_phone_number_id")
+      .select("id, meta_phone_number_id, status")
       .eq("user_id", user.id)
       .in("status", ["connected", "pending"])
       .order("created_at", { ascending: true })
@@ -122,14 +122,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    await supabaseAdmin
-      .from("whatsapp_connections")
-      .update({
-        status: "connected",
-        connected_at: new Date().toISOString(),
-      })
-      .eq("id", connectionData?.id);
-
+    // A successful Graph lookup does not prove that onboarding finished.
     return json({
       success: true,
       display_phone_number: data.display_phone_number,

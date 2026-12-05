@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
 import {
   Dialog,
@@ -36,8 +38,27 @@ export function OnboardingWizard({
   onConnectGoogleDrive,
 }: OnboardingWizardProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const [testStartedAt, setTestStartedAt] = useState<string | null>(null);
+  const [testStatus, setTestStatus] = useState<"waiting" | "pending" | "completed" | "failed">("waiting");
+
   const [currentStep, setCurrentStep] = useState(0);
   const [whatsappJustConnected, setWhatsappJustConnected] = useState(false);
+
+  useEffect(() => {
+    if (!open || currentStep !== 2 || !testStartedAt || !user?.id) return;
+    let active = true;
+    const check = async () => {
+      const { data, error } = await supabase.from("media_files").select("status").eq("user_id", user.id).gte("received_at", testStartedAt).order("received_at", { ascending: false }).limit(1).maybeSingle();
+      if (!active || error || !data) return;
+      if (data.status === "completed") setTestStatus("completed");
+      else if (data.status === "failed" || data.status === "error") setTestStatus("failed");
+      else setTestStatus("pending");
+    };
+    void check();
+    const interval = setInterval(check, 5000);
+    return () => { active = false; clearInterval(interval); };
+  }, [open, currentStep, testStartedAt, user?.id]);
 
   const STEPS = [
     {
@@ -177,9 +198,14 @@ export function OnboardingWizard({
                   </p>
                 </div>
 
-                <Button variant="outline" className="w-full" onClick={onClose}>
-                  {t("onboarding.finish")}
-                </Button>
+                {!testStartedAt ? <Button className="w-full" disabled={!isWhatsAppDone || !googleDriveConnected} onClick={() => { setTestStatus("waiting"); setTestStartedAt(new Date().toISOString()); }}>Começar teste</Button> : <div role="status" className="rounded-lg border p-4 text-sm">
+                  {testStatus === "waiting" && "Aguardando arquivo. Envie uma imagem ou documento de outro número para seu WhatsApp Business."}
+                  {testStatus === "pending" && "Arquivo recebido. Estamos enviando ao Google Drive."}
+                  {testStatus === "completed" && "Um arquivo recebido após o início do teste foi salvo no Google Drive."}
+                  {testStatus === "failed" && "O arquivo chegou, mas não foi salvo. Confira os registros ou entre em contato com o suporte."}
+                </div>}
+                {!isWhatsAppDone || !googleDriveConnected ? <p className="text-sm text-muted-foreground">Conecte o WhatsApp e o Google Drive antes de iniciar o teste.</p> : null}
+                <Button variant="outline" className="w-full" onClick={onClose}>{t("onboarding.finish")}</Button>
               </div>
             )}
           </div>

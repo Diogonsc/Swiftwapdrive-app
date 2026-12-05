@@ -1,0 +1,62 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WhatsAppEmbeddedSignup } from '@/components/whatsapp/WhatsAppEmbeddedSignup'
+
+const invoke = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/useFacebookSDK', () => ({ useFacebookSDK: () => ({ isLoaded: true, error: null }) }))
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }))
+
+describe('conexão WhatsApp', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_META_APP_ID', '123')
+    vi.stubEnv('VITE_META_CONFIG_ID', '456')
+    invoke.mockReset()
+    invoke.mockResolvedValue({ data: { success: true, display_phone_number: '+55 11 99999-9999' }, error: null })
+  })
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
+
+  it('informa que a conexão do aplicativo Business ainda está em preparação', () => {
+    render(<WhatsAppEmbeddedSignup />)
+    expect(screen.getByText(/está em preparação/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /conectar com a meta/i })).not.toBeInTheDocument()
+  })
+
+  it('orienta sobre o PIN antes de autorizar um número novo', () => {
+    render(<WhatsAppEmbeddedSignup />)
+    fireEvent.click(screen.getByRole('button', { name: /tenho um número novo/i }))
+    expect(screen.getByLabelText(/pin de seis dígitos/i)).toBeInTheDocument()
+    expect(screen.getByText(/guarde este PIN/i)).toBeInTheDocument()
+  })
+
+  it('aguarda os dados da Meta mesmo quando o código chega primeiro', async () => {
+    let callback: (response: { authResponse?: { code?: string } }) => void = () => {}
+    window.FB = { init: vi.fn(), login: vi.fn((cb) => { callback = cb }) }
+    const success = vi.fn()
+    render(<WhatsAppEmbeddedSignup onSuccess={success} />)
+    fireEvent.click(screen.getByRole('button', { name: /tenho um número novo/i }))
+    fireEvent.change(screen.getByLabelText(/pin de seis dígitos/i), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
+    callback({ authResponse: { code: 'authorization-code' } })
+    expect(invoke).not.toHaveBeenCalled()
+    window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { phone_number_id: '111', waba_id: '222' } }) }))
+    await waitFor(() => expect(success).toHaveBeenCalled())
+    expect(invoke).toHaveBeenCalledWith('meta-embedded-signup', { body: { code: 'authorization-code', phoneNumberId: '111', wabaId: '222', signupType: 'cloud_api', pin: '123456' } })
+  })
+  it('mantém a coexistência pendente até confirmação da sincronização', async () => {
+    vi.stubEnv('VITE_META_COEXISTENCE_ENABLED', 'true')
+    invoke.mockResolvedValue({ data: { success: true, status: 'pending' }, error: null })
+    let callback: (response: { authResponse?: { code?: string } }) => void = () => {}
+    const login = vi.fn((cb) => { callback = cb })
+    window.FB = { init: vi.fn(), login }
+    const success = vi.fn()
+    render(<WhatsAppEmbeddedSignup onSuccess={success} />)
+    fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
+    expect(login.mock.calls[0][1].extras.featureType).toBe('whatsapp_business_app_onboarding')
+    window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { phone_number_id: '111', waba_id: '222' } }) }))
+    callback({ authResponse: { code: 'code' } })
+    await waitFor(() => expect(screen.getByText(/Meta está sincronizando/i)).toBeInTheDocument())
+    expect(success).not.toHaveBeenCalled()
+    expect(invoke.mock.calls[0][1].body.signupType).toBe('business_app')
+  })
+
+})

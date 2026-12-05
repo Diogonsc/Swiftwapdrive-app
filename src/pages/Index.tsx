@@ -435,7 +435,7 @@ const Index = () => {
       <OnboardingWizard
         open={showOnboarding}
         onClose={() => setShowOnboarding(false)}
-        whatsappConfigured={whatsappStatus === "connected" || whatsappStatus === "pending"}
+        whatsappConfigured={whatsappStatus === "connected"}
         googleDriveConnected={googleDriveStatus === "connected"}
         onConnectGoogleDrive={handleConnectGoogleDrive}
       />
@@ -455,7 +455,7 @@ const Index = () => {
         <div className="mb-8 animate-fade-in min-w-0">
           <SetupProgress
             accountCreated={true}
-            whatsappConfigured={whatsappStatus === "connected" || whatsappStatus === "pending"}
+            whatsappConfigured={whatsappStatus === "connected"}
             googleDriveConnected={googleDriveStatus === "connected"}
             firstMediaSent={metrics.totalFiles > 0}
             onConnectGoogleDrive={handleConnectGoogleDrive}

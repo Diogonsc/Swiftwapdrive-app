@@ -1,3 +1,4 @@
+import { WhatsAppConnectionGuide } from '@/components/whatsapp/WhatsAppConnectionGuide'
 import { useTranslation } from 'react-i18next'
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,8 @@ export default function Help() {
             {t('help.subtitle')}
           </p>
         </div>
+
+        <WhatsAppConnectionGuide />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>

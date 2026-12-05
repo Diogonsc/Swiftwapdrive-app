@@ -136,8 +136,7 @@ export function WhatsAppStatusDetails({
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {/* TODO: i18n — texto longo de conexão Meta */}
-              Conecte seu WhatsApp Business com a API oficial da Meta (token permanente + Phone Number ID).
-              Suas mídias continuam sendo recebidas no mesmo número dos seus clientes.
+              Conecte seu número pela Meta e siga as instruções para receber arquivos no Google Drive.
             </p>
             <WhatsAppConnectButton
               onSuccess={onWhatsAppConnected}
