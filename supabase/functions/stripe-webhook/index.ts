@@ -3,6 +3,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { getRenewalPeriodStart } from '../_shared/billingPeriod.ts'
 
 const PRICE_TO_PLAN: Record<
   string,
@@ -139,10 +140,9 @@ Deno.serve(async (req: Request) => {
         plan_price: planData.plan_price,
         monthly_file_limit: planData.monthly_file_limit,
         monthly_extraction_limit: planData.monthly_extraction_limit,
-        files_used_current_month: 0,
-        extractions_used_current_month: 0,
         overage_enabled: true,
         status: 'active',
+        payment_status: 'active',
         is_active: true,
         updated_at: new Date().toISOString(),
       },
@@ -164,9 +164,9 @@ Deno.serve(async (req: Request) => {
       )
       const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
       const overageItem = stripeSubscription.items.data.find(
-        item => item.price.id === overagePriceId
+        (item: { price: { id: string } }) => item.price.id === overagePriceId
       )
-      await supabase.from('subscriptions').update({
+      const { error: stripeDetailsError } = await supabase.from('subscriptions').update({
         stripe_subscription_id: stripeSubscription.id,
         stripe_customer_id: stripeSubscription.customer as string,
         overage_subscription_item_id: overageItem?.id ?? null,
@@ -174,6 +174,11 @@ Deno.serve(async (req: Request) => {
         current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
         current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
       }).eq('user_id', supabaseUserId)
+      if (stripeDetailsError) throw new Error('Failed to save Stripe subscription details')
+      const { error: initialPeriodError } = await supabase.from('subscriptions').update({
+        usage_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+      }).eq('user_id', supabaseUserId).is('usage_period_start', null)
+      if (initialPeriodError) throw new Error('Failed to initialize usage period')
     }
 
     return new Response(JSON.stringify({ received: true }), {
@@ -184,13 +189,20 @@ Deno.serve(async (req: Request) => {
 
   if (event.type === 'invoice.paid') {
     const invoice = event.data.object as Stripe.Invoice
-    const customerId = invoice.customer as string
     const subscriptionId = invoice.subscription as string | null
 
     if (!subscriptionId) {
       return new Response(JSON.stringify({ received: true }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Upgrades and other mid-cycle invoices must not reset usage.
+    const periodStart = getRenewalPeriodStart(invoice)
+    if (!periodStart) {
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
@@ -203,26 +215,32 @@ Deno.serve(async (req: Request) => {
       .update({
         files_used_current_month: 0,
         extractions_used_current_month: 0,
+        usage_period_start: periodStart,
         current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
         current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
         updated_at: new Date().toISOString(),
       })
-      .eq('stripe_customer_id', customerId)
+      .eq('stripe_subscription_id', subscriptionId)
+      .or(`usage_period_start.is.null,usage_period_start.lt.${periodStart}`)
 
     if (resetError) {
       console.error('invoice.paid: erro ao resetar contador:', resetError)
+      return new Response(JSON.stringify({ error: 'Failed to update billing period' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
   }
 
   if (event.type === 'customer.subscription.updated') {
     const sub = event.data.object as Stripe.Subscription
     const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
-    const overageItem = sub.items.data.find(item => item.price.id === overagePriceId)
+    const overageItem = sub.items.data.find((item: { price: { id: string } }) => item.price.id === overagePriceId)
 
-    await supabase
+    const { error: updateError } = await supabase
       .from('subscriptions')
       .update({
         status: sub.status === 'active' ? 'active' : sub.status,
+        payment_status: sub.status,
         is_active: sub.status === 'active',
         current_period_start: new Date(sub.current_period_start * 1000).toISOString(),
         current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
@@ -230,20 +248,23 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       })
       .eq('stripe_subscription_id', sub.id)
+    if (updateError) throw new Error('Failed to update Stripe subscription')
   }
 
   if (event.type === 'customer.subscription.deleted') {
     const sub = event.data.object as Stripe.Subscription
 
-    await supabase
+    const { error: deleteError } = await supabase
       .from('subscriptions')
       .update({
         status: 'canceled',
+        payment_status: 'canceled',
         is_active: false,
         manually_disabled: false,
         updated_at: new Date().toISOString(),
       })
       .eq('stripe_subscription_id', sub.id)
+    if (deleteError) throw new Error('Failed to cancel Stripe subscription')
   }
 
   // Demais eventos (não listados em HANDLED_STRIPE_EVENTS): acknowledge
