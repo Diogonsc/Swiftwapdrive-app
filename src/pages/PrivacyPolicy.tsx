@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Shield } from "@/lib/icons";
 
 export default function PrivacyPolicy() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-background">
@@ -25,9 +25,6 @@ export default function PrivacyPolicy() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {t("legal.privacy.title")}
               </h1>
-              <p className="text-muted-foreground">
-                {t("legal.lastUpdated")} {new Date().toLocaleDateString(i18n.language?.startsWith("en") ? "en-US" : "pt-BR")}
-              </p>
             </div>
           </div>
         </div>
@@ -133,7 +130,7 @@ export default function PrivacyPolicy() {
                 suas informações, incluindo:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li>Criptografia de tokens de acesso em repouso.</li>
+                <li>Acesso às credenciais das integrações restrito ao backend autorizado.</li>
                 <li>Comunicação via HTTPS/TLS.</li>
                 <li>Row Level Security (RLS) no banco de dados para isolamento de dados.</li>
                 <li>
@@ -150,10 +147,9 @@ export default function PrivacyPolicy() {
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
-                Mantemos seus dados enquanto sua conta estiver ativa. Os arquivos de mídia
-                são processados e enviados diretamente ao seu Google Drive — não armazenamos
-                cópias permanentes. Logs de sincronização são retidos por até 90 dias para
-                fins de suporte.
+                Os arquivos de mídia são processados e enviados ao seu Google Drive. O serviço
+                mantém metadados e logs de sincronização para operação e suporte. Para solicitar
+                informações sobre retenção ou exclusão dos seus dados, entre em contato conosco.
               </p>
             </CardContent>
           </Card>
@@ -192,8 +188,8 @@ export default function PrivacyPolicy() {
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
-                Se você tiver dúvidas sobre esta Política de Privacidade, entre em contato
-                conosco através do e-mail de suporte disponível nas configurações do aplicativo.
+                Para dúvidas ou solicitações sobre seus dados, escreva para{' '}
+                <a href="mailto:diogos.nascimento@outlook.com">diogos.nascimento@outlook.com</a>.
               </p>
             </CardContent>
           </Card>

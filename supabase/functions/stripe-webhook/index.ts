@@ -41,6 +41,7 @@ const PRICE_TO_PLAN: Record<
 /** Eventos Stripe tratados por este webhook (configurar os mesmos no Dashboard) */
 const HANDLED_STRIPE_EVENTS = [
   'checkout.session.completed',
+  'checkout.session.async_payment_succeeded',
   'invoice.paid',
   'customer.subscription.updated',
   'customer.subscription.deleted',
@@ -99,8 +100,13 @@ Deno.serve(async (req: Request) => {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-  if (event.type === 'checkout.session.completed') {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = event.data.object as Stripe.Checkout.Session
+    if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') {
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     const supabaseUserId = session.metadata?.supabase_user_id
 
     if (!supabaseUserId) {

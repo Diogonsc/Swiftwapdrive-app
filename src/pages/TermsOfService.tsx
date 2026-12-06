@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, FileText } from "@/lib/icons";
 
 export default function TermsOfService() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-background">
@@ -25,9 +25,6 @@ export default function TermsOfService() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {t("legal.terms.title")}
               </h1>
-              <p className="text-muted-foreground">
-                {t("legal.lastUpdated")} {new Date().toLocaleDateString(i18n.language?.startsWith("en") ? "en-US" : "pt-BR")}
-              </p>
             </div>
           </div>
         </div>
@@ -202,7 +199,7 @@ export default function TermsOfService() {
               <p>
                 Podemos suspender ou encerrar seu acesso ao Serviço imediatamente,
                 sem aviso prévio, por qualquer motivo, incluindo violação destes Termos.
-                Você pode encerrar sua conta a qualquer momento através das configurações.
+                Você pode solicitar o encerramento da conta entrando em contato com o suporte.
               </p>
               <p className="mt-4">
                 Após o encerramento, seu direito de usar o Serviço cessará imediatamente.
@@ -245,9 +242,8 @@ export default function TermsOfService() {
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
-                Se você tiver dúvidas sobre estes Termos de Serviço, entre em contato
-                conosco através do e-mail de suporte disponível nas configurações do
-                aplicativo.
+                Se você tiver dúvidas sobre estes Termos de Serviço, entre em contato pelo e-mail{' '}
+                <a href="mailto:diogos.nascimento@outlook.com">diogos.nascimento@outlook.com</a>.
               </p>
             </CardContent>
           </Card>
