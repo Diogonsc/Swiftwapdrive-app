@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { assertAutomationAllowed, logAutomationSkip } from '../_shared/automationPolicy.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { readHistoryResult } from '../_shared/coexistence.ts'
+import { invokeProcessMedia } from '../_shared/invokeProcessMedia.ts'
 
 async function validateMetaSignature(
   rawBody: string,
@@ -271,11 +272,28 @@ Deno.serve(async (req) => {
         if (!mediaFile) continue
 
         try {
-          await supabase.functions.invoke('process-media', {
-            body: { mediaFileId: mediaFile.id },
-          })
+          const response = await invokeProcessMedia(
+            Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, mediaFile.id,
+          )
+          if (!response.ok) {
+            console.error('[WEBHOOK] Processador recusou a solicitação:', response.status)
+            const message = 'Não foi possível iniciar o processamento. Tente reprocessar o arquivo.'
+            await supabase.from('media_files').update({ status: 'failed', error_message: message })
+              .eq('id', mediaFile.id).eq('status', 'pending')
+            await supabase.from('sync_logs').insert({
+              user_id: activeConnection.user_id, media_file_id: mediaFile.id,
+              action: 'process_dispatch_failed', status: 'failed', message,
+              metadata: { http_status: response.status }, source: 'whatsapp-webhook',
+            })
+          }
         } catch (err) {
-          console.error('[WEBHOOK] process-media error:', err)
+          // A network timeout may occur after processing started: don't automatically retry it.
+          console.error('[WEBHOOK] Falha de comunicação com processador:', (err as Error).name)
+          await supabase.from('sync_logs').insert({
+            user_id: activeConnection.user_id, media_file_id: mediaFile.id,
+            action: 'process_dispatch_uncertain', status: 'failed',
+            message: 'Não foi possível confirmar o início do processamento.', source: 'whatsapp-webhook',
+          })
         }
       }
     }
