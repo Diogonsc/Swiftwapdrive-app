@@ -317,11 +317,6 @@ export default function Settings() {
         .from("whatsapp_connections")
         .update({
           status: "disconnected",
-          meta_phone_number_id: null,
-          meta_waba_id: null,
-          meta_token_expires_at: null,
-          meta_webhook_verify_token: null,
-          connected_at: null,
         })
         .eq("id", connectionId);
       if (error) throw error;
