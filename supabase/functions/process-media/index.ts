@@ -620,6 +620,7 @@ Deno.serve(async (req) => {
 
   const startTime = Date.now();
   let mediaFileId: string | null = null;
+  let claimed = false;
 
   try {
     const body = await req.json();
@@ -637,21 +638,30 @@ Deno.serve(async (req) => {
 
     if (fetchError || !media) throw new Error("Arquivo não encontrado");
 
-    if (media.status === "processing") {
+    if (!["pending", "failed"].includes(media.status)) {
       return new Response(
-        JSON.stringify({ success: true, message: "Arquivo já em processamento" }),
+        JSON.stringify({ success: true, message: "Arquivo não está disponível para processamento" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    await supabase
+    const { data: claimedMedia, error: claimError } = await supabase
       .from("media_files")
       .update({
         status: "processing",
         error_message: null,
         last_attempt_at: new Date().toISOString(),
       })
-      .eq("id", mediaFileId);
+      .eq("id", mediaFileId)
+      .eq("status", media.status)
+      .select("id")
+      .maybeSingle();
+    if (claimError) throw claimError;
+    if (!claimedMedia) {
+      return new Response(JSON.stringify({ success: true, message: "Arquivo já foi assumido por outro processamento" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    claimed = true;
 
     const userId = media.user_id as string;
     if (!userId) throw new Error("Arquivo sem usuário associado");
@@ -859,7 +869,7 @@ Deno.serve(async (req) => {
       targetFolderId,
     );
 
-    await supabase
+    const { error: completionError } = await supabase
       .from("media_files")
       .update({
         status: "completed",
@@ -874,6 +884,8 @@ Deno.serve(async (req) => {
         error_message: null,
       })
       .eq("id", mediaFileId);
+    if (completionError) throw completionError;
+    claimed = false;
 
     // Atualiza root_folder_id na google_drive_accounts se ainda não estiver salvo
     if (googleAccount.source === "multi" && accountRow.id && !accountRow.root_folder_id) {
@@ -937,7 +949,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error("[ERROR]", err);
 
-    if (mediaFileId) {
+    if (mediaFileId && claimed) {
       const { data: currentMedia } = await supabase
         .from("media_files")
         .select("retry_count, user_id")

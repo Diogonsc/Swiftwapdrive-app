@@ -1,9 +1,8 @@
-/// <reference types="https://deno.land/x/supabase_edge_runtime@v1.70.0/types/global.d.ts" />
-
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { checkRateLimit } from "../_shared/rateLimit.ts";
+import { invokeProcessMedia } from "../_shared/invokeProcessMedia.ts";
 
 /* =========================
    ENV
@@ -71,6 +70,10 @@ serve(async (req) => {
     const isStaleProcessing =
       media.status === "processing" && lastAttemptTs > 0 && Date.now() - lastAttemptTs > processingStaleMs;
 
+    if (media.status === "completed") {
+      return new Response(JSON.stringify({ success: true, message: "Arquivo já foi salvo no Google Drive" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if (media.status === "skipped") {
       return new Response(
         JSON.stringify({
@@ -93,21 +96,27 @@ serve(async (req) => {
     }
 
     // Reset state and delegate all processing logic to process-media
-    await supabase
+    let resetQuery = supabase
       .from("media_files")
       .update({
         status: "pending",
         error_message: null,
         is_permanent_failure: false,
       })
-      .eq("id", mediaFileId);
+      .eq("id", mediaFileId)
+      .eq("user_id", user.id)
+      .eq("status", media.status);
+    if (media.last_attempt_at) resetQuery = resetQuery.eq("last_attempt_at", media.last_attempt_at);
+    const { data: reset, error: resetError } = await resetQuery.select("id").maybeSingle();
+    if (resetError) throw resetError;
+    if (!reset) {
+      return new Response(JSON.stringify({ success: true, message: "O estado do arquivo mudou; atualize a página" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
-    const { error: invokeError } = await supabase.functions.invoke("process-media", {
-      body: { mediaFileId },
-    });
-
-    if (invokeError) {
-      throw new Error(invokeError.message || "Falha ao disparar reprocessamento");
+    const response = await invokeProcessMedia(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, mediaFileId);
+    if (!response.ok) {
+      throw new Error(`Falha ao reprocessar arquivo (${response.status})`);
     }
 
     return new Response(
