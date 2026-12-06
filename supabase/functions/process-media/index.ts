@@ -85,6 +85,10 @@ async function resolveMetaCredentials(media: Record<string, unknown>): Promise<{
   const whatsappConnectionId = media.whatsapp_connection_id as string | null
 
   if (whatsappConnectionId) {
+    const { data: connection, error: connectionError } = await supabase
+      .from('whatsapp_connections').select('id')
+      .eq('id', whatsappConnectionId).eq('user_id', media.user_id as string).maybeSingle()
+    if (connectionError || !connection) throw new Error('A conexão WhatsApp não pertence ao dono do arquivo.')
     const { data } = await supabase
       .from('whatsapp_connection_secrets')
       .select('meta_access_token')
@@ -94,6 +98,7 @@ async function resolveMetaCredentials(media: Record<string, unknown>): Promise<{
     if (data?.meta_access_token) {
       return { accessToken: data.meta_access_token as string }
     }
+    throw new Error('Token de acesso Meta não encontrado. Reconecte o WhatsApp.')
   }
 
   const accessToken = Deno.env.get('META_ACCESS_TOKEN')
@@ -403,8 +408,10 @@ async function resolveGoogleAccount(media: Record<string, unknown>) {
       .from("google_drive_accounts")
       .select("*")
       .eq("id", explicitGoogleAccountId)
+      .eq("user_id", userId)
       .maybeSingle();
     if (data) return { source: "multi", row: data };
+    throw new Error("A conta Google vinculada não pertence ao dono do arquivo.");
   }
 
   if (whatsappConnectionId) {
@@ -439,8 +446,10 @@ async function resolveGoogleAccount(media: Record<string, unknown>) {
         .from("google_drive_accounts")
         .select("*")
         .eq("id", routedGoogleAccountId)
+        .eq("user_id", userId)
         .maybeSingle();
       if (data) return { source: "multi", row: data };
+      throw new Error("A conta Google da regra não pertence ao dono do arquivo.");
     }
   }
 
@@ -585,7 +594,12 @@ Deno.serve(async (req) => {
     });
   }
 
-  const isInternalCall = authHeader.slice(7) === SUPABASE_SERVICE_ROLE_KEY;
+  const bearer = authHeader.slice(7);
+  let isInternalCall = bearer === SUPABASE_SERVICE_ROLE_KEY;
+  if (!isInternalCall) {
+    const { data: matchesRecoveryKey, error } = await supabase.rpc('is_recovery_service_key', { candidate: bearer });
+    isInternalCall = !error && matchesRecoveryKey === true;
+  }
   let user: { id: string } | null = null;
   if (!isInternalCall) {
     const userClient = createClient(

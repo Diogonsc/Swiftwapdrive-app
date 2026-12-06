@@ -66,8 +66,10 @@ async function resolveGoogleAccount(
       .from("google_drive_accounts")
       .select("*")
       .eq("id", explicitGoogleAccountId)
+      .eq("user_id", userId)
       .maybeSingle();
     if (data) return { source: "multi", row: data };
+    throw new Error("A conta Google vinculada não pertence ao dono do arquivo.");
   }
 
   if (whatsappConnectionId) {
@@ -102,8 +104,10 @@ async function resolveGoogleAccount(
         .from("google_drive_accounts")
         .select("*")
         .eq("id", routedGoogleAccountId)
+        .eq("user_id", userId)
         .maybeSingle();
       if (data) return { source: "multi", row: data };
+      throw new Error("A conta Google da regra não pertence ao dono do arquivo.");
     }
   }
 
