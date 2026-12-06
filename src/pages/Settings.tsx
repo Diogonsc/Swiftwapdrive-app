@@ -341,8 +341,6 @@ export default function Settings() {
         .from("google_drive_accounts")
         .update({
           status: "disconnected",
-          access_token: null,
-          refresh_token: null,
           token_expires_at: null,
           connected_at: null,
         })

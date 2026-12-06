@@ -341,7 +341,6 @@ Deno.serve(async (req: Request) => {
 
       return new Response(JSON.stringify({ 
         success: true,
-        accessToken: tokens.access_token,
         expiresAt,
       }), {
         status: 200,
