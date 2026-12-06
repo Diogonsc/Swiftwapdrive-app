@@ -10,3 +10,7 @@ export function getRenewalPeriodStart(invoice: InvoicePeriod): string | null {
   if (!cycleLine?.period?.start) throw new Error('Invoice has no subscription billing period');
   return new Date(cycleLine.period.start * 1000).toISOString();
 }
+
+export function isCheckoutPaymentConfirmed(status: string | null | undefined): boolean {
+  return status === 'paid' || status === 'no_payment_required';
+}

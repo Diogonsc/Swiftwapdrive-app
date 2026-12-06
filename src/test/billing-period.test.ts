@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getRenewalPeriodStart } from '../../supabase/functions/_shared/billingPeriod';
+import { getRenewalPeriodStart, isCheckoutPaymentConfirmed } from '../../supabase/functions/_shared/billingPeriod';
 
 describe('subscription usage periods', () => {
   it('uses the non-prorated renewal period, even when the invoice contains other items', () => {
@@ -13,5 +13,10 @@ describe('subscription usage periods', () => {
   });
   it('rejects a renewal without a usable period', () => {
     expect(() => getRenewalPeriodStart({ billing_reason: 'subscription_cycle', lines: { data: [] } })).toThrow();
+  });
+  it('does not activate checkout while payment is pending', () => {
+    expect(isCheckoutPaymentConfirmed('unpaid')).toBe(false);
+    expect(isCheckoutPaymentConfirmed('paid')).toBe(true);
+    expect(isCheckoutPaymentConfirmed('no_payment_required')).toBe(true);
   });
 });

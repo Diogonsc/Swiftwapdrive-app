@@ -3,7 +3,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { getCorsHeaders } from '../_shared/cors.ts'
-import { getRenewalPeriodStart } from '../_shared/billingPeriod.ts'
+import { getRenewalPeriodStart, isCheckoutPaymentConfirmed } from '../_shared/billingPeriod.ts'
 
 const PRICE_TO_PLAN: Record<
   string,
@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
 
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = event.data.object as Stripe.Checkout.Session
-    if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') {
+    if (!isCheckoutPaymentConfirmed(session.payment_status)) {
       return new Response(JSON.stringify({ received: true }), {
         status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
