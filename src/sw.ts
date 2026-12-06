@@ -29,7 +29,7 @@ self.addEventListener("push", (event) => {
       tag: "swiftwapdrive-file-saved",
       renotify: true,
       data: { url: data.url || "/" },
-    }),
+    } as NotificationOptions & { renotify: boolean }),
   );
 });
 

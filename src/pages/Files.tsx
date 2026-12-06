@@ -321,7 +321,7 @@ export default function Files() {
     return labels;
   }, [t]);
 
-  const handleExportDocuments = async (format: "csv" | "xlsx") => {
+  const handleExportDocuments = async (exportFormat: "csv" | "xlsx") => {
     if (!user) return;
     setIsExporting(true);
     try {
@@ -383,7 +383,7 @@ export default function Files() {
 
       if (isFinancialOnly) {
         const headers = financialReceiptHeaders(t);
-        if (format === "csv") {
+        if (exportFormat === "csv") {
           const csv = buildFinancialReceiptsCsv(exportRows, headers, locale);
           downloadCsv(`comprovantes_${suffix}.csv`, csv);
         } else {
@@ -395,7 +395,7 @@ export default function Files() {
         }
       } else {
         const headers = genericDocumentHeaders(t, exportCategory ?? "all");
-        if (format === "csv") {
+        if (exportFormat === "csv") {
           const csv = buildGenericDocumentsCsv(exportRows, headers, categoryLabels, locale);
           downloadCsv(`documentos_${suffix}.csv`, csv);
         } else {

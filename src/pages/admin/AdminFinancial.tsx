@@ -105,7 +105,7 @@ export default function AdminFinancial() {
 
   const { data: customersPage, isLoading, refetch } = useQuery({
     queryKey: ["admin-financial-customers"],
-    queryFn: fetchFinancialCustomers,
+    queryFn: () => fetchFinancialCustomers(),
   });
   const customers = customersPage?.data;
 

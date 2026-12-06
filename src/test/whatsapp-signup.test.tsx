@@ -52,12 +52,12 @@ describe('conexão WhatsApp', () => {
     vi.stubEnv('VITE_META_COEXISTENCE_ENABLED', 'true')
     invoke.mockResolvedValue({ data: { success: true, status: 'pending' }, error: null })
     let callback: (response: { authResponse?: { code?: string } }) => void = () => {}
-    const login = vi.fn((cb) => { callback = cb })
+    const login = vi.fn((cb, _options?: { extras?: { featureType?: string } }) => { callback = cb })
     window.FB = { init: vi.fn(), login }
     const success = vi.fn()
     render(<WhatsAppEmbeddedSignup onSuccess={success} />)
     fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
-    expect(login.mock.calls[0][1].extras.featureType).toBe('whatsapp_business_app_onboarding')
+    expect(login.mock.calls[0][1]?.extras?.featureType).toBe('whatsapp_business_app_onboarding')
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { phone_number_id: '111', waba_id: '222' } }) }))
     callback({ authResponse: { code: 'code' } })
     await waitFor(() => expect(screen.getByText(/Meta está sincronizando/i)).toBeInTheDocument())
