@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { extensionFromMime } from '../_shared/mediaExtension.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -310,8 +311,9 @@ function buildFileName(params: {
   senderName: string | null | undefined
   senderPhone: string | null | undefined
   originalFileName: string | null | undefined
+  mimeType: string | null | undefined
 }): string {
-  const { fileType, receivedAt, senderName, senderPhone, originalFileName } = params
+  const { fileType, receivedAt, senderName, senderPhone, originalFileName, mimeType } = params
 
   // 1. Data de recebimento em ISO 8601
   const date = new Date(receivedAt)
@@ -338,7 +340,8 @@ function buildFileName(params: {
     audio: '.bin',
     document: '.bin',
   }
-  let extension = extensionMap[fileType] ?? '.bin'
+  const mimeExtension = extensionFromMime(mimeType)
+  let extension = mimeExtension ? `.${mimeExtension}` : (extensionMap[fileType] ?? '.bin')
   if (originalFileName) {
     const dotIndex = originalFileName.lastIndexOf('.')
     if (dotIndex !== -1 && dotIndex < originalFileName.length - 1) {
@@ -845,6 +848,7 @@ Deno.serve(async (req) => {
       senderName: media.sender_name as string | null,
       senderPhone: media.sender_phone as string | null,
       originalFileName: media.file_name as string | null,
+      mimeType: (media.mime_type || contentType) as string | null,
     })
 
     const { fileId: driveFileId, webViewLink } = await uploadToGoogleDrive(

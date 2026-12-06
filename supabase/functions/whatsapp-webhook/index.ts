@@ -6,6 +6,7 @@ import { assertAutomationAllowed, logAutomationSkip } from '../_shared/automatio
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { readHistoryResult } from '../_shared/coexistence.ts'
 import { invokeProcessMedia } from '../_shared/invokeProcessMedia.ts'
+import { extensionFromMime } from '../_shared/mediaExtension.ts'
 
 async function validateMetaSignature(
   rawBody: string,
@@ -31,19 +32,6 @@ async function validateMetaSignature(
     .join('')
 
   return computed === expectedSig
-}
-
-function getExtensionFromMime(mime: string): string {
-  const map: Record<string, string> = {
-    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
-    'video/mp4': 'mp4', 'video/3gpp': '3gp',
-    'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/amr': 'amr', 'audio/aac': 'aac',
-    'application/pdf': 'pdf', 'application/msword': 'doc',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-    'application/vnd.ms-excel': 'xls',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
-  }
-  return map[mime] || 'bin'
 }
 
 function getFileType(mime: string): 'image' | 'video' | 'audio' | 'document' {
@@ -200,7 +188,7 @@ Deno.serve(async (req) => {
         const metaMediaId = mediaData.id as string
         const mimeType = (mediaData.mime_type as string) || 'application/octet-stream'
         const fileType = getFileType(mimeType)
-        const extension = getExtensionFromMime(mimeType)
+        const extension = extensionFromMime(mimeType) || 'bin'
         const filename = (mediaData.filename as string) ||
           `${fileType}_${messageId}.${extension}`
 
