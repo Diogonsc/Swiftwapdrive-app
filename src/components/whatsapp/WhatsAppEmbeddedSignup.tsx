@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useIsAdmin } from '@/hooks/useIsAdmin'
 import { useFacebookSDK } from '@/hooks/useFacebookSDK'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -24,7 +23,6 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
   const [choice, setChoice] = useState<'existing' | 'new'>('existing')
   const [pin, setPin] = useState('')
   const [step, setStep] = useState<'idle' | 'connecting' | 'pending' | 'success' | 'error'>('idle')
-  const { isAdmin } = useIsAdmin()
   const [pilotEnabled, setPilotEnabled] = useState(false)
   const coexistenceEnabled = import.meta.env.VITE_META_COEXISTENCE_ENABLED === 'true' || pilotEnabled
   const [errorMessage, setErrorMessage] = useState('')
@@ -37,13 +35,12 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
   onSuccessRef.current = onSuccess
 
   useEffect(() => {
-    if (!isAdmin) { setPilotEnabled(false); return }
     let active = true
     void supabase.functions.invoke('meta-embedded-signup', { body: { action: 'capabilities' } }).then(({ data, error }) => {
       if (active) setPilotEnabled(!error && data?.coexistence_enabled === true)
     })
     return () => { active = false }
-  }, [isAdmin])
+  }, [])
 
   completeRef.current = () => {
     if (!code.current || !session.current || submitted.current) return

@@ -158,7 +158,10 @@ Deno.serve(async (req) => {
 
     const body = await req.json()
     const coexistenceEnabled = Deno.env.get('META_COEXISTENCE_ENABLED') === 'true'
-    const pilotEnabled = Deno.env.get('META_COEXISTENCE_PILOT') === 'true' && await isAdminUser(supabase, user.id)
+    const pilotUsers = (Deno.env.get('META_COEXISTENCE_PILOT_USER_IDS') || '')
+      .split(',').map((id) => id.trim()).filter(Boolean)
+    const pilotEnabled = Deno.env.get('META_COEXISTENCE_PILOT') === 'true' &&
+      (pilotUsers.includes(user.id) || await isAdminUser(supabase, user.id))
     if (body.action === 'capabilities') {
       return new Response(JSON.stringify({ coexistence_enabled: coexistenceEnabled || pilotEnabled }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }

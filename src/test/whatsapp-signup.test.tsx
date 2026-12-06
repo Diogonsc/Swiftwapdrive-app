@@ -43,7 +43,7 @@ describe('conexão WhatsApp', () => {
     fireEvent.change(screen.getByLabelText(/pin de seis dígitos/i), { target: { value: '123456' } })
     fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
     callback({ authResponse: { code: 'authorization-code' } })
-    expect(invoke).not.toHaveBeenCalled()
+    expect(invoke).not.toHaveBeenCalledWith('meta-embedded-signup', expect.objectContaining({ body: expect.objectContaining({ code: expect.any(String) }) }))
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH', data: { phone_number_id: '111', waba_id: '222' } }) }))
     await waitFor(() => expect(success).toHaveBeenCalled())
     expect(invoke).toHaveBeenCalledWith('meta-embedded-signup', { body: { code: 'authorization-code', phoneNumberId: '111', wabaId: '222', signupType: 'cloud_api', pin: '123456' } })
@@ -62,7 +62,7 @@ describe('conexão WhatsApp', () => {
     callback({ authResponse: { code: 'code' } })
     await waitFor(() => expect(screen.getByText(/Meta está sincronizando/i)).toBeInTheDocument())
     expect(success).not.toHaveBeenCalled()
-    expect(invoke.mock.calls[0][1].body.signupType).toBe('business_app')
+    expect(invoke).toHaveBeenCalledWith('meta-embedded-signup', expect.objectContaining({ body: expect.objectContaining({ signupType: 'business_app' }) }))
   })
 
   it('atualiza a tela quando a sincronização pendente termina', async () => {
@@ -84,8 +84,7 @@ describe('conexão WhatsApp', () => {
     vi.useRealTimers()
   })
 
-  it('libera o piloto para administrador apenas após confirmação do servidor', async () => {
-    adminState.isAdmin = true
+  it('libera o piloto para usuário autorizado apenas após confirmação do servidor', async () => {
     invoke.mockResolvedValue({ data: { coexistence_enabled: true }, error: null })
     render(<WhatsAppEmbeddedSignup />)
     expect(await screen.findByRole('button', { name: /conectar com a meta/i })).toBeInTheDocument()
