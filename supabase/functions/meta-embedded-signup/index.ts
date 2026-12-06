@@ -157,6 +157,11 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json()
+    const coexistenceEnabled = Deno.env.get('META_COEXISTENCE_ENABLED') === 'true'
+    const pilotEnabled = Deno.env.get('META_COEXISTENCE_PILOT') === 'true' && await isAdminUser(supabase, user.id)
+    if (body.action === 'capabilities') {
+      return new Response(JSON.stringify({ coexistence_enabled: coexistenceEnabled || pilotEnabled }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
 
     // Modo 1: número de telefone (novo fluxo simplificado)
     // Modo 2: código OAuth (Embedded Signup — quando aprovado pela Meta)
@@ -227,7 +232,7 @@ Deno.serve(async (req) => {
       console.log(`[META] Modo Embedded Signup — código OAuth`)
 
       if (signupType !== 'cloud_api' && signupType !== 'business_app') throw new Error('Tipo de conexão inválido.')
-      if (signupType === 'business_app' && Deno.env.get('META_COEXISTENCE_ENABLED') !== 'true') throw new Error('A conexão com o aplicativo WhatsApp Business ainda não está disponível. Entre em contato com o suporte.')
+      if (signupType === 'business_app' && !coexistenceEnabled && !pilotEnabled) throw new Error('A conexão com o aplicativo WhatsApp Business ainda não está disponível. Entre em contato com o suporte.')
       if (!directPhoneId || !directWabaId || !/^\d+$/.test(directPhoneId) || !/^\d+$/.test(directWabaId)) {
         throw new Error('A Meta não retornou os dados do número. Conclua todas as etapas e tente novamente.')
       }

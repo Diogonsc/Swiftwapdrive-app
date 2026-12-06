@@ -4,6 +4,8 @@ import { WhatsAppEmbeddedSignup } from '@/components/whatsapp/WhatsAppEmbeddedSi
 
 const invoke = vi.hoisted(() => vi.fn())
 const queryStatus = vi.hoisted(() => vi.fn())
+const adminState = vi.hoisted(() => ({ isAdmin: false }))
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => adminState }))
 vi.mock('@/hooks/useFacebookSDK', () => ({ useFacebookSDK: () => ({ isLoaded: true, error: null }) }))
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke }, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: queryStatus }) }) }) } }))
 
@@ -11,6 +13,7 @@ describe('conexão WhatsApp', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_META_APP_ID', '123')
     vi.stubEnv('VITE_META_CONFIG_ID', '456')
+    adminState.isAdmin = false
     invoke.mockReset()
     queryStatus.mockReset()
     queryStatus.mockResolvedValue({ data: { status: 'pending' }, error: null })
@@ -79,6 +82,14 @@ describe('conexão WhatsApp', () => {
     expect(success).toHaveBeenCalledWith({ status: 'connected' })
     expect(screen.getByText('Autorização concluída')).toBeInTheDocument()
     vi.useRealTimers()
+  })
+
+  it('libera o piloto para administrador apenas após confirmação do servidor', async () => {
+    adminState.isAdmin = true
+    invoke.mockResolvedValue({ data: { coexistence_enabled: true }, error: null })
+    render(<WhatsAppEmbeddedSignup />)
+    expect(await screen.findByRole('button', { name: /conectar com a meta/i })).toBeInTheDocument()
+    expect(invoke).toHaveBeenCalledWith('meta-embedded-signup', { body: { action: 'capabilities' } })
   })
 
 })

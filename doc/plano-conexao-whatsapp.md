@@ -10,9 +10,9 @@ O PIN configura a verificação em duas etapas do número. Não é armazenado pe
 
 ## WhatsApp Business no celular
 
-O código contém uma implementação inicial protegida por duas configurações: `META_COEXISTENCE_ENABLED=true` no Supabase e `VITE_META_COEXISTENCE_ENABLED=true` no frontend. Ambas devem permanecer desativadas até a homologação e a conferência da aprovação e dos webhooks na Meta. A implementação reconhece o evento específico, solicita as duas sincronizações uma vez e registra o resultado; não importa conversas ou contatos para o produto. É necessário avaliar os requisitos de tratamento e apresentação das mensagens da Meta para este produto antes da ativação, além de validar o comportamento com conta real. Falhas ambíguas exigem análise de suporte; não repita a solicitação automaticamente.
+O código contém uma implementação inicial protegida por duas configurações: `META_COEXISTENCE_ENABLED=true` no Supabase e `VITE_META_COEXISTENCE_ENABLED=true` no frontend. Para homologação restrita, `META_COEXISTENCE_PILOT=true` libera somente usuários administradores; o backend também verifica essa função. As configurações gerais devem permanecer desativadas até a homologação e a conferência da aprovação e dos webhooks na Meta. A implementação reconhece o evento específico, solicita as duas sincronizações uma vez e registra o resultado; não importa conversas ou contatos para o produto. É necessário avaliar os requisitos de tratamento e apresentação das mensagens da Meta para este produto antes da ativação, além de validar o comportamento com conta real. Falhas ambíguas exigem análise de suporte; não repita a solicitação automaticamente.
 
-Antes de iniciar a coexistência, explicar os efeitos que a Meta informa para recursos existentes, aparelhos vinculados e privacidade. A interface atual bloqueia essa opção e encaminha ao suporte. Não orientar clientes a excluir contas ou migrar números como solução genérica.
+Antes de iniciar a coexistência, explicar os efeitos que a Meta informa para recursos existentes, aparelhos vinculados e privacidade. A interface mantém essa opção bloqueada para clientes enquanto o piloto estiver limitado aos administradores. Não orientar clientes a excluir contas ou migrar números como solução genérica.
 
 ## Conferência antes de ativar o fluxo de número novo
 
