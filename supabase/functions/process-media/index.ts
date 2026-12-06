@@ -361,12 +361,13 @@ function buildFileName(params: {
 
 async function uploadToGoogleDrive(
   token: string,
+  reservedFileId: string,
   fileName: string,
   fileBuffer: ArrayBuffer,
   mimeType: string,
   folderId?: string,
 ): Promise<{ fileId: string; webViewLink: string }> {
-  const metadata: Record<string, unknown> = { name: fileName };
+  const metadata: Record<string, unknown> = { id: reservedFileId, name: fileName };
   if (folderId) metadata.parents = [folderId];
 
   const boundary = "media_boundary_" + crypto.randomUUID();
@@ -398,12 +399,53 @@ async function uploadToGoogleDrive(
     },
   );
 
+  if (res.status === 409) {
+    const existing = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(reservedFileId)}?fields=id,webViewLink,trashed`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!existing.ok) throw new Error(`Não foi possível confirmar o arquivo existente no Drive (${existing.status})`);
+    const file = await existing.json();
+    if (file.id !== reservedFileId || file.trashed) throw new Error("O arquivo reservado no Drive está indisponível");
+    return { fileId: file.id, webViewLink: file.webViewLink || "" };
+  }
   const json = await res.json();
   if (!res.ok) {
     throw new Error(`Erro no upload para Google Drive: ${json.error?.message || res.status}`);
   }
 
   return { fileId: json.id, webViewLink: json.webViewLink || "" };
+}
+
+async function reserveDriveFileId(token: string, mediaId: string, accountId: string | null): Promise<string> {
+  const { data: existing, error: readError } = await supabase.from("media_upload_attempts")
+    .select("drive_file_id, drive_account_id").eq("media_file_id", mediaId).maybeSingle();
+  if (readError) throw readError;
+  if (existing?.drive_file_id) {
+    if (existing.drive_account_id !== accountId) throw new Error("A conta do Drive mudou após o início do envio; suporte necessário");
+    return existing.drive_file_id;
+  }
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/generateIds?count=1&space=drive", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`Não foi possível reservar identificador no Google Drive (${response.status})`);
+  const result = await response.json();
+  const fileId = result.ids?.[0];
+  if (typeof fileId !== "string" || !fileId) throw new Error("O Google Drive não retornou um identificador válido");
+  const { error: insertError } = await supabase.from("media_upload_attempts")
+    .upsert({ media_file_id: mediaId }, { onConflict: "media_file_id", ignoreDuplicates: true });
+  if (insertError) throw insertError;
+  const { data: reserved, error: updateError } = await supabase.from("media_upload_attempts")
+    .update({ drive_file_id: fileId, drive_account_id: accountId })
+    .eq("media_file_id", mediaId).is("drive_file_id", null)
+    .select("drive_file_id").maybeSingle();
+  if (updateError) throw updateError;
+  if (reserved?.drive_file_id) return reserved.drive_file_id;
+  const { data: winner, error: winnerError } = await supabase.from("media_upload_attempts")
+    .select("drive_file_id, drive_account_id").eq("media_file_id", mediaId).single();
+  if (winnerError) throw winnerError;
+  if (!winner?.drive_file_id || winner.drive_account_id !== accountId) throw new Error("Não foi possível confirmar a reserva do arquivo");
+  return winner.drive_file_id;
 }
 
 async function resolveGoogleAccount(media: Record<string, unknown>) {
@@ -861,8 +903,10 @@ Deno.serve(async (req) => {
       mimeType: (media.mime_type || contentType) as string | null,
     })
 
+    const reservedFileId = await reserveDriveFileId(googleToken!, mediaFileId, googleAccount.source === "multi" ? accountRow.id as string : null);
     const { fileId: driveFileId, webViewLink } = await uploadToGoogleDrive(
       googleToken!,
+      reservedFileId,
       fileName,
       fileBuffer,
       media.mime_type || contentType,
