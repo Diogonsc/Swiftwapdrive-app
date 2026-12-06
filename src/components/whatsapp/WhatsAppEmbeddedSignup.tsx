@@ -30,6 +30,8 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
   const submitted = useRef(false)
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const completeRef = useRef<() => void>(() => {})
+  const onSuccessRef = useRef(onSuccess)
+  onSuccessRef.current = onSuccess
 
   completeRef.current = () => {
     if (!code.current || !session.current || submitted.current) return
@@ -94,6 +96,25 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
     window.addEventListener('message', handleMessage)
     return () => { window.removeEventListener('message', handleMessage); if (timeout.current) clearTimeout(timeout.current) }
   }, [])
+
+  useEffect(() => {
+    if (step !== 'pending' || !session.current?.phoneNumberId) return
+    const phoneId = session.current.phoneNumberId
+    let active = true
+    const check = async () => {
+      const { data, error } = await supabase.from('whatsapp_connections').select('status, label').eq('phone_number_id', phoneId).maybeSingle()
+      if (!active || error || !data) return
+      if (data.status === 'connected') {
+        setStep('success')
+        onSuccessRef.current?.({ status: 'connected' })
+      } else if (data.status === 'error' || data.status === 'disconnected') {
+        setErrorMessage('A conexão precisa de atenção. Entre em contato com o suporte antes de tentar novamente.')
+        setStep('error')
+      }
+    }
+    const interval = setInterval(() => void check(), 5000)
+    return () => { active = false; clearInterval(interval) }
+  }, [step])
 
   const start = () => {
     if (!appId || !configId || !isLoaded || !window.FB) {

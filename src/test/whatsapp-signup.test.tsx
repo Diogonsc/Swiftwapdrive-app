@@ -1,19 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WhatsAppEmbeddedSignup } from '@/components/whatsapp/WhatsAppEmbeddedSignup'
 
 const invoke = vi.hoisted(() => vi.fn())
+const queryStatus = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/useFacebookSDK', () => ({ useFacebookSDK: () => ({ isLoaded: true, error: null }) }))
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }))
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke }, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: queryStatus }) }) }) } }))
 
 describe('conexão WhatsApp', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_META_APP_ID', '123')
     vi.stubEnv('VITE_META_CONFIG_ID', '456')
     invoke.mockReset()
+    queryStatus.mockReset()
+    queryStatus.mockResolvedValue({ data: { status: 'pending' }, error: null })
     invoke.mockResolvedValue({ data: { success: true, display_phone_number: '+55 11 99999-9999' }, error: null })
   })
-  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
   it('informa que a conexão do aplicativo Business ainda está em preparação', () => {
     render(<WhatsAppEmbeddedSignup />)
@@ -57,6 +60,25 @@ describe('conexão WhatsApp', () => {
     await waitFor(() => expect(screen.getByText(/Meta está sincronizando/i)).toBeInTheDocument())
     expect(success).not.toHaveBeenCalled()
     expect(invoke.mock.calls[0][1].body.signupType).toBe('business_app')
+  })
+
+  it('atualiza a tela quando a sincronização pendente termina', async () => {
+    vi.stubEnv('VITE_META_COEXISTENCE_ENABLED', 'true')
+    invoke.mockResolvedValue({ data: { success: true, status: 'pending' }, error: null })
+    let callback: (response: { authResponse?: { code?: string } }) => void = () => {}
+    window.FB = { init: vi.fn(), login: vi.fn((cb) => { callback = cb }) }
+    const success = vi.fn()
+    vi.useFakeTimers()
+    render(<WhatsAppEmbeddedSignup onSuccess={success} />)
+    fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
+    window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { phone_number_id: '111', waba_id: '222' } }) }))
+    await act(async () => { callback({ authResponse: { code: 'code' } }) })
+    expect(screen.getByText(/Meta está sincronizando/i)).toBeInTheDocument()
+    queryStatus.mockResolvedValue({ data: { status: 'connected' }, error: null })
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(success).toHaveBeenCalledWith({ status: 'connected' })
+    expect(screen.getByText('Autorização concluída')).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
 })

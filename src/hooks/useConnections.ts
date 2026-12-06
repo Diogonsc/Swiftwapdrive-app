@@ -102,6 +102,20 @@ export function useConnections(userId?: string): UseConnectionsResult {
     refetch();
   }, [refetch]);
 
+  const hasPendingWhatsApp = whatsappConnections.some((connection) => connection.status === "pending");
+  useEffect(() => {
+    if (!userId || !hasPendingWhatsApp) return;
+    let active = true;
+    const refreshPending = async () => {
+      const { data, error } = await supabase.from("whatsapp_connections")
+        .select("id, label, phone_number_id, customer_phone_number, status, connected_at, automation_paused, automation_paused_at, automation_pause_reason")
+        .eq("user_id", userId).order("created_at", { ascending: true });
+      if (active && !error) setWhatsappConnections((data || []) as unknown as WhatsAppConnection[]);
+    };
+    const timer = setInterval(() => void refreshPending(), 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [userId, hasPendingWhatsApp]);
+
   return {
     isLoading,
     whatsappConnections,
