@@ -558,7 +558,7 @@ async function registerPlanUsage(
   // Avisos de uso: 80%, 100% (excedente), 150%
   const markers = [
     { ratio: 0.8, label: '80%' },
-    { ratio: 1.0, label: '100% — excedente ativado (R$ 0,25/mídia)' },
+    { ratio: 1.0, label: '100% — excedente ativado (R$ 0,50/mídia)' },
     { ratio: 1.5, label: '150%' },
   ]
 
@@ -572,7 +572,7 @@ async function registerPlanUsage(
         status: 'completed',
         message:
           usedAfter >= limit
-            ? `[${planName || 'Plano'}] Mídias inclusas esgotadas (${usedAfter}/${limit}) — excedente: R$ 0,25/mídia`
+            ? `[${planName || 'Plano'}] Mídias inclusas esgotadas (${usedAfter}/${limit}) — excedente: R$ 0,50/mídia`
             : `[${planName || 'Plano'}] Uso atingiu ${marker.label} (${usedAfter}/${limit})`,
         metadata: { used: usedAfter, limit, ratio: marker.ratio },
         source: 'process-media',

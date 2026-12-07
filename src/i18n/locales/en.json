@@ -370,7 +370,10 @@
         "limitReachedDescription": "New classifications will not run automatically until the next billing cycle. Your files continue to be saved to Google Drive as usual — only AI classification is paused.",
         "enabledToast": "Smart classification enabled",
         "disabledToast": "Smart classification disabled"
-      }
+      },
+      "subscribeFreePlan": "Subscribe to the Professional plan",
+      "subscribeFreePlanDescription": "Your free trial ended or you are on the free plan. Subscribe to resume receiving files automatically in Google Drive.",
+      "subscribeError": "Could not open checkout. Please try again."
     }
   },
   "help": {

@@ -76,9 +76,9 @@ CREATE TABLE IF NOT EXISTS public.plan_definitions (
 INSERT INTO public.plan_definitions
   (id, name, price_cents, monthly_file_limit, overage_price_cents)
 VALUES
-  ('starter',      'Starter',      5900,  80,  25),
-  ('professional', 'Profissional', 9700,  200, 25),
-  ('scale',        'Scale',        24700, 600, 25)
+  ('starter',      'Starter',      5900,  80,  50),
+  ('professional', 'Profissional', 9700,  200, 50),
+  ('scale',        'Scale',        24700, 600, 50)
 ON CONFLICT (id) DO UPDATE SET
   name = EXCLUDED.name,
   price_cents = EXCLUDED.price_cents,

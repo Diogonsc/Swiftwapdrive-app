@@ -22,6 +22,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
+import { OVERAGE_PRICE_PER_FILE_BRL } from "@/lib/plans";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -149,7 +150,7 @@ export function MobileBottomNav() {
                       <span>{t("layout.mobileNav.overage")}</span>
                       <span>
                         R$ {(((plan?.files_used_current_month ?? 0) -
-                          (plan?.monthly_file_limit ?? 200)) * 0.25)
+                          (plan?.monthly_file_limit ?? 200)) * OVERAGE_PRICE_PER_FILE_BRL)
                           .toFixed(2).replace(".", ",")}
                       </span>
                     </div>

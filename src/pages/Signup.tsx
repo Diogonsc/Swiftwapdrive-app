@@ -12,14 +12,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Eye, EyeOff, Check, ArrowLeft, X, Zap } from "@/lib/icons";
 import logo from "@/assets/logo.png";
-
-const PLAN_PRICE_IDS = {
-  starter: "price_1TowAG2336EUtQc3XOUqbXYo",
-  professional: "price_1TowAo2336EUtQc3Jo0m1Ljj",
-  scale: "price_1TowBP2336EUtQc3vXH7GFWz",
-} as const;
-
-type PlanSlug = keyof typeof PLAN_PRICE_IDS;
+import { PLAN_PRICE_IDS, type PlanSlug } from "@/lib/plans";
 
 type PlanFeature = {
   label: string;
@@ -307,6 +300,9 @@ export default function Signup() {
                             <span className="text-base font-semibold text-primary tabular-nums">
                               {selectedPlan.priceLabel}
                             </span>
+                            <Badge className="gap-1 h-5 px-1.5 bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15 text-[10px] font-medium border-0">
+                              {t("auth.signup.trialBadge")}
+                            </Badge>
                             {selectedPlan.includesAi && (
                               <Badge className="gap-1 h-5 px-1.5 bg-primary/15 text-primary hover:bg-primary/15 text-[10px] font-medium border-0">
                                 <Zap className="h-3 w-3" />
@@ -494,6 +490,9 @@ export default function Signup() {
                           )}
                         >
                           <div className="mb-2 flex flex-wrap items-center gap-1.5 min-h-[20px]">
+                            <Badge className="h-5 px-1.5 text-[10px] font-medium bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15 border-0">
+                              {t("auth.signup.trialBadge")}
+                            </Badge>
                             {plan.badge && (
                               <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
                                 {plan.badge}
@@ -540,6 +539,9 @@ export default function Signup() {
                       );
                     })}
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("auth.signup.trialNote")}
+                  </p>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2.5 px-5 sm:px-6 pt-2 pb-5 sm:flex-row sm:items-center sm:justify-between">
                   <Button type="button" className="w-full sm:w-auto sm:min-w-[200px] h-10" disabled={loading || !selectedPlanSlug} onClick={handleCheckout}>

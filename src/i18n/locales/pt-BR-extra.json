@@ -154,7 +154,9 @@
           "feature3": "Classificação inteligente por IA",
           "feature4": "Até 350 extrações IA/mês"
         }
-      }
+      },
+      "trialBadge": "7 dias grátis",
+      "trialNote": "Teste grátis de 7 dias em todos os planos. Você cadastra o cartão, mas só é cobrado após o teste."
     },
     "branding": {
       "feature1": "Receba mídias pelo WhatsApp e armazene automaticamente.",
@@ -536,5 +538,11 @@
       "blocked": "Bloqueado"
     },
     "noWhatsappNumbers": "Nenhum número WhatsApp conectado."
+  },
+  "trial": {
+    "bannerTitle": "Você está no teste grátis",
+    "bannerDescription": "Faltam {{days}} dias para o teste terminar ({{endDate}}). Depois disso, a assinatura do plano {{planName}} ({{price}}) começa automaticamente.",
+    "bannerTitleLastDay": "Seu teste grátis termina hoje",
+    "bannerDescriptionLastDay": "A assinatura do plano {{planName}} ({{price}}) começa amanhã automaticamente. Para não ser cobrado, cancele com o suporte antes do fim do dia."
   }
 }

@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhatsAppConnectButton } from "@/components/whatsapp/WhatsAppConnectButton";
 import { useAuth } from "@/contexts/AuthContext";
+import { OVERAGE_PRICE_PER_FILE_BRL, PLAN_PRICE_IDS } from "@/lib/plans";
 import type { ConnectionStatus } from "@/hooks/useConnections";
 import { useConnections } from "@/hooks/useConnections";
 import { supabase } from "@/integrations/supabase/client";
@@ -100,6 +101,7 @@ export default function Settings() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshingGoogle, setIsRefreshingGoogle] = useState<string | null>(null);
+  const [isSubscribing, setIsSubscribing] = useState(false);
 
   const [newGoogleLabel, setNewGoogleLabel] = useState("");
   const [folderDrafts, setFolderDrafts] = useState<Record<string, string>>({});
@@ -222,6 +224,33 @@ export default function Settings() {
   useEffect(() => {
     loadConfig();
   }, [loadConfig]);
+
+  // Assinar novamente após o fim do teste grátis (plano revertido para
+  // free). Abre o checkout do Stripe com o plano Profissional — sem
+  // novo teste, porque o trial já foi usado (a function valida isso).
+  const handleSubscribeProfessional = async () => {
+    if (!user?.id || !user.email) return;
+    setIsSubscribing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout-session", {
+        body: {
+          priceId: PLAN_PRICE_IDS.professional,
+          userId: user.id,
+          email: user.email,
+        },
+      });
+      if (error) throw error;
+      const url = data && typeof data === "object" && "url" in data
+        ? (data as { url?: string }).url
+        : undefined;
+      if (!url || typeof url !== "string") throw new Error("invalid checkout response");
+      window.location.href = url;
+    } catch (e) {
+      console.error(e);
+      toast.error(t("settings.general.subscribeError"));
+      setIsSubscribing(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -1027,7 +1056,7 @@ export default function Settings() {
                 {t("settings.general.usageDescription", {
                   planName: subscription?.plan_name ?? t("settings.general.defaultPlanName"),
                   limit: subscription?.monthly_file_limit ?? 200,
-                  overagePrice: i18n.language?.startsWith("en") ? "0.25" : "0,25",
+                  overagePrice: OVERAGE_PRICE_PER_FILE_BRL.toFixed(2).replace(".", i18n.language?.startsWith("en") ? "." : ","),
                 })}
               </CardDescription>
             </CardHeader>
@@ -1038,6 +1067,23 @@ export default function Settings() {
                   {subscription?.plan_name ?? t("settings.general.defaultPlanName")}
                 </span>
               </div>
+
+              {subscription?.plan === "free" && (
+                <div className="rounded-lg border border-primary/20 bg-primary/[0.04] p-3 space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {t("settings.general.subscribeFreePlanDescription")}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSubscribeProfessional}
+                    disabled={isSubscribing}
+                  >
+                    {isSubscribing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t("settings.general.subscribeFreePlan")}
+                  </Button>
+                </div>
+              )}
 
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">{t('settings.general.filesProcessed')}</span>
@@ -1078,7 +1124,7 @@ export default function Settings() {
                       const value =
                         ((subscription?.files_used_current_month ?? 0) -
                           (subscription?.monthly_file_limit ?? 200)) *
-                        0.25;
+                        OVERAGE_PRICE_PER_FILE_BRL;
                       const formatted = value.toFixed(2);
                       return i18n.language?.startsWith("en") ? formatted : formatted.replace(".", ",");
                     })(),

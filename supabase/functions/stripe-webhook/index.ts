@@ -4,6 +4,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { getRenewalPeriodStart, isCheckoutPaymentConfirmed } from '../_shared/billingPeriod.ts'
+import {
+  FREE_PLAN_REVERT,
+  mapStripeSubscriptionStatus,
+  shouldRevertToFreePlan,
+  stripeTimestampToIso,
+} from '../_shared/trial.ts'
 
 const PRICE_TO_PLAN: Record<
   string,
@@ -138,6 +144,21 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    // Buscar a subscription no Stripe ANTES do upsert: no checkout com
+    // teste grátis o status é `trialing` (não `active`) e o pagamento
+    // só acontece após os 7 dias. O status antigo fixo em 'active'
+    // marcaria o teste como pago desde o primeiro dia.
+    // Para checkout com teste, o payment_status da sessão é 'paid'
+    // (nada a cobrar agora) e este handler já foi aceito acima.
+    let stripeSubscription: Stripe.Subscription | null = null
+    if (session.subscription) {
+      stripeSubscription = await stripe.subscriptions.retrieve(
+        session.subscription as string,
+      )
+    }
+    const mapped = mapStripeSubscriptionStatus(stripeSubscription?.status ?? 'active')
+    const isTrialing = stripeSubscription?.status === 'trialing'
+
     const { error: upsertError } = await supabase.from('subscriptions').upsert(
       {
         user_id: supabaseUserId,
@@ -147,9 +168,18 @@ Deno.serve(async (req: Request) => {
         monthly_file_limit: planData.monthly_file_limit,
         monthly_extraction_limit: planData.monthly_extraction_limit,
         overage_enabled: true,
-        status: 'active',
-        payment_status: 'active',
-        is_active: true,
+        status: mapped.status,
+        payment_status: mapped.status,
+        is_active: mapped.isActive,
+        // O teste só é consumido quando o checkout é concluído — abandonar
+        // o checkout não gasta os 7 dias grátis.
+        ...(isTrialing
+          ? {
+              trial_used: true,
+              trial_started_at: stripeTimestampToIso(stripeSubscription?.trial_start),
+              trial_ends_at: stripeTimestampToIso(stripeSubscription?.trial_end),
+            }
+          : {}),
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' },
@@ -163,11 +193,8 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    // Buscar subscription do Stripe para salvar IDs do ciclo e item de excedente
-    if (session.subscription) {
-      const stripeSubscription = await stripe.subscriptions.retrieve(
-        session.subscription as string
-      )
+    // Salvar IDs do ciclo e item de excedente (subscription já buscada acima)
+    if (stripeSubscription) {
       const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
       const overageItem = stripeSubscription.items.data.find(
         (item: { price: { id: string } }) => item.price.id === overagePriceId
@@ -241,16 +268,29 @@ Deno.serve(async (req: Request) => {
     const sub = event.data.object as Stripe.Subscription
     const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID') ?? ''
     const overageItem = sub.items.data.find((item: { price: { id: string } }) => item.price.id === overagePriceId)
+    const mapped = mapStripeSubscriptionStatus(sub.status)
+    // Fim do teste sem pagamento (cancelado, sem pagamento ou expirado):
+    // volta para o plano free (limite 0, sem excedente). Sem isso, o
+    // `process-media` continuaria processando com o limite do plano pago,
+    // porque ele lê o limite da linha — e o teste não teria fim.
+    // `past_due`/`incomplete` NÃO revertem: o Stripe ainda tenta cobrar.
+    const revertToFree = shouldRevertToFreePlan(sub.status)
 
     const { error: updateError } = await supabase
       .from('subscriptions')
       .update({
-        status: sub.status === 'active' ? 'active' : sub.status,
+        status: mapped.status,
         payment_status: sub.status,
-        is_active: sub.status === 'active',
+        is_active: mapped.isActive,
         current_period_start: new Date(sub.current_period_start * 1000).toISOString(),
         current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
         overage_subscription_item_id: overageItem?.id ?? null,
+        // Só atualiza o fim do teste quando o Stripe informa um — fora
+        // do teste o campo é null e não pode apagar o histórico.
+        ...(sub.trial_end
+          ? { trial_ends_at: stripeTimestampToIso(sub.trial_end) }
+          : {}),
+        ...(revertToFree ? FREE_PLAN_REVERT : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('stripe_subscription_id', sub.id)
@@ -267,6 +307,9 @@ Deno.serve(async (req: Request) => {
         payment_status: 'canceled',
         is_active: false,
         manually_disabled: false,
+        // Assinatura encerrada (inclui teste cancelado): volta ao plano
+        // free para o processamento parar — ver comentário acima.
+        ...FREE_PLAN_REVERT,
         updated_at: new Date().toISOString(),
       })
       .eq('stripe_subscription_id', sub.id)

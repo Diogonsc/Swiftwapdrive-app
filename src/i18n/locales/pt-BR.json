@@ -370,7 +370,10 @@
         "limitReachedDescription": "Novas classificações não serão executadas automaticamente até o próximo ciclo. Seus arquivos continuam sendo salvos no Google Drive normalmente — apenas a classificação por IA fica pausada.",
         "enabledToast": "Classificação inteligente ativada",
         "disabledToast": "Classificação inteligente desativada"
-      }
+      },
+      "subscribeFreePlan": "Assinar o plano Profissional",
+      "subscribeFreePlanDescription": "Seu teste grátis terminou ou você está no plano gratuito. Assine para voltar a receber arquivos automaticamente no Google Drive.",
+      "subscribeError": "Não foi possível abrir o pagamento. Tente novamente."
     }
   },
   "help": {

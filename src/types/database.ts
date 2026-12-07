@@ -535,6 +535,10 @@ export interface Database {
           is_active: boolean
           manually_disabled: boolean
           disabled_reason: string | null
+          status: string | null
+          trial_started_at: string | null
+          trial_ends_at: string | null
+          trial_used: boolean
           created_at: string
           updated_at: string
         }
@@ -556,6 +560,10 @@ export interface Database {
           is_active?: boolean
           manually_disabled?: boolean
           disabled_reason?: string | null
+          status?: string | null
+          trial_started_at?: string | null
+          trial_ends_at?: string | null
+          trial_used?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -577,6 +585,10 @@ export interface Database {
           is_active?: boolean
           manually_disabled?: boolean
           disabled_reason?: string | null
+          status?: string | null
+          trial_started_at?: string | null
+          trial_ends_at?: string | null
+          trial_used?: boolean
           created_at?: string
           updated_at?: string
         }

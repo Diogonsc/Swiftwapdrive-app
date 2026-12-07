@@ -154,7 +154,9 @@
           "feature3": "Smart AI document classification",
           "feature4": "Up to 350 AI extractions/month"
         }
-      }
+      },
+      "trialBadge": "7 days free",
+      "trialNote": "7-day free trial on all plans. You add your card, but you are only charged after the trial."
     },
     "branding": {
       "feature1": "Receive media on WhatsApp and store automatically.",
@@ -536,5 +538,11 @@
       "blocked": "Blocked"
     },
     "noWhatsappNumbers": "No WhatsApp numbers connected."
+  },
+  "trial": {
+    "bannerTitle": "You're on the free trial",
+    "bannerDescription": "{{days}} days left in your trial (ends {{endDate}}). After that, your {{planName}} subscription ({{price}}) starts automatically.",
+    "bannerTitleLastDay": "Your free trial ends today",
+    "bannerDescriptionLastDay": "Your {{planName}} subscription ({{price}}) starts tomorrow automatically. To avoid being charged, cancel with support before the end of the day."
   }
 }

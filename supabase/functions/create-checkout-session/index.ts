@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { checkRateLimit } from '../_shared/rateLimit.ts'
+import { TRIAL_DAYS, isTrialEligible } from '../_shared/trial.ts'
 
 const ALLOWED_PRICE_IDS = [
   'price_1TowAG2336EUtQc3XOUqbXYo',
@@ -120,6 +121,17 @@ Deno.serve(async (req: Request) => {
     httpClient: Stripe.createFetchHttpClient(),
   })
 
+  // Teste grátis de 7 dias: só para quem nunca teve assinatura no Stripe
+  // e nunca usou um teste. Quem já testou/cancelou vai direto à cobrança.
+  // O consumo do teste é marcado no webhook (checkout.session.completed),
+  // então abandonar o checkout não gasta o teste.
+  const { data: existingSub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('trial_used, stripe_subscription_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  const trialEligible = isTrialEligible(existingSub ?? null)
+
   try {
     const overagePriceId = Deno.env.get('STRIPE_OVERAGE_PRICE_ID')
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
@@ -137,6 +149,11 @@ Deno.serve(async (req: Request) => {
       success_url: 'https://www.swiftwapdrive.com/dashboard?checkout=success',
       cancel_url: 'https://www.swiftwapdrive.com/signup?canceled=true',
       metadata: { supabase_user_id: userId },
+      // Com teste, o Stripe coleta o cartão no checkout mas só cobra
+      // após os 7 dias. Sem teste, a cobrança é imediata como antes.
+      ...(trialEligible
+        ? { subscription_data: { trial_period_days: TRIAL_DAYS } }
+        : {}),
     })
 
     if (!session.url) {
@@ -146,7 +163,7 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    return new Response(JSON.stringify({ url: session.url }), {
+    return new Response(JSON.stringify({ url: session.url, trial: trialEligible }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

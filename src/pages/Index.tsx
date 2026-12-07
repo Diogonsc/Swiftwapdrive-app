@@ -10,6 +10,7 @@ import { WhatsAppStatusDetails } from "@/components/dashboard/WhatsAppStatusDeta
 import { HealthMonitor } from "@/components/dashboard/HealthMonitor";
 import { AnalyticsDashboard } from "@/components/dashboard/AnalyticsDashboard";
 import { SetupProgress } from "@/components/dashboard/SetupProgress";
+import { TrialBanner } from "@/components/subscription/TrialBanner";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { LogEntry } from "@/components/ui/ActivityLog";
 import { toast } from "sonner";
@@ -450,6 +451,9 @@ const Index = () => {
             {t('dashboard.subtitle')}
           </p>
         </div>
+
+        {/* Teste grátis — só aparece durante os 7 dias de trial */}
+        <TrialBanner />
 
         {/* Setup Progress */}
         <div className="mb-8 animate-fade-in min-w-0">

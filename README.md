@@ -164,7 +164,7 @@ process-media (Edge Function)
 |---|:---:|:---:|:---:|
 | Preço/mês | R$ 59 | R$ 97 | R$ 247 |
 | Arquivos inclusos | 80 | 200 | 600 |
-| Excedente | R$ 0,25/arquivo | R$ 0,25/arquivo | R$ 0,25/arquivo |
+| Excedente | R$ 0,50/arquivo | R$ 0,50/arquivo | R$ 0,50/arquivo |
 | Números WhatsApp | 1 | 1 | ilimitado |
 | Contas Google Drive | 1 | 1 | ilimitado |
 
