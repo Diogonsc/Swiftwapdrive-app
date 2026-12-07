@@ -21,10 +21,18 @@ describe('conexão WhatsApp', () => {
   })
   afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
-  it('informa que a conexão do aplicativo Business ainda está em preparação', () => {
+  it('começa pela coexistência, com botão de conectar e aviso de consentimento', () => {
     render(<WhatsAppEmbeddedSignup />)
-    expect(screen.getByText(/está em preparação/i)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /conectar com a meta/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/você continua falando com seus clientes/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /conectar com a meta/i })).toBeInTheDocument()
+  })
+
+  it('gera um PIN de seis dígitos no fluxo de número novo', () => {
+    render(<WhatsAppEmbeddedSignup />)
+    fireEvent.click(screen.getByRole('button', { name: /tenho um número novo/i }))
+    fireEvent.click(screen.getByRole('button', { name: /gerar pin/i }))
+    const pin = screen.getByLabelText(/pin de seis dígitos/i) as HTMLInputElement
+    expect(pin.value).toMatch(/^\d{6}$/)
   })
 
   it('orienta sobre o PIN antes de autorizar um número novo', () => {
@@ -56,6 +64,7 @@ describe('conexão WhatsApp', () => {
     window.FB = { init: vi.fn(), login }
     const success = vi.fn()
     render(<WhatsAppEmbeddedSignup onSuccess={success} />)
+    fireEvent.click(screen.getByRole('button', { name: /já uso whatsapp business/i }))
     fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
     expect(login.mock.calls[0][1]?.extras?.featureType).toBe('whatsapp_business_app_onboarding')
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { phone_number_id: '111', waba_id: '222' } }) }))
@@ -73,6 +82,7 @@ describe('conexão WhatsApp', () => {
     const success = vi.fn()
     vi.useFakeTimers()
     render(<WhatsAppEmbeddedSignup onSuccess={success} />)
+    fireEvent.click(screen.getByRole('button', { name: /já uso whatsapp business/i }))
     fireEvent.click(screen.getByRole('button', { name: /conectar com a meta/i }))
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.facebook.com', data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { phone_number_id: '111', waba_id: '222' } }) }))
     await act(async () => { callback({ authResponse: { code: 'code' } }) })
@@ -84,7 +94,7 @@ describe('conexão WhatsApp', () => {
     vi.useRealTimers()
   })
 
-  it('libera o piloto para usuário autorizado apenas após confirmação do servidor', async () => {
+  it('consulta o status da coexistência no servidor ao abrir', async () => {
     invoke.mockResolvedValue({ data: { coexistence_enabled: true }, error: null })
     render(<WhatsAppEmbeddedSignup />)
     expect(await screen.findByRole('button', { name: /conectar com a meta/i })).toBeInTheDocument()

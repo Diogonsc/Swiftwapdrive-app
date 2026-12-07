@@ -80,7 +80,26 @@ export function OnboardingWizard({
 
   const progress = ((currentStep + 1) / STEPS.length) * 100;
 
+  const isWhatsAppDone = whatsappConfigured || whatsappJustConnected;
+
+  // Não deixa avançar (nem pular pelo cabeçalho) para uma etapa cuja
+  // anterior não foi concluída. "Pular" continua existindo como saída
+  // explícita, mas "Próximo" só anda quando a etapa atual está pronta.
+  const canReachStep = (index: number) => {
+    if (index <= 0) return true;
+    if (index === 1) return isWhatsAppDone;
+    return isWhatsAppDone && googleDriveConnected;
+  };
+
   const handleNext = () => {
+    if (currentStep === 0 && !isWhatsAppDone) {
+      toast.error("Conecte o WhatsApp para continuar.");
+      return;
+    }
+    if (currentStep === 1 && !googleDriveConnected) {
+      toast.error("Conecte o Google Drive para continuar.");
+      return;
+    }
     if (currentStep < STEPS.length - 1) {
       setCurrentStep((s) => s + 1);
     } else {
@@ -97,11 +116,9 @@ export function OnboardingWizard({
     setTimeout(() => handleNext(), 1500);
   };
 
-  const isWhatsAppDone = whatsappConfigured || whatsappJustConnected;
-
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="!grid !gap-0 !p-0 w-screen max-w-none h-[100dvh] sm:rounded-none">
+      <DialogContent className="!grid !gap-0 !p-0 w-full sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90vh] sm:rounded-lg">
         <div className="flex h-full flex-col">
           <div className="border-b px-6 pb-4 pt-6">
             <DialogHeader>
@@ -113,6 +130,7 @@ export function OnboardingWizard({
               </DialogDescription>
             </DialogHeader>
 
+            <p className="mt-2 text-xs text-muted-foreground">Passo {currentStep + 1} de {STEPS.length}</p>
             <div className="mt-4 flex items-center gap-2 py-2">
               {STEPS.map((step, i) => {
                 const Icon = step.icon;
@@ -123,6 +141,7 @@ export function OnboardingWizard({
                     <Button
                       type="button"
                       variant="ghost"
+                      disabled={!canReachStep(i)}
                       onClick={() => setCurrentStep(i)}
                       className={cn(
                         "h-auto w-full flex-1 justify-start gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
@@ -162,6 +181,9 @@ export function OnboardingWizard({
                   onSuccess={handleWhatsAppSuccess}
                   onError={(err) => toast.error(err)}
                 />
+                {!isWhatsAppDone && (
+                  <p className="text-sm text-muted-foreground">Conecte o WhatsApp acima para continuar para o Google Drive.</p>
+                )}
               </div>
             )}
 
@@ -224,7 +246,14 @@ export function OnboardingWizard({
                 <Button variant="ghost" size="sm" onClick={onClose}>
                   {t("onboarding.skip")}
                 </Button>
-                <Button size="sm" onClick={handleNext}>
+                <Button
+                  size="sm"
+                  onClick={handleNext}
+                  disabled={
+                    (currentStep === 0 && !isWhatsAppDone) ||
+                    (currentStep === 1 && !googleDriveConnected)
+                  }
+                >
                   {currentStep === STEPS.length - 1 ? t("onboarding.finish") : t("onboarding.next")}
                   {currentStep < STEPS.length - 1 && (
                     <ArrowRight className="h-4 w-4 ml-1" />

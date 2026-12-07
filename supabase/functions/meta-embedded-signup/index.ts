@@ -235,7 +235,14 @@ Deno.serve(async (req) => {
       console.log(`[META] Modo Embedded Signup — código OAuth`)
 
       if (signupType !== 'cloud_api' && signupType !== 'business_app') throw new Error('Tipo de conexão inválido.')
-      if (signupType === 'business_app' && !coexistenceEnabled && !pilotEnabled) throw new Error('A conexão com o aplicativo WhatsApp Business ainda não está disponível. Entre em contato com o suporte.')
+      // Coexistência é o fluxo principal (90% dos clientes usam o mesmo
+      // número do dia a dia). Não bloquear aqui: a Meta valida se o
+      // número está no aplicativo Business (is_on_biz_app) e se a
+      // sincronização foi aceita; se ela recusar, o erro chega ao
+      // usuário e o suporte analisa antes de nova tentativa.
+      // As flags META_COEXISTENCE_ENABLED / META_COEXISTENCE_PILOT
+      // continuam disponíveis no 'capabilities' para exibir o status
+      // no frontend, mas não bloqueiam mais a tentativa.
       if (!directPhoneId || !directWabaId || !/^\d+$/.test(directPhoneId) || !/^\d+$/.test(directWabaId)) {
         throw new Error('A Meta não retornou os dados do número. Conclua todas as etapas e tente novamente.')
       }

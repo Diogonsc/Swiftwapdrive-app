@@ -8,11 +8,15 @@ O cliente escolhe um número disponível, define e guarda um PIN de seis dígito
 
 O PIN configura a verificação em duas etapas do número. Não é armazenado pelo SwiftWapDrive; o cliente precisa guardá-lo. Se ocorrer falha após a Meta registrar o número, o suporte deve investigar antes de repetir a operação ou alterar o PIN.
 
-## WhatsApp Business no celular
+## WhatsApp Business no celular — coexistência (fluxo principal)
 
-O código contém uma implementação inicial protegida por duas configurações: `META_COEXISTENCE_ENABLED=true` no Supabase e `VITE_META_COEXISTENCE_ENABLED=true` no frontend. Para homologação restrita, `META_COEXISTENCE_PILOT=true` libera somente usuários administradores; o backend também verifica essa função. As configurações gerais devem permanecer desativadas até a homologação e a conferência da aprovação e dos webhooks na Meta. A implementação reconhece o evento específico, solicita as duas sincronizações uma vez e registra o resultado; não importa conversas ou contatos para o produto. É necessário avaliar os requisitos de tratamento e apresentação das mensagens da Meta para este produto antes da ativação, além de validar o comportamento com conta real. Falhas ambíguas exigem análise de suporte; não repita a solicitação automaticamente.
+A coexistência é o fluxo principal: cerca de 90% dos clientes usam o mesmo número do dia a dia no WhatsApp Business e precisam continuar falando com os clientes por ele. Exemplo: um advogado pede documento, áudio, imagem ou vídeo ao cliente na conversa de sempre, e o Swiftwapdrive salva tudo organizado no Google Drive, sem trabalho manual.
 
-Antes de iniciar a coexistência, explicar os efeitos que a Meta informa para recursos existentes, aparelhos vinculados e privacidade. A interface mantém essa opção bloqueada para clientes enquanto o piloto estiver limitado aos administradores. Não orientar clientes a excluir contas ou migrar números como solução genérica.
+O código já implementa esse fluxo: o frontend oferece "Já uso WhatsApp Business" como primeira opção, com aviso de consentimento sobre os efeitos da Meta; o backend (`meta-embedded-signup`, `signupType: business_app`) valida se o número está no aplicativo Business, inscreve o app nos webhooks e solicita as duas sincronizações uma vez (contatos e histórico), registrando o resultado em `whatsapp_coexistence_setup`; não importa conversas ou contatos para o produto. A conexão fica pendente até o webhook de histórico confirmar a sincronização.
+
+Antes de abrir para todos os clientes, ainda é preciso: confirmar a aprovação/homologação da coexistência na Meta, configurar `META_COEXISTENCE_ENABLED=true` no Supabase e `VITE_META_COEXISTENCE_ENABLED=true` no frontend, e testar com um número real e um arquivo enviado de outro número. Falhas ambíguas exigem análise de suporte; não repita a solicitação automaticamente.
+
+Antes de iniciar a coexistência, explicar os efeitos que a Meta informa para recursos existentes, aparelhos vinculados e privacidade. Não orientar clientes a excluir contas ou migrar números como solução genérica.
 
 ## Conferência antes de ativar o fluxo de número novo
 
