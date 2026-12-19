@@ -15,6 +15,7 @@ interface PushConfig {
   reviewQueue: boolean;
   checklistCompleted: boolean;
   missingDocsDaily: boolean;
+  billing: boolean;
 }
 
 const DEFAULT_CONFIG: PushConfig = {
@@ -23,6 +24,7 @@ const DEFAULT_CONFIG: PushConfig = {
   reviewQueue: true,
   checklistCompleted: true,
   missingDocsDaily: true,
+  billing: true,
 };
 
 /**
@@ -54,7 +56,7 @@ export function PushNotificationSettings() {
     void supabase
       .from("user_settings")
       .select(
-        "push_notifications_enabled, push_pref_new_documents, push_pref_review_queue, push_pref_checklist_completed, push_pref_missing_docs_daily",
+        "push_notifications_enabled, push_pref_new_documents, push_pref_review_queue, push_pref_checklist_completed, push_pref_missing_docs_daily, push_pref_billing",
       )
       .eq("user_id", user.id)
       .maybeSingle()
@@ -67,6 +69,7 @@ export function PushNotificationSettings() {
           reviewQueue: row.push_pref_review_queue ?? true,
           checklistCompleted: row.push_pref_checklist_completed ?? true,
           missingDocsDaily: row.push_pref_missing_docs_daily ?? true,
+          billing: row.push_pref_billing ?? true,
         });
       });
   }, [user]);
@@ -129,9 +132,15 @@ export function PushNotificationSettings() {
     },
     {
       key: "missingDocsDaily",
-      column: "push_pref_missing_docs_daily",
+      column: "push_pref_missing_docs_daily, push_pref_billing",
       labelKey: "settings.general.push.prefMissingDocsDaily",
       hintKey: "settings.general.push.prefMissingDocsDailyHint",
+    },
+    {
+      key: "billing",
+      column: "push_pref_billing",
+      labelKey: "settings.general.push.prefBilling",
+      hintKey: "settings.general.push.prefBillingHint",
     },
   ];
 

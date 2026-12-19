@@ -8,6 +8,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { DocumentCategoryChip } from "@/components/files/DocumentCategoryChip";
 import { FileExtractionRow } from "@/components/files/FileExtractionRow";
 import { MissingDocsPanel } from "@/components/clients/MissingDocsPanel";
+import { BillingPanel } from "@/components/clients/BillingPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export default function Clients() {
   const [isLoading, setIsLoading] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [missingDocsEnabled, setMissingDocsEnabled] = useState(false);
+  const [officePackageEnabled, setOfficePackageEnabled] = useState(false);
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [contacts, setContacts] = useState<NamedContact[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,22 +77,32 @@ export default function Clients() {
       let settings: Record<string, unknown> | null = null;
       const withMissingDocs = await supabase
         .from("user_settings")
-        .select("client_pages_enabled, missing_docs_enabled")
+        .select("client_pages_enabled, missing_docs_enabled, pacote_escritorio_enabled")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!withMissingDocs.error) {
         settings = withMissingDocs.data as Record<string, unknown> | null;
       } else {
-        const fallback = await supabase
+        const midFallback = await supabase
           .from("user_settings")
-          .select("client_pages_enabled")
+          .select("client_pages_enabled, missing_docs_enabled")
           .eq("user_id", user.id)
           .maybeSingle();
-        settings = fallback.data as Record<string, unknown> | null;
+        if (!midFallback.error) {
+          settings = midFallback.data as Record<string, unknown> | null;
+        } else {
+          const fallback = await supabase
+            .from("user_settings")
+            .select("client_pages_enabled")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          settings = fallback.data as Record<string, unknown> | null;
+        }
       }
       const flagOn = Boolean(settings?.client_pages_enabled);
       setEnabled(flagOn);
       setMissingDocsEnabled(Boolean(settings?.missing_docs_enabled));
+      setOfficePackageEnabled(Boolean(settings?.pacote_escritorio_enabled));
       if (!flagOn) return;
 
       // Contatos nomeados (migration 044); sem ela, degrada p/ telefone/remetente.
@@ -237,6 +249,10 @@ export default function Clients() {
             />
           )}
 
+          {officePackageEnabled && (
+            <BillingPanel groups={groups} filterPhone={selected.phone} />
+          )}
+
           <div className="relative mb-6 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -351,6 +367,8 @@ export default function Clients() {
         {missingDocsEnabled && (
           <MissingDocsPanel documents={documents} groups={groups} />
         )}
+
+        {officePackageEnabled && <BillingPanel groups={groups} />}
 
         <div className="relative mb-4 max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

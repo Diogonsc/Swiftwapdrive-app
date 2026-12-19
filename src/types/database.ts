@@ -140,6 +140,8 @@ export interface Database {
           push_pref_review_queue: boolean
           push_pref_checklist_completed: boolean
           push_pref_missing_docs_daily: boolean
+          pacote_escritorio_enabled: boolean
+          push_pref_billing: boolean
           organizer_name_pattern: string
           created_at: string
           updated_at: string
@@ -165,6 +167,8 @@ export interface Database {
           push_pref_review_queue?: boolean
           push_pref_checklist_completed?: boolean
           push_pref_missing_docs_daily?: boolean
+          pacote_escritorio_enabled?: boolean
+          push_pref_billing?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
@@ -190,6 +194,8 @@ export interface Database {
           push_pref_review_queue?: boolean
           push_pref_checklist_completed?: boolean
           push_pref_missing_docs_daily?: boolean
+          pacote_escritorio_enabled?: boolean
+          push_pref_billing?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string

@@ -16,6 +16,8 @@ describe("push PWA (Etapa 4)", () => {
     expect(isPushEventType("whatsapp_pago")).toBe(false);
     expect(PUSH_PREF_COLUMN.new_document).toBe("push_pref_new_documents");
     expect(PUSH_PREF_COLUMN.missing_docs_daily).toBe("push_pref_missing_docs_daily");
+    expect(isPushEventType("billing_due")).toBe(true);
+    expect(PUSH_PREF_COLUMN.billing_due).toBe("push_pref_billing");
     expect(PUSH_PREF_COLUMN.test).toBeNull();
   });
 
@@ -78,4 +80,13 @@ describe("push PWA (Etapa 4)", () => {
     // 2026-12-20T01:00Z ainda é 2026-12-19 em São Paulo (UTC-3).
     expect(saoPauloDateKey(new Date("2026-12-20T01:00:00.000Z"))).toBe("2026-12-19");
   });
+  it("monta resumo de cobrança vencida/vencendo (Etapa 5)", () => {
+    const pt = buildPushMessage("billing_due", "pt-BR", { overdueCount: 2, dueSoonCount: 1 });
+    expect(pt.body).toContain("2 vencida(s)");
+    expect(pt.body).toContain("1 vencendo");
+    expect(pt.url).toBe("/clients");
+    const en = buildPushMessage("billing_due", "en", { overdueCount: 0, dueSoonCount: 3 });
+    expect(en.body).toContain("0 overdue");
+  });
+
 });

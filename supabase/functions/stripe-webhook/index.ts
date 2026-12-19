@@ -113,6 +113,35 @@ Deno.serve(async (req: Request) => {
         status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+    // Etapa 5: cobrança de honorário do cliente final (sistema único,
+    // Stripe para tudo). Baixa automática idempotente: só sai de
+    // pending uma vez; evento repetido não muda nada.
+    const clientChargeId = session.metadata?.client_charge_id
+    if (session.metadata?.kind === 'client_charge' && clientChargeId) {
+      const { error: chargeError } = await supabase
+        .from('client_charges')
+        .update({
+          status: 'paid',
+          paid_at: new Date().toISOString(),
+          paid_source: 'stripe_webhook',
+          stripe_checkout_session_id: session.id,
+          stripe_payment_intent_id:
+            typeof session.payment_intent === 'string' ? session.payment_intent : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', clientChargeId)
+        .eq('status', 'pending')
+      if (chargeError) {
+        console.error('client_charges baixa automática error', chargeError)
+        return new Response(JSON.stringify({ error: 'Charge update failed' }), {
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     const supabaseUserId = session.metadata?.supabase_user_id
 
     if (!supabaseUserId) {

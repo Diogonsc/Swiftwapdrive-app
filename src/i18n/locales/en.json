@@ -325,6 +325,69 @@
         "previewError": "Failed to prepare the reminder",
         "noMissing": "All documents have already been received"
       }
+    },
+    "billing": {
+      "title": "Charges",
+      "subtitle": "Fees per client: receivable, overdue and settlements — next to the documents",
+      "manualHint": "Payment through Stripe, in the same system: generate the charge link and send it your way. Without a connected Stripe account, record the Pix copy-and-paste or link you created and settle manually. Nothing is sent to the client automatically.",
+      "newCharge": "New charge",
+      "client": "Client",
+      "manualClient": "Enter phone manually",
+      "phone": "Phone (WhatsApp)",
+      "clientName": "Client name",
+      "description": "Description",
+      "descriptionPlaceholder": "E.g.: Fees — case 123",
+      "amount": "Amount (BRL)",
+      "dueDate": "Due date",
+      "pixCopyPaste": "Pix copy-and-paste (optional)",
+      "paymentLink": "Payment link (optional)",
+      "optional": "Optional",
+      "saveCharge": "Save charge",
+      "cancel": "Cancel",
+      "created": "Charge created",
+      "loadError": "Failed to load charges",
+      "saveError": "Failed to save",
+      "invalidPhone": "Enter a valid phone (8–15 digits)",
+      "missingFields": "Enter client and description",
+      "invalidAmount": "Enter a valid amount (e.g. 1500.00)",
+      "invalidDueDate": "Enter the due date",
+      "invalidLink": "Invalid payment link (use http/https)",
+      "empty": "No charges yet. Add the first fee.",
+      "chargeCount_one": "{{count}} charge",
+      "chargeCount_other": "{{count}} charges",
+      "summaryOpen": "Receivable",
+      "summaryOverdue": "Overdue",
+      "summaryDueSoon": "Due in 7 days",
+      "summaryPaidMonth": "Received this month",
+      "status": {
+        "pending": "Pending",
+        "overdue": "Overdue",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      },
+      "dueToday": "due today ({{date}})",
+      "dueIn_one": "due in {{count}} day ({{date}})",
+      "dueIn_other": "due in {{count}} days ({{date}})",
+      "overdueSince_one": "overdue for {{count}} day ({{date}})",
+      "overdueSince_other": "overdue for {{count}} days ({{date}})",
+      "paidAt": "paid on {{date}}",
+      "copyPix": "Copy Pix",
+      "pixCopied": "Pix copy-and-paste copied",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "openLink": "Open link",
+      "copyError": "Could not copy",
+      "markPaid": "Mark as paid",
+      "markedPaid": "Settlement recorded",
+      "cancelCharge": "Cancel charge",
+      "markedCancelled": "Charge cancelled",
+      "reopen": "Reopen",
+      "reopened": "Charge reopened",
+      "generateStripeLink": "Generate Stripe link",
+      "regenerateStripeLink": "Generate new Stripe link",
+      "stripeLinkCreated": "Stripe link created — copy and send it to the client",
+      "stripeLinkError": "Could not generate the Stripe link",
+      "stripeNotConfigured": "Stripe Connect is not configured for charges yet: use manual mode for now"
     }
   },
   "logs": {
@@ -558,12 +621,20 @@
         "testButton": "Send test alert",
         "testSent": "Test alert sent. Check the notification on this device.",
         "testNoDevice": "No device subscribed yet. Turn on \"Receive on this device\" first.",
-        "testFailed": "Could not send the test. Try again."
+        "testFailed": "Could not send the test. Try again.",
+        "prefBilling": "Charges due/overdue",
+        "prefBillingHint": "Daily summary at 9am, only if a charge is overdue or due within 3 days."
       },
       "billingPortalButton": "Manage subscription / cancel",
       "billingPortalHint": "You manage and cancel on your own in Stripe's secure portal. When you cancel, syncing stops at the end of the paid period and saved files stay in your Google Drive, always.",
       "billingPortalError": "Could not open the subscription portal. Try again.",
-      "billingPortalNotConfigured": "The cancellation portal is still being activated. Contact support to cancel for now."
+      "billingPortalNotConfigured": "The cancellation portal is still being activated. Contact support to cancel for now.",
+      "officePackage": {
+        "enable": "Office package (charges)",
+        "enableHint": "Client fees on the Clients page, with Stripe link or manual mode and due-date alerts on this device.",
+        "enabledToast": "Office package on",
+        "disabledToast": "Office package off"
+      }
     }
   },
   "help": {

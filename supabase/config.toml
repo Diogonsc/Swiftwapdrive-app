@@ -86,3 +86,7 @@ verify_jwt = true
 # Process Push Digests — Etapa 4 (cron diário pg_cron + segredo interno)
 [functions.process-push-digests]
 verify_jwt = false
+
+# Create Client Charge Link — Etapa 5 (autenticado; link Stripe do honorário)
+[functions.create-client-charge-link]
+verify_jwt = true
