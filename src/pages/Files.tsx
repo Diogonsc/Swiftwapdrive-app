@@ -6,6 +6,7 @@ import {
   DocumentChecklistPanel,
 } from "@/components/files/DocumentChecklistPanel";
 import { FileExtractionRow, type FileExtractionRowData } from "@/components/files/FileExtractionRow";
+import { OrganizerReviewQueue } from "@/components/files/OrganizerReviewQueue";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -589,6 +590,8 @@ export default function Files() {
           </CardContent>
         </Card>
       )}
+
+      {user && <OrganizerReviewQueue userId={user.id} />}
 
       {aiExtractionEnabled && !isLoading && (
         <DocumentChecklistPanel receivedByPhone={receivedByPhone} />

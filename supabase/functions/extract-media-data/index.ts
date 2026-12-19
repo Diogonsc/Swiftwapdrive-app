@@ -245,6 +245,8 @@ type ClassificationResult = {
   confidence_score: number;
   model_used: string;
   extracted_fields: Record<string, unknown>;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
 };
 
 const EXTRACTION_PROMPT_SUFFIX = `
@@ -405,6 +407,8 @@ ${EXTRACTION_PROMPT_SUFFIX}`;
 
   const parsed = parseClassificationPayload(text, LEVEL1_MODEL);
   if (!parsed) throw new Error("Gemini retornou JSON inválido.");
+  parsed.input_tokens = json?.usageMetadata?.promptTokenCount ?? null;
+  parsed.output_tokens = json?.usageMetadata?.candidatesTokenCount ?? null;
   return parsed;
 }
 
@@ -454,15 +458,26 @@ async function classifyWithAnthropic(
 
   const parsed = parseClassificationPayload(text, LEVEL2_MODEL);
   if (!parsed) throw new Error("Anthropic retornou JSON inválido.");
+  parsed.input_tokens = json?.usage?.input_tokens ?? null;
+  parsed.output_tokens = json?.usage?.output_tokens ?? null;
   return parsed;
 }
 
-// Gemini (Nível 1) desativado temporariamente — pré-pagamento mínimo de R$200 no GCP.
-// Reativar classifyWithGemini como Nível 1 quando o volume justificar o custo.
+// Etapa 1: Gemini Flash-Lite é o motor barato (Nível 1) quando a chave
+// está configurada; sem chave ou em erro, cai para Claude Haiku (Nível 2).
+// Nenhuma conta paga é criada aqui — só usa chaves já existentes nos secrets.
+// Tokens de uso são gravados para medir custo real por documento.
 async function classifyDocument(
   buffer: ArrayBuffer,
   mimeType: string,
 ): Promise<ClassificationResult> {
+  if (Deno.env.get("GEMINI_API_KEY")) {
+    try {
+      return await classifyWithGemini(buffer, mimeType);
+    } catch (err) {
+      console.warn("[extract-media-data] Gemini falhou, usando Anthropic:", err);
+    }
+  }
   return classifyWithAnthropic(buffer, mimeType);
 }
 
@@ -650,6 +665,8 @@ Deno.serve(async (req) => {
       extraction_status: finalStatus,
       error_message: null,
       model_used: classification.model_used,
+      ai_input_tokens: classification.input_tokens ?? null,
+      ai_output_tokens: classification.output_tokens ?? null,
       processed_at: now,
     }).eq("media_file_id", mediaFileId);
 
@@ -657,6 +674,22 @@ Deno.serve(async (req) => {
       document_category: classification.document_category,
       extraction_status: finalStatus,
     }).eq("id", mediaFileId);
+
+    // Etapa 1: organização visível no Drive (flag organizer_enabled decide
+    // dentro da função; desligada = no-op). Falha aqui não invalida a
+    // classificação já salva.
+    try {
+      await fetch(`${SUPABASE_URL}/functions/v1/organize-media`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ media_file_id: mediaFileId, user_id: userId }),
+      });
+    } catch (err) {
+      console.warn("[extract-media-data] organize-media:", err);
+    }
 
     const { error: incrementError } = await supabase.rpc("increment_extractions_used", {
       p_user_id: userId,

@@ -132,6 +132,8 @@ export interface Database {
           notification_on_error: boolean
           notification_on_success: boolean
           ai_extraction_enabled: boolean
+          organizer_enabled: boolean
+          organizer_name_pattern: string
           created_at: string
           updated_at: string
         }
@@ -148,6 +150,8 @@ export interface Database {
           notification_on_error?: boolean
           notification_on_success?: boolean
           ai_extraction_enabled?: boolean
+          organizer_enabled?: boolean
+          organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
         }
@@ -164,6 +168,8 @@ export interface Database {
           notification_on_error?: boolean
           notification_on_success?: boolean
           ai_extraction_enabled?: boolean
+          organizer_enabled?: boolean
+          organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
         }
@@ -195,6 +201,8 @@ export interface Database {
           uploaded_at: string | null
           document_category: DocumentCategory | null
           extraction_status: ExtractionStatus | null
+          organizer_status: string | null
+          organized_at: string | null
           created_at: string
         }
         Insert: {
@@ -223,6 +231,8 @@ export interface Database {
           uploaded_at?: string | null
           document_category?: DocumentCategory | null
           extraction_status?: ExtractionStatus | null
+          organizer_status?: string | null
+          organized_at?: string | null
           created_at?: string
         }
         Update: {
@@ -251,6 +261,8 @@ export interface Database {
           uploaded_at?: string | null
           document_category?: DocumentCategory | null
           extraction_status?: ExtractionStatus | null
+          organizer_status?: string | null
+          organized_at?: string | null
           created_at?: string
         }
       }
@@ -265,6 +277,8 @@ export interface Database {
           extraction_status: ExtractionStatus
           error_message: string | null
           model_used: string | null
+          ai_input_tokens: number | null
+          ai_output_tokens: number | null
           processed_at: string | null
           created_at: string
         }
@@ -278,6 +292,8 @@ export interface Database {
           extraction_status?: ExtractionStatus
           error_message?: string | null
           model_used?: string | null
+          ai_input_tokens?: number | null
+          ai_output_tokens?: number | null
           processed_at?: string | null
           created_at?: string
         }
@@ -291,9 +307,21 @@ export interface Database {
           extraction_status?: ExtractionStatus
           error_message?: string | null
           model_used?: string | null
+          ai_input_tokens?: number | null
+          ai_output_tokens?: number | null
           processed_at?: string | null
           created_at?: string
         }
+      }
+      contacts: {
+        Row: { id: string; user_id: string; sender_phone_normalized: string; display_name: string; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id: string; sender_phone_normalized: string; display_name: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; sender_phone_normalized?: string; display_name?: string; created_at?: string; updated_at?: string }
+      }
+      media_organization_log: {
+        Row: { id: string; media_file_id: string; user_id: string; status: string; document_category: string | null; confidence_score: number | null; old_file_name: string | null; new_file_name: string | null; old_folder_id: string | null; new_folder_id: string | null; error_message: string | null; created_at: string }
+        Insert: { id?: string; media_file_id: string; user_id: string; status: string; document_category?: string | null; confidence_score?: number | null; old_file_name?: string | null; new_file_name?: string | null; old_folder_id?: string | null; new_folder_id?: string | null; error_message?: string | null; created_at?: string }
+        Update: { id?: string; media_file_id?: string; user_id?: string; status?: string; document_category?: string | null; confidence_score?: number | null; old_file_name?: string | null; new_file_name?: string | null; old_folder_id?: string | null; new_folder_id?: string | null; error_message?: string | null; created_at?: string }
       }
       sync_logs: {
         Row: {

@@ -85,6 +85,8 @@ interface GeneralConfigState {
   notificationOnError: boolean;
   notificationOnSuccess: boolean;
   aiExtractionEnabled: boolean;
+  organizerEnabled: boolean;
+  organizerNamePattern: string;
 }
 
 export default function Settings() {
@@ -145,6 +147,8 @@ export default function Settings() {
     notificationOnError: true,
     notificationOnSuccess: false,
     aiExtractionEnabled: false,
+    organizerEnabled: false,
+    organizerNamePattern: "date_type_client",
   });
   const [newRule, setNewRule] = useState<{
     whatsappConnectionId: string;
@@ -212,6 +216,8 @@ export default function Settings() {
           notificationOnError: settingsData.notification_on_error,
           notificationOnSuccess: settingsData.notification_on_success,
           aiExtractionEnabled: settingsData.ai_extraction_enabled ?? false,
+          organizerEnabled: settingsData.organizer_enabled ?? false,
+          organizerNamePattern: settingsData.organizer_name_pattern ?? "date_type_client",
         });
       }
 
@@ -301,6 +307,8 @@ export default function Settings() {
           notification_on_error: generalConfig.notificationOnError,
           notification_on_success: generalConfig.notificationOnSuccess,
           ai_extraction_enabled: generalConfig.aiExtractionEnabled,
+          organizer_enabled: generalConfig.organizerEnabled,
+          organizer_name_pattern: generalConfig.organizerNamePattern,
         }, { onConflict: "user_id" });
       if (error) throw error;
       toast.success(t('settings.general.saveSettings'));
@@ -1046,6 +1054,54 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground">
                 {t('settings.general.aiExtraction.lgpdNote')}
               </p>
+              <div className="flex items-center justify-between gap-4 border-t pt-4">
+                <div className="space-y-0.5">
+                  <Label>{t('settings.general.organizer.enable')}</Label>
+                  <p className="text-xs text-muted-foreground max-w-prose">
+                    {t('settings.general.organizer.enableHint')}
+                  </p>
+                </div>
+                <Switch
+                  checked={generalConfig.organizerEnabled}
+                  disabled={!generalConfig.aiExtractionEnabled}
+                  onCheckedChange={async (checked) => {
+                    setGeneralConfig((prev) => ({ ...prev, organizerEnabled: checked }));
+                    const { error } = await supabase
+                      .from('user_settings')
+                      .update({ organizer_enabled: checked })
+                      .eq('user_id', user?.id);
+                    if (error) {
+                      toast.error(t('settings.toast.saveError'));
+                      setGeneralConfig((prev) => ({ ...prev, organizerEnabled: !checked }));
+                      return;
+                    }
+                    toast.success(t(checked
+                      ? 'settings.general.organizer.enabledToast'
+                      : 'settings.general.organizer.disabledToast'));
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <Label>{t('settings.general.organizer.pattern')}</Label>
+                <Select
+                  value={generalConfig.organizerNamePattern}
+                  onValueChange={async (value) => {
+                    setGeneralConfig((prev) => ({ ...prev, organizerNamePattern: value }));
+                    const { error } = await supabase
+                      .from('user_settings')
+                      .update({ organizer_name_pattern: value })
+                      .eq('user_id', user?.id);
+                    if (error) toast.error(t('settings.toast.saveError'));
+                  }}
+                >
+                  <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="date_type_client">{t('settings.general.organizer.patternDateTypeClient')}</SelectItem>
+                    <SelectItem value="client_type_date">{t('settings.general.organizer.patternClientTypeDate')}</SelectItem>
+                    <SelectItem value="type_client_date">{t('settings.general.organizer.patternTypeClientDate')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </CardContent>
           </Card>
 

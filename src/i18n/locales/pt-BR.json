@@ -373,7 +373,30 @@
       },
       "subscribeFreePlan": "Assinar o plano Profissional",
       "subscribeFreePlanDescription": "Seu teste grátis terminou ou você está no plano gratuito. Assine para voltar a receber arquivos automaticamente no Google Drive.",
-      "subscribeError": "Não foi possível abrir o pagamento. Tente novamente."
+      "subscribeError": "Não foi possível abrir o pagamento. Tente novamente.",
+      "organizer": {
+        "title": "Organização automática no Drive",
+        "subtitle": "Documento classificado cai na pasta do cliente, com nome padronizado",
+        "enable": "Organizar documentos automaticamente",
+        "enableHint": "Só funciona com a classificação inteligente ligada. Confiança baixa vai para revisão, sem mover o arquivo.",
+        "pattern": "Padrão de nome",
+        "patternDateTypeClient": "Data_tipo_cliente",
+        "patternClientTypeDate": "Cliente_tipo_data",
+        "patternTypeClientDate": "Tipo_cliente_data",
+        "enabledToast": "Organização automática ativada",
+        "disabledToast": "Organização automática desativada",
+        "reviewTitle": "Revisar organização",
+        "reviewSubtitle": "Baixa confiança: confirme o tipo e o nome do cliente para organizar no Drive",
+        "clientName": "Nome do cliente",
+        "confirm": "Confirmar e organizar",
+        "confirmedToast": "Documento organizado no Drive",
+        "categoryIdentification": "Identificação",
+        "categoryFinancialReceipt": "Comprovante financeiro",
+        "categoryProofOfResidence": "Comprovante de residência",
+        "categoryContract": "Contrato",
+        "categoryInvoice": "Nota fiscal",
+        "categoryOther": "Outro"
+      }
     }
   },
   "help": {
