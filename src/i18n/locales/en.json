@@ -329,7 +329,7 @@
     "billing": {
       "title": "Charges",
       "subtitle": "Fees per client: receivable, overdue and settlements — next to the documents",
-      "manualHint": "Payment through Stripe, in the same system: generate the charge link and send it your way. Without a connected Stripe account, record the Pix copy-and-paste or link you created and settle manually. Nothing is sent to the client automatically.",
+      "manualHint": "Fees via your office's own manual Pix: record the Pix copy-and-paste from your own key (or a link you created), send it your way and settle manually when it lands. Nothing is sent to the client automatically.",
       "newCharge": "New charge",
       "client": "Client",
       "manualClient": "Enter phone manually",
@@ -631,7 +631,7 @@
       "billingPortalNotConfigured": "The cancellation portal is still being activated. Contact support to cancel for now.",
       "officePackage": {
         "enable": "Office package (charges)",
-        "enableHint": "Client fees on the Clients page, with Stripe link or manual mode and due-date alerts on this device.",
+        "enableHint": "Client fees on the Clients page, with your office's manual Pix, manual settlement and due-date alerts on this device.",
         "enabledToast": "Office package on",
         "disabledToast": "Office package off"
       }

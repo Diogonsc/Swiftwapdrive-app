@@ -329,7 +329,7 @@
     "billing": {
       "title": "Cobranças",
       "subtitle": "Honorários por cliente: a receber, vencidas e baixas — junto dos documentos",
-      "manualHint": "Pagamento pelo Stripe, no mesmo sistema: gere o link da cobrança e envie do seu jeito. Sem conta Stripe conectada, registre o Pix copia-e-cola ou link que você gerou e dê baixa manual. Nada é enviado automaticamente ao cliente.",
+      "manualHint": "Honorário no Pix manual do seu escritório: registre o Pix copia-e-cola da sua própria chave (ou um link que você gerou), envie do seu jeito e dê baixa manual quando cair. Nada é enviado automaticamente ao cliente.",
       "newCharge": "Nova cobrança",
       "client": "Cliente",
       "manualClient": "Informar telefone manualmente",
@@ -631,7 +631,7 @@
       "billingPortalNotConfigured": "O portal de cancelamento ainda está sendo ativado. Fale com o suporte para cancelar por enquanto.",
       "officePackage": {
         "enable": "Pacote escritório (cobranças)",
-        "enableHint": "Honorários por cliente na página Clientes, com link Stripe ou modo manual e aviso de vencimento no aparelho.",
+        "enableHint": "Honorários por cliente na página Clientes, com Pix manual do escritório, baixa manual e aviso de vencimento no aparelho.",
         "enabledToast": "Pacote escritório ligado",
         "disabledToast": "Pacote escritório desligado"
       }

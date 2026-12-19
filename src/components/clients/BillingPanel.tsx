@@ -35,12 +35,19 @@ import { AlertTriangle, Check, Link2, Loader2, Plus, Wallet, XCircle } from "@/l
 
 /**
  * Etapa 5 — pacote escritório: cobranças de honorário por cliente.
- * Só aparece com pacote_escritorio_enabled ligada. Modo manual (sem
- * Stripe, sistema único, sem Asaas): gera link de pagamento Stripe
- * quando a conta conectada está configurada; senão, modo manual com
- * Pix copia-e-cola/link informados e baixa manual. Nada é enviado ao
- * cliente final; o aviso de vencimento vai ao profissional por push.
+ * Só aparece com pacote_escritorio_enabled ligada. Decisão
+ * 2026-12-19: Stripe fica só na assinatura do Swiftwapdrive;
+ * honorário segue Pix manual com a chave do próprio escritório
+ * (custo zero, cai na hora, nome certo no app do pagador) e baixa
+ * manual. O botão "Gerar link Stripe" fica atrás da flag
+ * VITE_STRIPE_HONORARIOS_ENABLED (desligada por padrão, código
+ * preservado) até existir demanda provada de baixa automática.
+ * Nada é enviado ao cliente final; o aviso de vencimento vai ao
+ * profissional por push.
  */
+
+const STRIPE_HONORARIOS_ENABLED =
+  import.meta.env.VITE_STRIPE_HONORARIOS_ENABLED === "true";
 
 interface BillingPanelProps {
   groups: ClientGroup[];
@@ -420,17 +427,19 @@ export function BillingPanel({ groups, filterPhone }: BillingPanelProps) {
                     )}
                     {charge.status === "pending" && (
                       <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={generatingId === charge.id}
-                          onClick={() => void generateStripeLink(charge)}
-                        >
-                          {generatingId === charge.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                          {t(charge.stripe_checkout_session_id
-                            ? "clients.billing.regenerateStripeLink"
-                            : "clients.billing.generateStripeLink")}
-                        </Button>
+                        {STRIPE_HONORARIOS_ENABLED && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={generatingId === charge.id}
+                            onClick={() => void generateStripeLink(charge)}
+                          >
+                            {generatingId === charge.id && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                            {t(charge.stripe_checkout_session_id
+                              ? "clients.billing.regenerateStripeLink"
+                              : "clients.billing.generateStripeLink")}
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           onClick={() => void updateCharge(charge, {
