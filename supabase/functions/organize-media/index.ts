@@ -86,21 +86,35 @@ async function googleToken(userId: string, accountId: string | null): Promise<{ 
   return { token: accessToken as string, rootPath, accountId: account?.id ?? null };
 }
 
-async function ensureFolder(token: string, name: string, parentId: string): Promise<string> {
+async function findFolder(token: string, name: string, parentId: string): Promise<string | null> {
   const q = `name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`;
   const list = await fetch(
     `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  const existing = (await list.json())?.files?.[0]?.id;
+  return (await list.json())?.files?.[0]?.id ?? null;
+}
+
+async function ensureFolder(token: string, name: string, parentId: string): Promise<string> {
+  const existing = await findFolder(token, name, parentId);
   if (existing) return existing;
+  // Chamadas paralelas (vários arquivos juntos) criavam pastas duplicadas
+  // com o mesmo nome: espera curta e rebusca antes de criar, igual ao
+  // process-media. Resgate de 2026-12-19 gerou duas "A revisar".
+  await new Promise((r) => setTimeout(r, Math.floor(Math.random() * 300) + 100));
+  const afterDelay = await findFolder(token, name, parentId);
+  if (afterDelay) return afterDelay;
   const create = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder", parents: [parentId] }),
   });
   const json = await create.json();
-  if (!create.ok || !json?.id) throw new Error(`Erro ao criar pasta no Drive: ${json?.error?.message || create.status}`);
+  if (!create.ok || !json?.id) {
+    const retry = await findFolder(token, name, parentId);
+    if (retry) return retry;
+    throw new Error(`Erro ao criar pasta no Drive: ${json?.error?.message || create.status}`);
+  }
   return json.id;
 }
 
