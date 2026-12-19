@@ -7,6 +7,7 @@
  */
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isInternalRequest } from "../_shared/internalAuth.ts";
 import {
   buildOrganizedFileName,
   clientFolderPath,
@@ -112,8 +113,11 @@ Deno.serve(async (req) => {
   let userId: string | undefined;
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) throw new Error("Não autenticado");
-    const isInternal = authHeader.slice(7) === SERVICE_KEY;
+    const isInternal = isInternalRequest(req.headers, {
+      internalSecret: Deno.env.get("INTERNAL_FUNCTION_SECRET"),
+      serviceRoleKey: SERVICE_KEY,
+    });
+    if (!isInternal && !authHeader?.startsWith("Bearer ")) throw new Error("Não autenticado");
     let jwtUserId: string | null = null;
     if (!isInternal) {
       const anon = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
