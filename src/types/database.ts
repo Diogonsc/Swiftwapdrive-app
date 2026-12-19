@@ -135,6 +135,11 @@ export interface Database {
           organizer_enabled: boolean
           client_pages_enabled: boolean
           missing_docs_enabled: boolean
+          push_notifications_enabled: boolean
+          push_pref_new_documents: boolean
+          push_pref_review_queue: boolean
+          push_pref_checklist_completed: boolean
+          push_pref_missing_docs_daily: boolean
           organizer_name_pattern: string
           created_at: string
           updated_at: string
@@ -155,6 +160,11 @@ export interface Database {
           organizer_enabled?: boolean
           client_pages_enabled?: boolean
           missing_docs_enabled?: boolean
+          push_notifications_enabled?: boolean
+          push_pref_new_documents?: boolean
+          push_pref_review_queue?: boolean
+          push_pref_checklist_completed?: boolean
+          push_pref_missing_docs_daily?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
@@ -175,6 +185,11 @@ export interface Database {
           organizer_enabled?: boolean
           client_pages_enabled?: boolean
           missing_docs_enabled?: boolean
+          push_notifications_enabled?: boolean
+          push_pref_new_documents?: boolean
+          push_pref_review_queue?: boolean
+          push_pref_checklist_completed?: boolean
+          push_pref_missing_docs_daily?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string

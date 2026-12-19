@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FREE_PLAN_REVERT,
   TRIAL_DAYS,
+  shouldRetryTrialCheckoutWithCard,
+  trialCheckoutOptions,
   isTrialEligible,
   mapStripeSubscriptionStatus,
   shouldRevertToFreePlan,
@@ -9,9 +11,26 @@ import {
   trialDaysRemaining,
 } from '../../supabase/functions/_shared/trial';
 
-describe('teste grátis de 7 dias', () => {
-  it('dura 7 dias', () => {
-    expect(TRIAL_DAYS).toBe(7);
+describe('teste grátis de 14 dias sem cartão (Etapa 4)', () => {
+  it('dura 14 dias', () => {
+    expect(TRIAL_DAYS).toBe(14);
+  });
+
+  it('checkout do trial não coleta cartão e cancela sem pagamento no fim', () => {
+    const options = trialCheckoutOptions({ eligible: true });
+    expect(options.payment_method_collection).toBe('if_required');
+    expect(options.subscription_data?.trial_period_days).toBe(14);
+    expect(options.subscription_data?.trial_settings.end_behavior.missing_payment_method)
+      .toBe('cancel');
+  });
+
+  it('sem elegibilidade não há trial; fallback coleta cartão mantendo os dias', () => {
+    expect(trialCheckoutOptions({ eligible: false })).toEqual({});
+    const fallback = trialCheckoutOptions({ eligible: true, collectCard: true });
+    expect(fallback.payment_method_collection).toBe('always');
+    expect(fallback.subscription_data?.trial_period_days).toBe(14);
+    expect(shouldRetryTrialCheckoutWithCard('payment_method_collection is not allowed')).toBe(true);
+    expect(shouldRetryTrialCheckoutWithCard('card declined')).toBe(false);
   });
 
   it('libera o teste para usuário novo, sem assinatura anterior', () => {

@@ -78,3 +78,11 @@ verify_jwt = false
 # Organize Media — Etapa 1 (auth própria: JWT do usuário ou segredo interno)
 [functions.organize-media]
 verify_jwt = false
+
+# Create Billing Portal Session — Etapa 4 (autenticado; cancelamento self-service)
+[functions.create-billing-portal-session]
+verify_jwt = true
+
+# Process Push Digests — Etapa 4 (cron diário pg_cron + segredo interno)
+[functions.process-push-digests]
+verify_jwt = false

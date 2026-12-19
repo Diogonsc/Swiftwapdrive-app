@@ -12,22 +12,31 @@ registerRoute(
   }),
 );
 
+// Etapa 4: push é o canal oficial de aviso ao profissional.
+// Tag por tipo de aviso: um aviso novo do mesmo tipo substitui o
+// anterior em vez de empilhar (agrupamento também no servidor).
 self.addEventListener("push", (event) => {
   if (!event.data) return;
-  let data: { title?: string; body?: string; url?: string } = {};
+  let data: {
+    title?: string;
+    body?: string;
+    url?: string;
+    tag?: string;
+    renotify?: boolean;
+  } = {};
   try {
     data = event.data.json();
   } catch {
-    data = { title: "SwiftWapDrive", body: event.data.text() };
+    data = { title: "Swiftwapdrive", body: event.data.text() };
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || "SwiftWapDrive", {
+    self.registration.showNotification(data.title || "Swiftwapdrive", {
       body: data.body || "Arquivo salvo no Drive",
       icon: "/android-chrome-192x192.png",
       badge: "/favicon-32x32.png",
-      tag: "swiftwapdrive-file-saved",
-      renotify: true,
+      tag: data.tag || "swiftwapdrive-file-saved",
+      renotify: data.renotify === true,
       data: { url: data.url || "/" },
     } as NotificationOptions & { renotify: boolean }),
   );
@@ -36,7 +45,11 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const raw = (event.notification.data as { url?: string })?.url || "/";
-  const url = new URL(raw, self.location.origin).href;
+  const parsed = new URL(raw, self.location.origin);
+  // Só navega dentro do próprio app.
+  const url = parsed.origin === self.location.origin
+    ? parsed.href
+    : `${self.location.origin}/`;
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {

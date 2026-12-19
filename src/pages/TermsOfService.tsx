@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, FileText } from "@/lib/icons";
 
 export default function TermsOfService() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const en = i18n.language?.startsWith("en");
 
   return (
     <div className="min-h-screen bg-background">
@@ -59,6 +60,11 @@ export default function TermsOfService() {
                   mídias enviadas ao seu número WhatsApp Business (webhook assinado).
                 </li>
                 <li>Processa e faz upload dos arquivos para o Google Drive conectado.</li>
+                <li>
+                  Com a sua ativação, classifica documentos por IA, organiza nas pastas
+                  dos seus clientes, mostra o que falta por checklist e avisa você por
+                  notificação push neste app.
+                </li>
                 <li>Mantém logs de sincronização para auditoria.</li>
               </ul>
             </CardContent>
@@ -199,7 +205,19 @@ export default function TermsOfService() {
               <p>
                 Podemos suspender ou encerrar seu acesso ao Serviço imediatamente,
                 sem aviso prévio, por qualquer motivo, incluindo violação destes Termos.
-                Você pode solicitar o encerramento da conta entrando em contato com o suporte.
+                Você pode cancelar a assinatura sozinho, a qualquer momento, em
+                Configurações → Gerenciar assinatura / cancelar (portal do Stripe), sem
+                precisar falar com o suporte.
+              </p>
+              <p className="mt-4">
+                {en
+                  ? "The free trial lasts 14 days with no card required. If no payment method is added by the end of the trial, nothing is charged and the plan returns to free. When a paid subscription is cancelled, syncing stops at the end of the paid period. Files already saved always remain in your Google Drive — cancelling never deletes them."
+                  : "O teste grátis dura 14 dias sem cadastrar cartão. Se nenhuma forma de pagamento for adicionada até o fim do teste, nada é cobrado e o plano volta ao gratuito. No cancelamento de assinatura paga, a sincronização para no fim do período já pago. Os arquivos já salvos continuam sempre no seu Google Drive — cancelar nunca apaga seus arquivos."}
+              </p>
+              <p className="mt-4">
+                {en
+                  ? "Push notifications are the official alert channel to you; delivery depends on your device, browser and operating system, so alerts are best-effort. Reminders to your clients on WhatsApp are only sent with your approval, and the WhatsApp connection depends on Meta's platform and approvals, which may change or limit availability."
+                  : "As notificações push são o canal oficial de aviso a você; a entrega depende do aparelho, do navegador e do sistema operacional, por isso os avisos são de melhor esforço. Lembretes aos seus clientes no WhatsApp só são enviados com a sua aprovação, e a conexão com o WhatsApp depende da plataforma e das aprovações da Meta, que podem mudar ou limitar a disponibilidade."}
               </p>
               <p className="mt-4">
                 Após o encerramento, seu direito de usar o Serviço cessará imediatamente.

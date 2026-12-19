@@ -1,8 +1,23 @@
-# Teste grátis de 7 dias — SwiftWapDrive
+# Teste grátis — Swiftwapdrive (14 dias sem cartão desde a Etapa 4)
 
-Implementado em 2026-12-07 (local, ainda não publicado). O usuário novo
-testa o plano escolhido por 7 dias, com cartão cadastrado no checkout do
-Stripe, e só é cobrado quando o teste termina.
+Implementado em 2026-12-07 como 7 dias com cartão. **Atualizado na
+Etapa 4 (2026-12-19), conforme o plano de produto: 14 dias sem
+cartão** (`payment_method_collection: 'if_required'` +
+`trial_settings.end_behavior.missing_payment_method: 'cancel'`).
+Sem forma de pagamento no fim do teste, o Stripe cancela a assinatura
+e o webhook reverte para o plano free — nada é cobrado. Para
+continuar, o usuário adiciona a forma de pagamento no portal do
+Stripe (Configurações → Gerenciar assinatura / cancelar).
+
+Segurança do checkout: se o Stripe recusar a combinação sem cartão +
+preço medido de excedente, `create-checkout-session` repete a criação
+coletando o cartão (mesmos 14 dias) em vez de quebrar a assinatura.
+Config de emergência nos secrets da função, sem deploy:
+`TRIAL_PERIOD_DAYS` (dias) e `TRIAL_COLLECT_CARD=true` (cartão na
+entrada, comportamento antigo).
+
+O restante deste documento descreve o desenho original de 7 dias;
+onde ele disser "7 dias/com cartão", vale a regra nova acima.
 
 ## Regras
 

@@ -4,7 +4,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { checkRateLimit } from '../_shared/rateLimit.ts'
-import { TRIAL_DAYS, isTrialEligible } from '../_shared/trial.ts'
+import {
+  isTrialEligible,
+  shouldRetryTrialCheckoutWithCard,
+  trialCheckoutOptions,
+} from '../_shared/trial.ts'
 
 const ALLOWED_PRICE_IDS = [
   'price_1TowAG2336EUtQc3XOUqbXYo',
@@ -121,10 +125,13 @@ Deno.serve(async (req: Request) => {
     httpClient: Stripe.createFetchHttpClient(),
   })
 
-  // Teste grátis de 7 dias: só para quem nunca teve assinatura no Stripe
-  // e nunca usou um teste. Quem já testou/cancelou vai direto à cobrança.
-  // O consumo do teste é marcado no webhook (checkout.session.completed),
-  // então abandonar o checkout não gasta o teste.
+  // Teste grátis de 14 dias sem cartão (Etapa 4): só para quem nunca
+  // teve assinatura no Stripe e nunca usou um teste. Quem já
+  // testou/cancelou vai direto à cobrança. O consumo do teste é
+  // marcado no webhook (checkout.session.completed), então abandonar
+  // o checkout não gasta o teste. Config de emergência sem deploy:
+  // TRIAL_PERIOD_DAYS (dias) e TRIAL_COLLECT_CARD=true (volta a pedir
+  // cartão na entrada) nos secrets da função.
   const { data: existingSub } = await supabaseAdmin
     .from('subscriptions')
     .select('trial_used, stripe_subscription_id')
@@ -141,7 +148,9 @@ Deno.serve(async (req: Request) => {
       lineItems.push({ price: overagePriceId })
     }
 
-    const session = await stripe.checkout.sessions.create({
+    const trialDaysOverride = Number(Deno.env.get('TRIAL_PERIOD_DAYS'))
+    const collectCard = Deno.env.get('TRIAL_COLLECT_CARD') === 'true'
+    const baseParams: Stripe.Checkout.SessionCreateParams = {
       mode: 'subscription',
       line_items: lineItems,
       customer_email: email,
@@ -149,12 +158,36 @@ Deno.serve(async (req: Request) => {
       success_url: 'https://www.swiftwapdrive.com/dashboard?checkout=success',
       cancel_url: 'https://www.swiftwapdrive.com/signup?canceled=true',
       metadata: { supabase_user_id: userId },
-      // Com teste, o Stripe coleta o cartão no checkout mas só cobra
-      // após os 7 dias. Sem teste, a cobrança é imediata como antes.
-      ...(trialEligible
-        ? { subscription_data: { trial_period_days: TRIAL_DAYS } }
-        : {}),
-    })
+    }
+    // Com teste: 14 dias sem cartão (payment_method_collection
+    // 'if_required'); sem forma de pagamento no fim, o Stripe cancela
+    // e o webhook reverte para o free. Sem teste, cobrança imediata.
+    let session: Stripe.Checkout.Session
+    try {
+      session = await stripe.checkout.sessions.create({
+        ...baseParams,
+        ...trialCheckoutOptions({
+          eligible: trialEligible,
+          trialDays: Number.isFinite(trialDaysOverride) && trialDaysOverride > 0
+            ? trialDaysOverride
+            : undefined,
+          collectCard,
+        }),
+      })
+    } catch (e) {
+      const message = e instanceof Error ? e.message : ''
+      if (!trialEligible || collectCard || !shouldRetryTrialCheckoutWithCard(message)) {
+        throw e
+      }
+      // Fallback seguro: se a combinação sem cartão + preço medido de
+      // excedente for recusada, repete coletando o cartão (mesmos 14
+      // dias) em vez de quebrar o checkout de quem está assinando.
+      console.warn('[create-checkout-session] trial sem cartão recusado, repetindo com cartão:', message)
+      session = await stripe.checkout.sessions.create({
+        ...baseParams,
+        ...trialCheckoutOptions({ eligible: true, collectCard: true }),
+      })
+    }
 
     if (!session.url) {
       return new Response(JSON.stringify({ error: 'Checkout session without URL' }), {

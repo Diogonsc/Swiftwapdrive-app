@@ -155,8 +155,8 @@
           "feature4": "Até 350 extrações IA/mês"
         }
       },
-      "trialBadge": "7 dias grátis",
-      "trialNote": "Teste grátis de 7 dias em todos os planos. Você cadastra o cartão, mas só é cobrado após o teste."
+      "trialBadge": "14 dias grátis, sem cartão",
+      "trialNote": "Teste grátis de 14 dias em todos os planos, sem cadastrar cartão. Para continuar depois do teste, adicione a forma de pagamento em Configurações."
     },
     "branding": {
       "feature1": "Receba mídias pelo WhatsApp e armazene automaticamente.",
@@ -541,8 +541,8 @@
   },
   "trial": {
     "bannerTitle": "Você está no teste grátis",
-    "bannerDescription": "Faltam {{days}} dias para o teste terminar ({{endDate}}). Depois disso, a assinatura do plano {{planName}} ({{price}}) começa automaticamente.",
+    "bannerDescription": "Faltam {{days}} dias para o teste terminar ({{endDate}}). Para continuar no plano {{planName}} ({{price}}), adicione a forma de pagamento em Configurações → Gerenciar assinatura. Sem pagamento, o plano volta ao gratuito e seus arquivos ficam no seu Drive.",
     "bannerTitleLastDay": "Seu teste grátis termina hoje",
-    "bannerDescriptionLastDay": "A assinatura do plano {{planName}} ({{price}}) começa amanhã automaticamente. Para não ser cobrado, cancele com o suporte antes do fim do dia."
+    "bannerDescriptionLastDay": "Para continuar no plano {{planName}} ({{price}}), adicione a forma de pagamento hoje em Configurações → Gerenciar assinatura. Sem pagamento, nada é cobrado e seus arquivos ficam no seu Drive."
   }
 }

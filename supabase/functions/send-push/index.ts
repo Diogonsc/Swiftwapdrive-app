@@ -1,9 +1,29 @@
 /**
  * send-push — Web Push (VAPID + aes128gcm) via Web Crypto apenas.
  * RFC 8291 (encrypted-content-encoding) + RFC 8292 (VAPID).
+ *
+ * Etapa 4: dispatcher único dos avisos ao profissional no PWA.
+ * Ações:
+ * - get_public_key: devolve a chave pública VAPID (é pública; garante
+ *   o par com a chave privada dos secrets, sem depender de env do front).
+ * - test: usuário autenticado testa o próprio aparelho.
+ * - event: somente chamada interna (segredo interno/service role).
+ *   Respeita flag push_notifications_enabled, preferência por tipo,
+ *   cooldown/agrupamento e dedupe (ver _shared/pushNotifications.ts).
+ * Sem autenticação válida, nenhum push é enviado.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isInternalRequest } from "../_shared/internalAuth.ts";
+import {
+  buildPushMessage,
+  isPushEventType,
+  normalizePushLanguage,
+  PUSH_PREF_COLUMN,
+  shouldSuppressForCooldown,
+  type PushEventData,
+  type PushEventType,
+} from "../_shared/pushNotifications.ts";
 
 function urlB64ToBytes(s: string): Uint8Array {
   const pad = "=".repeat((4 - (s.length % 4)) % 4);
@@ -264,90 +284,235 @@ function pushAudienceFromEndpoint(endpoint: string): string {
   return u.origin;
 }
 
+
+interface PushRequestBody {
+  action?: string;
+  userId?: string;
+  eventType?: string;
+  data?: PushEventData;
+  dedupeKey?: string;
+  // Fluxo legado (pré-Etapa 4): título/corpo prontos, só interno.
+  title?: string;
+  body?: string;
+  url?: string;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AdminClient = any;
+
+async function logPushEvent(
+  admin: AdminClient,
+  row: {
+    userId: string;
+    eventType: PushEventType;
+    status: string;
+    clientName?: string | null;
+    dedupeKey?: string | null;
+    devicesSent?: number;
+    devicesFailed?: number;
+  },
+): Promise<void> {
+  try {
+    await admin.from("push_notification_events").insert({
+      user_id: row.userId,
+      event_type: row.eventType,
+      status: row.status,
+      client_name: row.clientName ?? null,
+      dedupe_key: row.dedupeKey ?? null,
+      devices_sent: row.devicesSent ?? 0,
+      devices_failed: row.devicesFailed ?? 0,
+    });
+  } catch (err) {
+    console.warn("[send-push] log event:", err);
+  }
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-  if (req.method !== "POST") {
-    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
-  }
+  const json = (payload: unknown, status = 200) =>
+    new Response(JSON.stringify(payload), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const vapidPublicB64 = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
   const vapidPrivateB64 = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
   const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+  let bodyJson: PushRequestBody;
+  try {
+    bodyJson = (await req.json()) as PushRequestBody;
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
+
+  // Chave pública VAPID: pública por definição, sem segredo envolvido.
+  if (bodyJson.action === "get_public_key") {
+    if (!vapidPublicB64) return json({ publicKey: null, configured: false });
+    return json({ publicKey: vapidPublicB64, configured: true });
+  }
 
   if (!vapidPublicB64 || !vapidPrivateB64 || !vapidSubject) {
     console.warn("[send-push] VAPID_* secrets não configurados");
-    return new Response(JSON.stringify({ sent: 0, failed: 0, skipped: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return json({ sent: 0, failed: 0, skipped: true, reason: "vapid_not_configured" });
+  }
+
+  const admin: AdminClient = createClient(supabaseUrl, serviceKey);
+  const isInternal = isInternalRequest(req.headers, {
+    internalSecret: Deno.env.get("INTERNAL_FUNCTION_SECRET"),
+    serviceRoleKey: serviceKey,
+  });
+
+  // Resolve usuário e tipo do evento conforme a ação.
+  let userId: string | null = null;
+  let eventType: PushEventType;
+  if (bodyJson.action === "test") {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+    const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
     });
+    const { data: { user }, error } = await anon.auth.getUser();
+    if (error || !user) return json({ error: "Unauthorized" }, 401);
+    userId = user.id; // teste sempre para o próprio usuário do JWT
+    eventType = "test";
+  } else {
+    // Evento (e legado) só de chamada interna entre funções/cron.
+    if (!isInternal) return json({ error: "Unauthorized" }, 401);
+    userId = typeof bodyJson.userId === "string" ? bodyJson.userId : null;
+    eventType = isPushEventType(bodyJson.eventType)
+      ? bodyJson.eventType
+      : "legacy_file_saved";
+    if (!userId) return json({ error: "userId é obrigatório" }, 400);
+  }
+
+  const data: PushEventData = bodyJson.data ?? {};
+  const dedupeKey = typeof bodyJson.dedupeKey === "string" && bodyJson.dedupeKey
+    ? bodyJson.dedupeKey.slice(0, 200)
+    : null;
+
+  // Dedupe: checklist completo e resumo diário nunca repetem.
+  if (dedupeKey) {
+    const { data: existing } = await admin
+      .from("push_notification_events")
+      .select("id")
+      .eq("dedupe_key", dedupeKey)
+      .maybeSingle();
+    if (existing) {
+      return json({ sent: 0, failed: 0, skipped: true, reason: "duplicate" });
+    }
+  }
+
+  // Flag + preferência por tipo (legado pré-Etapa 4 mantém o
+  // comportamento antigo controlado por notification_on_success).
+  if (eventType !== "legacy_file_saved") {
+    const prefColumn = PUSH_PREF_COLUMN[eventType];
+    const columns = ["push_notifications_enabled", ...(prefColumn ? [prefColumn] : [])].join(", ");
+    const { data: settings } = await admin
+      .from("user_settings")
+      .select(columns)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!settings?.push_notifications_enabled) {
+      await logPushEvent(admin, {
+        userId, eventType, status: "skipped_flag_off",
+        clientName: data.clientName, dedupeKey,
+      });
+      return json({ sent: 0, failed: 0, skipped: true, reason: "flag_off" });
+    }
+    if (prefColumn && settings[prefColumn] === false) {
+      await logPushEvent(admin, {
+        userId, eventType, status: "skipped_pref_off",
+        clientName: data.clientName, dedupeKey,
+      });
+      return json({ sent: 0, failed: 0, skipped: true, reason: "pref_off" });
+    }
+  }
+
+  // Agrupamento/cooldown: lote de documentos vira um aviso só.
+  let groupedCount = 1;
+  const { data: lastSent } = await admin
+    .from("push_notification_events")
+    .select("created_at")
+    .eq("user_id", userId)
+    .eq("event_type", eventType)
+    .eq("status", "sent")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (shouldSuppressForCooldown({ eventType, lastSentAt: lastSent?.created_at })) {
+    await logPushEvent(admin, {
+      userId, eventType, status: "suppressed_cooldown",
+      clientName: data.clientName, dedupeKey,
+    });
+    return json({ sent: 0, failed: 0, skipped: true, reason: "cooldown_grouped" });
+  }
+  if (eventType === "new_document" || eventType === "review_queue") {
+    const since = lastSent?.created_at
+      ?? new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count } = await admin
+      .from("push_notification_events")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("event_type", eventType)
+      .eq("status", "suppressed_cooldown")
+      .gt("created_at", since);
+    groupedCount = 1 + (count ?? 0);
+  }
+
+  const { data: rows, error } = await admin
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth, language")
+    .eq("user_id", userId);
+  if (error) {
+    console.error("[send-push] select subscriptions:", error);
+    return json({ sent: 0, failed: 0, error: error.message }, 500);
+  }
+  if (!rows || rows.length === 0) {
+    await logPushEvent(admin, {
+      userId, eventType, status: "skipped_no_subscription",
+      clientName: data.clientName, dedupeKey,
+    });
+    return json({ sent: 0, failed: 0, skipped: true, reason: "no_subscription" });
   }
 
   const vapidPubBytes = urlB64ToBytes(vapidPublicB64);
   const vapidPrivBytes = urlB64ToBytes(vapidPrivateB64);
-
-  let bodyJson: { userId?: string; title?: string; body?: string; url?: string };
-  try {
-    bodyJson = await req.json();
-  } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const { userId, title, body, url } = bodyJson;
-  if (!userId || typeof title !== "string" || typeof body !== "string") {
-    return new Response(JSON.stringify({ error: "userId, title e body são obrigatórios" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
-
-  const { data: rows, error } = await supabase
-    .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .eq("user_id", userId);
-
-  if (error) {
-    console.error("[send-push] select:", error);
-    return new Response(JSON.stringify({ sent: 0, failed: 0, error: error.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const payloadJson = new TextEncoder().encode(
-    JSON.stringify({
-      title: title || "SwiftWapDrive",
-      body: body || "Arquivo salvo no Drive",
-      url: url || "/",
-    }),
-  );
-
+  const ttl = eventType === "test" ? "3600" : "86400";
   let sent = 0;
   let failed = 0;
 
-  for (const row of rows ?? []) {
+  for (const row of rows) {
     const endpoint = row.endpoint as string;
-    const p256dhB64 = row.p256dh as string;
-    const authB64 = row.auth as string;
-
     try {
-      const uaPub = urlB64ToBytes(p256dhB64);
-      const authSecret = urlB64ToBytes(authB64);
+      const message = eventType === "legacy_file_saved" && bodyJson.title
+        ? {
+          title: bodyJson.title,
+          body: bodyJson.body || "Arquivo salvo no Drive",
+          url: bodyJson.url || "/",
+          tag: "swiftwapdrive-file-saved",
+          renotify: false,
+        }
+        : buildPushMessage(eventType, normalizePushLanguage(row.language), {
+          ...data,
+          groupedCount,
+        });
+      const payloadJson = new TextEncoder().encode(JSON.stringify(message));
+
+      const uaPub = urlB64ToBytes(row.p256dh as string);
+      const authSecret = urlB64ToBytes(row.auth as string);
       const encryptedBody = await encryptAes128GcmWebPush(payloadJson, uaPub, authSecret);
-
-      const audience = pushAudienceFromEndpoint(endpoint);
-      const jwt = await signVapidJwt(audience, vapidSubject, vapidPrivBytes, vapidPubBytes);
-      const authorization = `vapid t=${jwt}, k=${vapidPublicB64}`;
-
+      const jwt = await signVapidJwt(
+        pushAudienceFromEndpoint(endpoint),
+        vapidSubject,
+        vapidPrivBytes,
+        vapidPubBytes,
+      );
       const pushBody = encryptedBody.buffer.slice(
         encryptedBody.byteOffset,
         encryptedBody.byteOffset + encryptedBody.byteLength,
@@ -356,35 +521,43 @@ Deno.serve(async (req) => {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
-          Authorization: authorization,
+          Authorization: `vapid t=${jwt}, k=${vapidPublicB64}`,
           "Content-Type": "application/octet-stream",
           "Content-Encoding": "aes128gcm",
-          TTL: "86400",
+          TTL: ttl,
+          Urgency: eventType === "checklist_completed" ? "high" : "normal",
         },
         body: pushBody,
       });
 
       if (res.status === 410 || res.status === 404) {
-        await supabase.from("push_subscriptions").delete().eq("id", row.id);
+        // Inscrição morta (app desinstalado/permissão revogada): limpa.
+        await admin.from("push_subscriptions").delete().eq("id", row.id);
         failed++;
         continue;
       }
-
       if (!res.ok) {
-        const t = await res.text().catch(() => "");
-        console.warn(`[send-push] HTTP ${res.status} para subscription ${row.id}:`, t.slice(0, 200));
+        const text = await res.text().catch(() => "");
+        console.warn(`[send-push] HTTP ${res.status} subscription ${row.id}:`, text.slice(0, 200));
         failed++;
         continue;
       }
-
       sent++;
-    } catch (e) {
-      console.warn("[send-push] subscription error:", row.id, e);
+    } catch (err) {
+      console.warn("[send-push] subscription error:", row.id, err);
       failed++;
     }
   }
 
-  return new Response(JSON.stringify({ sent, failed }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  await logPushEvent(admin, {
+    userId,
+    eventType,
+    status: sent > 0 ? "sent" : "failed",
+    clientName: data.clientName,
+    dedupeKey,
+    devicesSent: sent,
+    devicesFailed: failed,
   });
+
+  return json({ sent, failed, groupedCount });
 });

@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Shield } from "@/lib/icons";
 
 export default function PrivacyPolicy() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const en = i18n.language?.startsWith("en");
 
   return (
     <div className="min-h-screen bg-background">
@@ -114,6 +115,19 @@ export default function PrivacyPolicy() {
                   configuração do seu app e permissões concedidas.
                 </li>
                 <li>
+                  <strong>Stripe:</strong> Para assinatura, cobrança e portal de
+                  cancelamento. Não armazenamos dados do seu cartão.
+                </li>
+                <li>
+                  <strong>Provedores de IA (Google Gemini e Anthropic):</strong> Somente
+                  se você ativar a classificação inteligente, o conteúdo do documento é
+                  enviado ao provedor para identificar o tipo e extrair campos (ver seção 8).
+                </li>
+                <li>
+                  <strong>Infraestrutura (Supabase e Vercel):</strong> Hospedagem do
+                  aplicativo, banco de dados e funções de backend.
+                </li>
+                <li>
                   <strong>Obrigações legais:</strong> Quando exigido por lei ou ordem judicial.
                 </li>
               </ul>
@@ -147,9 +161,14 @@ export default function PrivacyPolicy() {
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
-                Os arquivos de mídia são processados e enviados ao seu Google Drive. O serviço
-                mantém metadados e logs de sincronização para operação e suporte. Para solicitar
-                informações sobre retenção ou exclusão dos seus dados, entre em contato conosco.
+                Os arquivos são processados e enviados ao seu Google Drive, onde ficam sob o
+                seu controle — não mantemos uma cópia permanente do documento além do
+                necessário para processar e organizar. Mantemos, enquanto a conta estiver
+                ativa, os metadados de sincronização, os campos extraídos pela
+                classificação (se ativada), os checklists e os logs de auditoria. Ao
+                cancelar a assinatura, os arquivos já salvos continuam no seu Drive. Você
+                pode pedir a exportação e a exclusão dos dados da conta pelo e-mail de
+                contato; registros que a lei obriga guardar podem ser retidos pelo prazo legal.
               </p>
             </CardContent>
           </Card>
@@ -165,13 +184,64 @@ export default function PrivacyPolicy() {
                 <li>Solicitar correção de dados incorretos.</li>
                 <li>Solicitar exclusão de sua conta e dados associados.</li>
                 <li>Revogar acesso às suas contas conectadas a qualquer momento.</li>
+                <li>
+                  Exercer os direitos da LGPD (Lei nº 13.709/2018, art. 18): confirmação
+                  do tratamento, acesso, correção, anonimização, portabilidade,
+                  eliminação e informação sobre compartilhamentos.
+                </li>
+                <li>Desativar a classificação inteligente e os avisos push a qualquer momento nas Configurações.</li>
               </ul>
+            </CardContent>
+          </Card>
+
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{en ? "8. AI classification and third-party documents" : "8. Classificação inteligente e documentos de terceiros"}</CardTitle>
+            </CardHeader>
+            <CardContent className="prose prose-sm max-w-none text-muted-foreground">
+              <p>
+                {en
+                  ? "If you turn on smart classification and automatic organization, documents your clients send you on WhatsApp — which may contain third-party personal data — are sent to an AI provider (Google Gemini or Anthropic) only to identify the document type and extract fields such as name, amount and date. Extracted fields are stored in your account so you can search and track what is missing. Classification is off by default and only runs with your explicit opt-in in Settings."
+                  : "Se você ativar a classificação inteligente e a organização automática, os documentos que seus clientes enviam no WhatsApp — que podem conter dados pessoais de terceiros — são enviados a um provedor de IA (Google Gemini ou Anthropic) apenas para identificar o tipo do documento e extrair campos como nome, valor e data. Os campos extraídos ficam na sua conta para busca e controle do que falta. A classificação é desligada por padrão e só roda com o seu consentimento explícito nas Configurações."}
+              </p>
+              <p className="mt-4">
+                {en
+                  ? "For your clients' data, you are the controller and Swiftwapdrive acts as processor, following your instructions. You are responsible for having a legal basis to receive and process those documents and for informing your clients, as applicable."
+                  : "Quanto aos dados dos seus clientes, você é o controlador e o Swiftwapdrive atua como operador, seguindo as suas instruções. Cabe a você ter base legal para receber e tratar esses documentos e informar seus clientes, quando aplicável."}
+              </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>8. Alterações nesta Política</CardTitle>
+              <CardTitle>{en ? "9. Push notifications" : "9. Notificações push"}</CardTitle>
+            </CardHeader>
+            <CardContent className="prose prose-sm max-w-none text-muted-foreground">
+              <p>
+                {en
+                  ? "If you enable device alerts, we store the push subscription of each device you authorize (browser endpoint, keys, language and user agent) only to send alerts such as new document organized, file waiting for review, documentation complete and the daily pending summary. Alerts never include the document content. You can turn each alert type, or the whole device, off at any time in Settings."
+                  : "Se você ativar os avisos no aparelho, guardamos a inscrição push de cada dispositivo autorizado (endpoint do navegador, chaves, idioma e user agent) apenas para enviar avisos como documento novo organizado, arquivo aguardando revisão, documentação completa e o resumo diário de pendências. Os avisos nunca incluem o conteúdo do documento. Você pode desligar cada tipo de aviso, ou o aparelho inteiro, a qualquer momento nas Configurações."}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{en ? "10. Payments, trial and cancellation" : "10. Pagamentos, teste grátis e cancelamento"}</CardTitle>
+            </CardHeader>
+            <CardContent className="prose prose-sm max-w-none text-muted-foreground">
+              <p>
+                {en
+                  ? "Subscriptions are processed by Stripe; we do not store card data. The free trial lasts 14 days with no card required — to continue afterwards, add a payment method in Settings. You can manage and cancel on your own in the Stripe customer portal (Settings → Manage subscription / cancel). When you cancel, syncing stops at the end of the paid period and files already saved remain in your Google Drive."
+                  : "As assinaturas são processadas pelo Stripe; não guardamos dados de cartão. O teste grátis dura 14 dias sem cadastrar cartão — para continuar depois, adicione a forma de pagamento nas Configurações. Você gerencia e cancela sozinho no portal do cliente do Stripe (Configurações → Gerenciar assinatura / cancelar). Ao cancelar, a sincronização para no fim do período já pago e os arquivos salvos continuam no seu Google Drive."}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>11. Alterações nesta Política</CardTitle>
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
@@ -184,7 +254,7 @@ export default function PrivacyPolicy() {
 
           <Card>
             <CardHeader>
-              <CardTitle>9. Contato</CardTitle>
+              <CardTitle>12. Contato</CardTitle>
             </CardHeader>
             <CardContent className="prose prose-sm max-w-none text-muted-foreground">
               <p>
