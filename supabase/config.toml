@@ -74,3 +74,7 @@ verify_jwt = true
 # Process Checklist Reminders — Cron diário (pg_cron + service role)
 [functions.process-checklist-reminders]
 verify_jwt = false
+
+# Organize Media — Etapa 1 (auth própria: JWT do usuário ou segredo interno)
+[functions.organize-media]
+verify_jwt = false

@@ -12,6 +12,7 @@ import {
   isDocumentCategory,
 } from "@/lib/documentExtraction";
 import { formatDisplayPhone, normalizeWaId } from "@/lib/phone";
+import { ReminderConfirmDialog } from "@/components/clients/ReminderConfirmDialog";
 import { Loader2, MessageCircle, Plus, Trash2 } from "@/lib/icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,7 +38,7 @@ export function DocumentChecklistPanel({ receivedByPhone }: DocumentChecklistPan
   const [checklists, setChecklists] = useState<DocumentChecklist[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [reminderTarget, setReminderTarget] = useState<DocumentChecklist | null>(null);
   const [phone, setPhone] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [caseLabel, setCaseLabel] = useState("Padrão");
@@ -118,27 +119,6 @@ export function DocumentChecklistPanel({ receivedByPhone }: DocumentChecklistPan
     await loadChecklists();
   };
 
-  const handleSendReminder = async (id: string) => {
-    setSendingId(id);
-    try {
-      const { data, error } = await supabase.functions.invoke("send-checklist-reminder", {
-        body: { checklistId: id },
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || "Erro");
-      if (data.missing?.length === 0) {
-        toast.info(t("files.checklist.allComplete"));
-      } else {
-        toast.success(t("files.checklist.reminderSent"));
-      }
-      await loadChecklists();
-    } catch (err) {
-      console.error(err);
-      toast.error(String(err));
-    } finally {
-      setSendingId(null);
-    }
-  };
 
   const enriched = useMemo(() => {
     return checklists.map((cl) => {
@@ -237,12 +217,10 @@ export function DocumentChecklistPanel({ receivedByPhone }: DocumentChecklistPan
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={sendingId === cl.id || cl.missing.length === 0}
-                    onClick={() => handleSendReminder(cl.id)}
+                    disabled={cl.missing.length === 0}
+                    onClick={() => setReminderTarget(cl)}
                   >
-                    {sendingId === cl.id
-                      ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      : <MessageCircle className="mr-2 h-4 w-4" />}
+                    <MessageCircle className="mr-2 h-4 w-4" />
                     {t("files.checklist.sendReminder")}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => handleDelete(cl.id)}>
@@ -254,6 +232,14 @@ export function DocumentChecklistPanel({ receivedByPhone }: DocumentChecklistPan
           </div>
         )}
       </CardContent>
+      <ReminderConfirmDialog
+        checklistId={reminderTarget?.id ?? null}
+        clientName={reminderTarget?.sender_display_name
+          || (reminderTarget ? formatDisplayPhone(reminderTarget.sender_phone_normalized) : "")}
+        caseLabel={reminderTarget?.case_label ?? ""}
+        onClose={() => setReminderTarget(null)}
+        onSent={() => { void loadChecklists(); }}
+      />
     </Card>
   );
 }

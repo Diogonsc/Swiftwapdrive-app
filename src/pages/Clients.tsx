@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { DocumentCategoryChip } from "@/components/files/DocumentCategoryChip";
 import { FileExtractionRow } from "@/components/files/FileExtractionRow";
+import { MissingDocsPanel } from "@/components/clients/MissingDocsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -61,6 +62,7 @@ export default function Clients() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [enabled, setEnabled] = useState(false);
+  const [missingDocsEnabled, setMissingDocsEnabled] = useState(false);
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [contacts, setContacts] = useState<NamedContact[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -69,15 +71,26 @@ export default function Clients() {
     if (!user) return;
     setIsLoading(true);
     try {
-      const { data: settings } = await supabase
+      // missing_docs_enabled vem da migration 047; sem ela, degrada p/ desligado.
+      let settings: Record<string, unknown> | null = null;
+      const withMissingDocs = await supabase
         .from("user_settings")
-        .select("client_pages_enabled")
+        .select("client_pages_enabled, missing_docs_enabled")
         .eq("user_id", user.id)
         .maybeSingle();
-      const flagOn = Boolean(
-        (settings as { client_pages_enabled?: boolean } | null)?.client_pages_enabled,
-      );
+      if (!withMissingDocs.error) {
+        settings = withMissingDocs.data as Record<string, unknown> | null;
+      } else {
+        const fallback = await supabase
+          .from("user_settings")
+          .select("client_pages_enabled")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        settings = fallback.data as Record<string, unknown> | null;
+      }
+      const flagOn = Boolean(settings?.client_pages_enabled);
       setEnabled(flagOn);
+      setMissingDocsEnabled(Boolean(settings?.missing_docs_enabled));
       if (!flagOn) return;
 
       // Contatos nomeados (migration 044); sem ela, degrada p/ telefone/remetente.
@@ -216,6 +229,14 @@ export default function Clients() {
             </p>
           </div>
 
+          {missingDocsEnabled && (
+            <MissingDocsPanel
+              documents={documents}
+              groups={groups}
+              filterPhone={selected.phone}
+            />
+          )}
+
           <div className="relative mb-6 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -326,6 +347,10 @@ export default function Clients() {
             )}
           </CardContent>
         </Card>
+
+        {missingDocsEnabled && (
+          <MissingDocsPanel documents={documents} groups={groups} />
+        )}
 
         <div className="relative mb-4 max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -141,7 +141,9 @@ Deno.serve(async (req) => {
         }
         continue
       }
-      // SwiftWapDrive does not keep chat history, contacts or outgoing messages.
+      // SwiftWapDrive does not keep chat history or outgoing messages.
+      // Etapa 3 exception (opt-in): last-inbound timestamp per contact,
+      // metadata only, to respect Meta's 24h window for reminders.
       if (change.field !== 'messages') continue
 
       const messages = Array.isArray(value.messages)
@@ -167,6 +169,39 @@ Deno.serve(async (req) => {
       if (!activeConnection) {
         console.error(`[WEBHOOK] Nenhuma conexão para phone_number_id: ${phoneNumberId}`)
         continue
+      }
+
+      // Etapa 3: registra última entrada (qualquer tipo, incl. texto)
+      // só com missing_docs_enabled ligada. Falha aqui nunca bloqueia
+      // o salvamento de mídia.
+      try {
+        const { data: etapa3Settings } = await supabase
+          .from('user_settings')
+          .select('missing_docs_enabled')
+          .eq('user_id', activeConnection.user_id)
+          .maybeSingle()
+        if (etapa3Settings?.missing_docs_enabled) {
+          const activityByPhone = new Map<string, string>()
+          for (const message of messages) {
+            const from = String(message.from ?? '').replace(/\D/g, '')
+            if (from.length < 8 || from.length > 15) continue
+            const tsSeconds = Number(message.timestamp)
+            const inboundAt = Number.isFinite(tsSeconds) && tsSeconds > 0
+              ? new Date(tsSeconds * 1000).toISOString()
+              : new Date().toISOString()
+            const previous = activityByPhone.get(from)
+            if (!previous || inboundAt > previous) activityByPhone.set(from, inboundAt)
+          }
+          for (const [phone, inboundAt] of activityByPhone) {
+            await supabase.from('whatsapp_contact_activity').upsert({
+              user_id: activeConnection.user_id,
+              sender_phone_normalized: phone,
+              last_inbound_at: inboundAt,
+            }, { onConflict: 'user_id,sender_phone_normalized' })
+          }
+        }
+      } catch (err) {
+        console.warn('[WEBHOOK] whatsapp_contact_activity:', (err as Error).name)
       }
 
       for (const message of messages) {

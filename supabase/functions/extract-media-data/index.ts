@@ -8,6 +8,11 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { isInternalRequest } from "../_shared/internalAuth.ts";
+import {
+  evaluateChecklistForUser,
+  syncChecklistCompletedAt,
+  type ChecklistRow,
+} from "../_shared/checklistReminder.ts";
 
 // ---------------------------------------------------------------------------
 // googleDriveClient (inline — espelha process-media/index.ts)
@@ -554,6 +559,42 @@ async function invokeOrganizeMedia(mediaFileId: string, userId: string): Promise
   }
 }
 
+// Etapa 3: documento classificado pode fechar item de checklist e
+// completar a documentação do cliente (alerta no painel/resumo).
+// Só com missing_docs_enabled ligada; falha aqui não invalida a
+// classificação já salva.
+async function updateMissingDocsChecklists(
+  userId: string,
+  senderPhone: string | null | undefined,
+): Promise<void> {
+  try {
+    const { data: settings } = await supabase
+      .from("user_settings")
+      .select("missing_docs_enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!settings?.missing_docs_enabled) return;
+
+    const { data: checklists } = await supabase
+      .from("contact_document_checklists")
+      .select("*")
+      .eq("user_id", userId);
+    const phone = (senderPhone ?? "").replace(/\D/g, "");
+    for (const checklist of (checklists ?? []) as ChecklistRow[]) {
+      const checklistPhone = checklist.sender_phone_normalized.replace(/\D/g, "");
+      const sameContact = phone.length > 0
+        && (phone === checklistPhone
+          || phone.endsWith(checklistPhone)
+          || checklistPhone.endsWith(phone));
+      if (!sameContact) continue;
+      const evaluation = await evaluateChecklistForUser(supabase, checklist);
+      await syncChecklistCompletedAt(supabase, checklist, evaluation);
+    }
+  } catch (err) {
+    console.warn("[extract-media-data] missing-docs checklists:", err);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------
@@ -706,6 +747,10 @@ Deno.serve(async (req) => {
     }).eq("id", mediaFileId);
 
     await invokeOrganizeMedia(mediaFileId, userId);
+    await updateMissingDocsChecklists(
+      userId,
+      (media as { sender_phone?: string | null }).sender_phone,
+    );
 
     const { error: incrementError } = await supabase.rpc("increment_extractions_used", {
       p_user_id: userId,
