@@ -373,7 +373,30 @@
       },
       "subscribeFreePlan": "Subscribe to the Professional plan",
       "subscribeFreePlanDescription": "Your free trial ended or you are on the free plan. Subscribe to resume receiving files automatically in Google Drive.",
-      "subscribeError": "Could not open checkout. Please try again."
+      "subscribeError": "Could not open checkout. Please try again.",
+      "organizer": {
+        "title": "Automatic Drive organization",
+        "subtitle": "Classified documents land in the client folder with a standard name",
+        "enable": "Organize documents automatically",
+        "enableHint": "Requires smart classification. Low confidence goes to review without moving the file.",
+        "pattern": "File name pattern",
+        "patternDateTypeClient": "Date_type_client",
+        "patternClientTypeDate": "Client_type_date",
+        "patternTypeClientDate": "Type_client_date",
+        "enabledToast": "Automatic organization enabled",
+        "disabledToast": "Automatic organization disabled",
+        "reviewTitle": "Review organization",
+        "reviewSubtitle": "Low confidence: confirm the type and client name to organize in Drive",
+        "clientName": "Client name",
+        "confirm": "Confirm and organize",
+        "confirmedToast": "Document organized in Drive",
+        "categoryIdentification": "Identification",
+        "categoryFinancialReceipt": "Financial receipt",
+        "categoryProofOfResidence": "Proof of residence",
+        "categoryContract": "Contract",
+        "categoryInvoice": "Invoice",
+        "categoryOther": "Other"
+      }
     }
   },
   "help": {
