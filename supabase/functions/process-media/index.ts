@@ -5,6 +5,7 @@ import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { extensionFromMime } from '../_shared/mediaExtension.ts'
 import { isCachedFolderUsable } from '../_shared/organizer.ts'
+import { dispatchPushEvent } from '../_shared/pushDispatch.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -975,7 +976,30 @@ Deno.serve(async (req) => {
     });
 
     try {
-      if (settings?.notification_on_success) {
+      // Etapa 4: com a flag de push ligada, o aviso é do sistema novo
+      // (preferências + agrupamento no send-push). Com o organizador
+      // ligado, quem avisa é o organize-media ("documento organizado"
+      // ou "aguardando revisão"); sem organizador, avisa aqui que o
+      // arquivo novo foi salvo. Flag desligada: comportamento antigo
+      // (notification_on_success), agora autenticado como interno.
+      const { data: pushSettings } = await supabase
+        .from("user_settings")
+        .select("push_notifications_enabled, organizer_enabled")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const senderLabel = (media.sender_name as string | null)?.trim() ||
+        (media.sender_phone as string | null)?.trim() ||
+        "contato desconhecido";
+
+      if (pushSettings?.push_notifications_enabled) {
+        if (!pushSettings.organizer_enabled) {
+          await dispatchPushEvent({
+            userId,
+            eventType: "new_document",
+            data: { clientName: senderLabel, fileName: media.file_name as string },
+          });
+        }
+      } else if (settings?.notification_on_success) {
         const fileTypeLabels: Record<string, string> = {
           image: "Imagem",
           video: "Vídeo",
@@ -983,20 +1007,15 @@ Deno.serve(async (req) => {
           document: "Documento",
         };
         const typeLabel = fileTypeLabels[media.file_type as string] || "Arquivo";
-        const senderLabel = (media.sender_name as string | null)?.trim() ||
-          (media.sender_phone as string | null)?.trim() ||
-          "contato desconhecido";
         const fileSizeKb = fileBuffer.byteLength > 0
           ? ` · ${Math.round(fileBuffer.byteLength / 1024)} KB`
           : "";
-
-        await supabase.functions.invoke("send-push", {
-          body: {
-            userId,
-            title: `${typeLabel} de ${senderLabel}`,
-            body: `${media.file_name}${fileSizeKb}`,
-            url: "/",
-          },
+        await dispatchPushEvent({
+          userId,
+          eventType: "legacy_file_saved",
+          legacyTitle: `${typeLabel} de ${senderLabel}`,
+          legacyBody: `${media.file_name}${fileSizeKb}`,
+          legacyUrl: "/",
         });
       }
     } catch (pushErr) {

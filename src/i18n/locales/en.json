@@ -535,7 +535,35 @@
         "enableHint": "Case checklist templates and a pending-documents panel on the Clients page (requires client pages on). Client reminders only with your approval; automatic reminders off by default.",
         "enabledToast": "Missing-document alerts enabled",
         "disabledToast": "Missing-document alerts disabled"
-      }
+      },
+      "push": {
+        "enable": "Device alerts (push)",
+        "enableHint": "Official alert channel: new documents, review queue, completed checklists and pending items arrive as notifications in this app, with no messaging cost.",
+        "thisDevice": "Receive on this device",
+        "thisDeviceHint": "Turn it on for each phone/computer where you want alerts and allow notifications when the browser asks.",
+        "iosInstallTitle": "On iPhone, install the app first",
+        "iosInstallHint": "Tap Share, then \"Add to Home Screen\". Open Swiftwapdrive from the installed icon and come back here to turn alerts on (iOS 16.4 or newer).",
+        "unsupported": "This browser does not support push notifications.",
+        "deniedHint": "Notifications are blocked for this site. Allow them in your browser/device settings and reload the page.",
+        "notConfigured": "Alerts are not configured on the server yet. Try again later.",
+        "failed": "Could not turn alerts on for this device. Try again.",
+        "prefNewDocuments": "New document organized",
+        "prefNewDocumentsHint": "Batches are grouped: several files at once become a single alert.",
+        "prefReviewQueue": "File waiting for review",
+        "prefReviewQueueHint": "When classification is unsure and needs your confirmation.",
+        "prefChecklistCompleted": "Documentation complete",
+        "prefChecklistCompletedHint": "When the client sends the last missing document.",
+        "prefMissingDocsDaily": "Daily pending summary",
+        "prefMissingDocsDailyHint": "One alert per day, in the morning, only if documents are missing.",
+        "testButton": "Send test alert",
+        "testSent": "Test alert sent. Check the notification on this device.",
+        "testNoDevice": "No device subscribed yet. Turn on \"Receive on this device\" first.",
+        "testFailed": "Could not send the test. Try again."
+      },
+      "billingPortalButton": "Manage subscription / cancel",
+      "billingPortalHint": "You manage and cancel on your own in Stripe's secure portal. When you cancel, syncing stops at the end of the paid period and saved files stay in your Google Drive, always.",
+      "billingPortalError": "Could not open the subscription portal. Try again.",
+      "billingPortalNotConfigured": "The cancellation portal is still being activated. Contact support to cancel for now."
     }
   },
   "help": {

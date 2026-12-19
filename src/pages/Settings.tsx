@@ -13,7 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { PushNotificationToggle } from "@/components/pwa/PushNotificationToggle";
+import { PushNotificationSettings } from "@/components/pwa/PushNotificationSettings";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -73,6 +73,8 @@ interface SubscriptionInfo {
   monthly_extraction_limit: number | null;
   extractions_used_current_month: number | null;
   overage_enabled: boolean;
+  stripe_customer_id: string | null;
+  status: string | null;
 }
 
 interface GeneralConfigState {
@@ -185,7 +187,7 @@ export default function Settings() {
       ] = await Promise.all([
         supabase
           .from("subscriptions")
-          .select("plan, plan_name, plan_price, monthly_file_limit, files_used_current_month, monthly_extraction_limit, extractions_used_current_month, overage_enabled")
+          .select("plan, plan_name, plan_price, monthly_file_limit, files_used_current_month, monthly_extraction_limit, extractions_used_current_month, overage_enabled, stripe_customer_id, status")
           .eq("user_id", user.id)
           .maybeSingle(),
         supabase
@@ -206,6 +208,8 @@ export default function Settings() {
             ?? defaultExtractionLimitForPlan(subscriptionData.plan),
           extractions_used_current_month: subscriptionData.extractions_used_current_month ?? 0,
           overage_enabled: subscriptionData.overage_enabled ?? false,
+          stripe_customer_id: subscriptionData.stripe_customer_id ?? null,
+          status: subscriptionData.status ?? null,
         });
       }
 
@@ -261,6 +265,47 @@ export default function Settings() {
       console.error(e);
       toast.error(t("settings.general.subscribeError"));
       setIsSubscribing(false);
+    }
+  };
+
+  // Etapa 4: cancelamento/gerenciamento self-service via Stripe
+  // Customer Portal. Os arquivos já salvos ficam no Drive do cliente.
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const handleOpenBillingPortal = async () => {
+    setIsOpeningPortal(true);
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "create-billing-portal-session",
+        { body: {} },
+      );
+      const payload = data as { url?: string; code?: string } | null;
+      if (payload?.code === "portal_not_configured") {
+        toast.error(t("settings.general.billingPortalNotConfigured"));
+        setIsOpeningPortal(false);
+        return;
+      }
+      if (error) throw error;
+      if (!payload?.url) throw new Error("invalid portal response");
+      window.location.href = payload.url;
+    } catch (e) {
+      // functions.invoke lança em status != 2xx; o corpo com o code
+      // vem em e.context quando disponível.
+      const context = (e as { context?: Response })?.context;
+      if (context) {
+        try {
+          const body = (await context.clone().json()) as { code?: string };
+          if (body?.code === "portal_not_configured") {
+            toast.error(t("settings.general.billingPortalNotConfigured"));
+            setIsOpeningPortal(false);
+            return;
+          }
+        } catch {
+          // segue para o erro genérico abaixo
+        }
+      }
+      console.error(e);
+      toast.error(t("settings.general.billingPortalError"));
+      setIsOpeningPortal(false);
     }
   };
 
@@ -945,7 +990,7 @@ export default function Settings() {
                 />
               </div>
               <Separator />
-              <PushNotificationToggle />
+              <PushNotificationSettings />
             </CardContent>
           </Card>
 
@@ -1253,6 +1298,25 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground">
                 {t('settings.general.counterReset')}
               </p>
+
+              {/* Etapa 4: gerenciar/cancelar sozinho no portal Stripe */}
+              <div className="border-t pt-4 space-y-2">
+                {subscription?.stripe_customer_id ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenBillingPortal}
+                    disabled={isOpeningPortal}
+                  >
+                    {isOpeningPortal && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t("settings.general.billingPortalButton")}
+                  </Button>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                  {t("settings.general.billingPortalHint")}
+                </p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

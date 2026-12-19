@@ -13,6 +13,7 @@ import {
   syncChecklistCompletedAt,
   type ChecklistRow,
 } from "../_shared/checklistReminder.ts";
+import { dispatchPushEvent } from "../_shared/pushDispatch.ts";
 
 // ---------------------------------------------------------------------------
 // googleDriveClient (inline — espelha process-media/index.ts)
@@ -588,7 +589,21 @@ async function updateMissingDocsChecklists(
           || checklistPhone.endsWith(phone));
       if (!sameContact) continue;
       const evaluation = await evaluateChecklistForUser(supabase, checklist);
+      const justCompleted = evaluation.complete && !checklist.completed_at;
       await syncChecklistCompletedAt(supabase, checklist, evaluation);
+      // Etapa 4: o momento "completou a documentação" avisa o
+      // profissional por push (dedupe por checklist, nunca repete).
+      if (justCompleted) {
+        await dispatchPushEvent({
+          userId,
+          eventType: "checklist_completed",
+          data: {
+            clientName: checklist.sender_display_name,
+            caseLabel: checklist.case_label,
+          },
+          dedupeKey: `checklist_completed:${checklist.id}`,
+        });
+      }
     }
   } catch (err) {
     console.warn("[extract-media-data] missing-docs checklists:", err);

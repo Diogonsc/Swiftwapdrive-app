@@ -535,7 +535,35 @@
         "enableHint": "Modelos de checklist por caso e painel de pendências na página Clientes (requer a página de clientes ligada). Cobrança ao cliente só com a sua aprovação; lembrete automático desligado por padrão.",
         "enabledToast": "Alerta de documento faltante ativado",
         "disabledToast": "Alerta de documento faltante desativado"
-      }
+      },
+      "push": {
+        "enable": "Avisos no aparelho (push)",
+        "enableHint": "Canal oficial de aviso: documento novo, revisão, checklist completo e pendências chegam como notificação neste app, sem custo de mensagem.",
+        "thisDevice": "Receber neste aparelho",
+        "thisDeviceHint": "Ative em cada celular/computador onde quer receber os avisos e permita as notificações quando o navegador pedir.",
+        "iosInstallTitle": "No iPhone, instale o app primeiro",
+        "iosInstallHint": "Toque em Compartilhar e depois em \"Adicionar à Tela de Início\". Abra o Swiftwapdrive pelo ícone instalado e volte aqui para ativar os avisos (iOS 16.4 ou mais novo).",
+        "unsupported": "Este navegador não suporta notificações push.",
+        "deniedHint": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador/aparelho e recarregue a página.",
+        "notConfigured": "Avisos ainda não configurados no servidor. Tente novamente mais tarde.",
+        "failed": "Não foi possível ativar neste aparelho. Tente de novo.",
+        "prefNewDocuments": "Documento novo organizado",
+        "prefNewDocumentsHint": "Agrupa lotes: vários arquivos de uma vez viram um aviso só.",
+        "prefReviewQueue": "Arquivo aguardando revisão",
+        "prefReviewQueueHint": "Quando a classificação fica em dúvida e precisa da sua confirmação.",
+        "prefChecklistCompleted": "Documentação completa",
+        "prefChecklistCompletedHint": "Quando o cliente envia o último documento que faltava.",
+        "prefMissingDocsDaily": "Resumo diário de pendências",
+        "prefMissingDocsDailyHint": "Um aviso por dia, de manhã, só se houver documento faltando.",
+        "testButton": "Enviar aviso de teste",
+        "testSent": "Aviso de teste enviado. Confira a notificação neste aparelho.",
+        "testNoDevice": "Nenhum aparelho inscrito ainda. Ative \"Receber neste aparelho\" primeiro.",
+        "testFailed": "Não foi possível enviar o teste. Tente de novo."
+      },
+      "billingPortalButton": "Gerenciar assinatura / cancelar",
+      "billingPortalHint": "Você gerencia e cancela sozinho no portal seguro do Stripe. Ao cancelar, a sincronização para no fim do período já pago e os arquivos salvos continuam no seu Google Drive, sempre.",
+      "billingPortalError": "Não foi possível abrir o portal da assinatura. Tente de novo.",
+      "billingPortalNotConfigured": "O portal de cancelamento ainda está sendo ativado. Fale com o suporte para cancelar por enquanto."
     }
   },
   "help": {

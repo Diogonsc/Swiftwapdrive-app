@@ -155,8 +155,8 @@
           "feature4": "Up to 350 AI extractions/month"
         }
       },
-      "trialBadge": "7 days free",
-      "trialNote": "7-day free trial on all plans. You add your card, but you are only charged after the trial."
+      "trialBadge": "14 days free, no card",
+      "trialNote": "14-day free trial on all plans, no card required. To continue after the trial, add a payment method in Settings."
     },
     "branding": {
       "feature1": "Receive media on WhatsApp and store automatically.",
@@ -541,8 +541,8 @@
   },
   "trial": {
     "bannerTitle": "You're on the free trial",
-    "bannerDescription": "{{days}} days left in your trial (ends {{endDate}}). After that, your {{planName}} subscription ({{price}}) starts automatically.",
+    "bannerDescription": "{{days}} days left in your trial (ends {{endDate}}). To stay on the {{planName}} plan ({{price}}), add a payment method in Settings → Manage subscription. Without payment, the plan returns to free and your files stay in your Drive.",
     "bannerTitleLastDay": "Your free trial ends today",
-    "bannerDescriptionLastDay": "Your {{planName}} subscription ({{price}}) starts tomorrow automatically. To avoid being charged, cancel with support before the end of the day."
+    "bannerDescriptionLastDay": "To stay on the {{planName}} plan ({{price}}), add a payment method today in Settings → Manage subscription. Without payment, nothing is charged and your files stay in your Drive."
   }
 }

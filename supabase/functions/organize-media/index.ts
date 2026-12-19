@@ -11,6 +11,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { isInternalRequest } from "../_shared/internalAuth.ts";
+import { dispatchPushEvent } from "../_shared/pushDispatch.ts";
 import {
   buildOrganizedFileName,
   clientFolderPath,
@@ -272,6 +273,12 @@ Deno.serve(async (req) => {
         old_file_name: media.file_name, new_file_name: media.file_name,
         old_folder_id: oldFolderId, new_folder_id: parentId,
       });
+      // Etapa 4: aviso push ao profissional (flag/pref/cooldown no send-push).
+      await dispatchPushEvent({
+        userId,
+        eventType: "review_queue",
+        data: { clientName, fileName: media.file_name },
+      });
       return json({ success: true, organizer_status: "pending_review", folder_id: parentId });
     }
 
@@ -289,6 +296,11 @@ Deno.serve(async (req) => {
         document_category: category, confidence_score: confidence,
         old_file_name: media.file_name, new_file_name: media.file_name,
         old_folder_id: oldFolderId, new_folder_id: parentId,
+      });
+      await dispatchPushEvent({
+        userId,
+        eventType: "new_document",
+        data: { clientName, fileName: media.file_name },
       });
       return json({ success: true, organizer_status: "organized", folder_id: parentId });
     }
@@ -324,6 +336,16 @@ Deno.serve(async (req) => {
       old_file_name: media.file_name, new_file_name: newName,
       old_folder_id: oldFolderId, new_folder_id: parentId,
     });
+
+    // Confirmação humana na fila: o profissional já está no painel,
+    // não precisa de push. Documento novo organizado avisa (agrupado).
+    if (!confirmedCategory) {
+      await dispatchPushEvent({
+        userId,
+        eventType: "new_document",
+        data: { clientName, fileName: newName },
+      });
+    }
 
     return json({ success: true, organizer_status: "organized", new_file_name: newName, folder_id: parentId });
   } catch (err) {
