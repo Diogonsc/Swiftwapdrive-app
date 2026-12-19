@@ -7,6 +7,7 @@
  */
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isInternalRequest } from "../_shared/internalAuth.ts";
 
 // ---------------------------------------------------------------------------
 // googleDriveClient (inline — espelha process-media/index.ts)
@@ -543,9 +544,13 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) throw new Error("Não autenticado");
-
-    const isInternalCall = authHeader.slice(7) === SUPABASE_SERVICE_ROLE_KEY;
+    // Chamada interna: segredo dedicado (trigger/Vault) ou service role atual.
+    // Não depende mais da chave antiga guardada no Vault (rotação quebrava tudo).
+    const isInternalCall = isInternalRequest(req.headers, {
+      internalSecret: Deno.env.get("INTERNAL_FUNCTION_SECRET"),
+      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+    });
+    if (!isInternalCall && !authHeader?.startsWith("Bearer ")) throw new Error("Não autenticado");
     let jwtUser: { id: string } | null = null;
     if (!isInternalCall) {
       const anonClient = createClient(
@@ -684,6 +689,9 @@ Deno.serve(async (req) => {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          ...(Deno.env.get("INTERNAL_FUNCTION_SECRET")
+            ? { "x-internal-secret": Deno.env.get("INTERNAL_FUNCTION_SECRET")! }
+            : {}),
         },
         body: JSON.stringify({ media_file_id: mediaFileId, user_id: userId }),
       });
