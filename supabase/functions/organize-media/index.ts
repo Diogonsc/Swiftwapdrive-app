@@ -2,7 +2,10 @@
  * organize-media — Etapa 1: classificação visível no Drive.
  * Renomeia (data_tipo_cliente.ext) e move o documento classificado para
  * Clientes/<nome>/Documentos, atrás da flag organizer_enabled (default off).
- * Confiança < 0,7 -> fila de revisão (pending_review), sem tocar no Drive.
+ * Confiança < 0,7 -> Clientes/<nome>/A revisar (pending_review, sem renomear);
+ * not_applicable -> Clientes/<nome>/Áudios ou Outros. Nada fica na árvore
+ * antiga: ela pode estar na lixeira/duplicada e o arquivo "some" no Drive
+ * (bug 2026-12-19).
  * Confirmação humana: body.confirmed_category organiza com a categoria dada.
  */
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -13,6 +16,8 @@ import {
   clientFolderPath,
   decideOrganization,
   normalizePhone,
+  notApplicableSubfolder,
+  reviewFolderPath,
   type OrganizerNamePattern,
 } from "../_shared/organizer.ts";
 
@@ -20,7 +25,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
-async function googleToken(userId: string, accountId: string | null): Promise<{ token: string; rootPath: string }> {
+async function googleToken(userId: string, accountId: string | null): Promise<{ token: string; rootPath: string; accountId: string | null }> {
   const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
   const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
   if (!clientId || !clientSecret) throw new Error("GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET não configurados.");
@@ -78,7 +83,7 @@ async function googleToken(userId: string, accountId: string | null): Promise<{ 
         .eq("id", account.id);
     }
   }
-  return { token: accessToken as string, rootPath };
+  return { token: accessToken as string, rootPath, accountId: account?.id ?? null };
 }
 
 async function ensureFolder(token: string, name: string, parentId: string): Promise<string> {
@@ -101,6 +106,56 @@ async function ensureFolder(token: string, name: string, parentId: string): Prom
 
 async function logOrganization(row: Record<string, unknown>) {
   await supabase.from("media_organization_log").insert(row);
+}
+
+/**
+ * Garante raiz + Clientes/<nome>/<subpasta> buscando por nome com
+ * trashed=false (nunca confia em cache), grava cada nível no
+ * drive_folder_cache e corrige root_folder_id para a pasta raiz real.
+ */
+async function ensureClientSubfolder(args: {
+  token: string; rootPath: string; userId: string;
+  accountId: string | null; folderParts: string[];
+}): Promise<string> {
+  const rootName = args.rootPath.replace(/^\/+|\/+$/g, "") || "SwiftWapDrive";
+  let parentId = "root";
+  let currentPath = "";
+  for (const part of [rootName, ...args.folderParts]) {
+    parentId = await ensureFolder(args.token, part, parentId);
+    currentPath = currentPath ? `${currentPath}/${part}` : `/${part}`;
+    await supabase.from("drive_folder_cache").upsert({
+      user_id: args.userId,
+      google_account_id: args.accountId ?? "legacy",
+      folder_path: currentPath,
+      folder_id: parentId,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id,google_account_id,folder_path" });
+    if (currentPath === `/${rootName}` && args.accountId) {
+      await supabase.from("google_drive_accounts")
+        .update({ root_folder_id: parentId }).eq("id", args.accountId);
+    }
+  }
+  return parentId;
+}
+
+async function moveDriveFile(args: {
+  token: string; fileId: string; oldFolderId: string | null;
+  newFolderId: string; newName?: string;
+}): Promise<void> {
+  const params = new URLSearchParams({ addParents: args.newFolderId, fields: "id,name,parents" });
+  if (args.oldFolderId && args.oldFolderId !== args.newFolderId) {
+    params.set("removeParents", args.oldFolderId);
+  }
+  const patch = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${args.fileId}?${params}`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${args.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args.newName ? { name: args.newName } : {}),
+    },
+  );
+  const patchJson = await patch.json();
+  if (!patch.ok) throw new Error(`Erro ao organizar no Drive: ${patchJson?.error?.message || patch.status}`);
 }
 
 Deno.serve(async (req) => {
@@ -144,27 +199,26 @@ Deno.serve(async (req) => {
     if (!media.google_drive_file_id) throw new Error("Arquivo sem google_drive_file_id");
 
     const { data: extraction } = await supabase.from("media_extractions")
-      .select("document_category, confidence_score").eq("media_file_id", mediaFileId).maybeSingle();
+      .select("document_category, confidence_score, extraction_status")
+      .eq("media_file_id", mediaFileId).maybeSingle();
 
     const category = confirmedCategory ?? extraction?.document_category ?? media.document_category;
     const confidence = confirmedCategory ? 1 : extraction?.confidence_score;
-    const decision = decideOrganization({
-      organizerEnabled: true,
-      confidenceScore: confidence,
-      alreadyOrganized: media.organizer_status === "organized" && !confirmedCategory,
-    });
+    const isNotApplicable = !confirmedCategory &&
+      (extraction?.extraction_status === "not_applicable" ||
+       media.extraction_status === "not_applicable");
+    const alreadyOrganized = media.organizer_status === "organized" && !confirmedCategory;
+    const decision = alreadyOrganized
+      ? "skip"
+      : isNotApplicable
+        ? "not_applicable"
+        : decideOrganization({
+            organizerEnabled: true,
+            confidenceScore: confidence,
+            alreadyOrganized: false,
+          });
 
     if (decision === "skip") return json({ success: true, skipped: true, reason: "already_organized" });
-
-    if (decision === "pending_review") {
-      await supabase.from("media_files").update({ organizer_status: "pending_review" }).eq("id", mediaFileId);
-      await logOrganization({
-        media_file_id: mediaFileId, user_id: userId, status: "pending_review",
-        document_category: category, confidence_score: confidence,
-        old_file_name: media.file_name, old_folder_id: media.google_drive_folder_id,
-      });
-      return json({ success: true, organizer_status: "pending_review" });
-    }
 
     // Cliente nomeado: contacts.display_name > sender_name > telefone.
     const phone = normalizePhone(media.sender_phone);
@@ -175,11 +229,54 @@ Deno.serve(async (req) => {
       if (contact?.display_name) clientName = contact.display_name;
     }
 
-    const { token, rootPath } = await googleToken(userId, media.google_drive_account_id);
-    const rootName = rootPath.replace(/^\/+|\/+$/g, "") || "SwiftWapDrive";
-    let parentId = "root";
-    for (const part of [rootName, ...clientFolderPath(clientName)]) {
-      parentId = await ensureFolder(token, part, parentId);
+    const folderParts = decision === "pending_review"
+      ? reviewFolderPath(clientName)
+      : decision === "not_applicable"
+        ? clientFolderPath(clientName, notApplicableSubfolder({
+            fileType: media.file_type, mimeType: media.mime_type, fileName: media.file_name,
+          }))
+        : clientFolderPath(clientName);
+
+    const { token, rootPath, accountId } = await googleToken(userId, media.google_drive_account_id);
+    const parentId = await ensureClientSubfolder({
+      token, rootPath, userId, accountId, folderParts,
+    });
+    const oldFolderId = media.google_drive_folder_id as string | null;
+
+    if (decision === "pending_review") {
+      // Move para A revisar sem renomear; confirmar na fila depois move
+      // para Documentos com nome padrão (confirmed_category).
+      if (oldFolderId !== parentId) {
+        await moveDriveFile({ token, fileId: media.google_drive_file_id, oldFolderId, newFolderId: parentId });
+      }
+      await supabase.from("media_files").update({
+        organizer_status: "pending_review", google_drive_folder_id: parentId,
+      }).eq("id", mediaFileId);
+      await logOrganization({
+        media_file_id: mediaFileId, user_id: userId, status: "pending_review",
+        document_category: category, confidence_score: confidence,
+        old_file_name: media.file_name, new_file_name: media.file_name,
+        old_folder_id: oldFolderId, new_folder_id: parentId,
+      });
+      return json({ success: true, organizer_status: "pending_review", folder_id: parentId });
+    }
+
+    if (decision === "not_applicable") {
+      if (oldFolderId !== parentId) {
+        await moveDriveFile({ token, fileId: media.google_drive_file_id, oldFolderId, newFolderId: parentId });
+      }
+      await supabase.from("media_files").update({
+        google_drive_folder_id: parentId,
+        organizer_status: "organized",
+        organized_at: new Date().toISOString(),
+      }).eq("id", mediaFileId);
+      await logOrganization({
+        media_file_id: mediaFileId, user_id: userId, status: "organized",
+        document_category: category, confidence_score: confidence,
+        old_file_name: media.file_name, new_file_name: media.file_name,
+        old_folder_id: oldFolderId, new_folder_id: parentId,
+      });
+      return json({ success: true, organizer_status: "organized", folder_id: parentId });
     }
 
     const newName = buildOrganizedFileName({
@@ -191,19 +288,9 @@ Deno.serve(async (req) => {
       pattern: (settings.organizer_name_pattern as OrganizerNamePattern) || "date_type_client",
     });
 
-    const oldFolderId = media.google_drive_folder_id as string | null;
-    const params = new URLSearchParams({ addParents: parentId, fields: "id,name,parents" });
-    if (oldFolderId && oldFolderId !== parentId) params.set("removeParents", oldFolderId);
-    const patch = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${media.google_drive_file_id}?${params}`,
-      {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newName }),
-      },
-    );
-    const patchJson = await patch.json();
-    if (!patch.ok) throw new Error(`Erro ao organizar no Drive: ${patchJson?.error?.message || patch.status}`);
+    await moveDriveFile({
+      token, fileId: media.google_drive_file_id, oldFolderId, newFolderId: parentId, newName,
+    });
 
     if (confirmedCategory) {
       await supabase.from("media_extractions").update({
