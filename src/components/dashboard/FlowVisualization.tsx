@@ -75,7 +75,7 @@ export function FlowVisualization({ whatsappConnected, googleDriveConnected, isP
                 )}
               />
             </div>
-            <span className="max-w-[4.5rem] truncate text-center text-[10px] font-medium text-muted-foreground sm:max-w-none sm:text-xs">Swiftwapdrive</span>
+            <span className="max-w-[4.5rem] truncate text-center text-[10px] font-medium text-muted-foreground sm:max-w-none sm:text-xs">Arqia</span>
           </div>
 
           {/* Arrow 2 */}

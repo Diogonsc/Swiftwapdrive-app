@@ -45,7 +45,7 @@ export default function Login() {
     // TODO: i18n
     toast({
       title: 'Login realizado!',
-      description: 'Bem-vindo de volta ao Swiftwapdrive.',
+      description: 'Bem-vindo de volta à Arqia.',
     })
     navigate(from, { replace: true })
   }
@@ -63,9 +63,9 @@ export default function Login() {
           {/* Logo e título no mobile */}
           <div className="lg:hidden flex flex-col items-center text-center mb-8">
           <div className="flex items-center justify-center rounded-lg">
-                  <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
+                  <img src={logo} alt="Arqia" className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
-            <h1 className="text-xl font-bold">Swiftwapdrive</h1>
+            <h1 className="text-xl font-bold">Arqia</h1>
             <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>
           </div>
 

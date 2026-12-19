@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Swiftwapdrive",
+    "appName": "Arqia",
     "defaultUser": "Usuário",
     "contact": "Contato",
     "home": "Início",
@@ -14,7 +14,7 @@
   },
   "billing": {
     "checkoutSuccessTitle": "🎉 Pagamento confirmado!",
-    "checkoutSuccessDescription": "Seu plano foi ativado. Bem-vindo ao SwiftWapDrive!"
+    "checkoutSuccessDescription": "Seu plano foi ativado. Bem-vindo à Arqia!"
   },
   "errors": {
     "notFound": {
@@ -199,7 +199,7 @@
   },
   "pwa": {
     "install": {
-      "iosTitle": "Instale o Swiftwapdrive",
+      "iosTitle": "Instale a Arqia",
       "iosDescription": "Toque em Compartilhar (ícone ↑) e depois em \"Adicionar à Tela de Início\".",
       "share": "Compartilhar",
       "addToHome": "Adicionar à Tela de Início",

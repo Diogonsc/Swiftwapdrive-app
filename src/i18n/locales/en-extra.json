@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Swiftwapdrive",
+    "appName": "Arqia",
     "defaultUser": "User",
     "contact": "Contact",
     "home": "Home",
@@ -14,7 +14,7 @@
   },
   "billing": {
     "checkoutSuccessTitle": "🎉 Payment confirmed!",
-    "checkoutSuccessDescription": "Your plan is active. Welcome to SwiftWapDrive!"
+    "checkoutSuccessDescription": "Your plan is active. Welcome to Arqia!"
   },
   "errors": {
     "notFound": {
@@ -199,7 +199,7 @@
   },
   "pwa": {
     "install": {
-      "iosTitle": "Install Swiftwapdrive",
+      "iosTitle": "Install Arqia",
       "iosDescription": "Tap Share (↑ icon) then \"Add to Home Screen\".",
       "share": "Share",
       "addToHome": "Add to Home Screen",

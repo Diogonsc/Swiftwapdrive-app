@@ -69,7 +69,7 @@ export default function ForgotPassword() {
         <div className="w-full max-w-md">
           <div className="lg:hidden flex flex-col items-center text-center mb-8">
           <div className="flex items-center justify-center rounded-lg">
-                  <img src={logo} alt="Swiftwapdrive" className="h-10 w-10 rounded-lg text-primary-foreground" />
+                  <img src={logo} alt="Arqia" className="h-10 w-10 rounded-lg text-primary-foreground" />
               </div>
             <h1 className="text-xl font-bold">{t('common.appName')}</h1>
             <p className="text-sm text-muted-foreground">{t('header.tagline')}</p>

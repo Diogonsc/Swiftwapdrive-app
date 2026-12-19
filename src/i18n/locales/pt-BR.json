@@ -14,7 +14,7 @@
     "settings": "Configurações",
     "help": "Ajuda",
     "logout": "Sair",
-    "tagline": "WhatsApp → Google Drive"
+    "tagline": "Entrou no WhatsApp. Caiu no lugar certo."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -401,7 +401,7 @@
   },
   "help": {
     "title": "Ajuda",
-    "subtitle": "Precisa de suporte com o Swiftwapdrive? Entre em contato com o responsável pelo produto.",
+    "subtitle": "Precisa de suporte com a Arqia? Entre em contato com o responsável pelo produto.",
     "email": "E-mail",
     "emailSubtitle": "Resposta em horário comercial, quando possível.",
     "sendEmail": "Enviar e-mail",
@@ -412,7 +412,7 @@
     "whatsappSubtitle": "Mensagens pelo mesmo número, com prioridade para texto.",
     "openWhatsapp": "Abrir WhatsApp",
     "tip": "Dica",
-    "tipText": "Ao reportar um problema, inclua se possível: o que estava a fazer, mensagem de erro (se aparecer) e o e-mail da sua conta Swiftwapdrive — assim o atendimento fica mais rápido."
+    "tipText": "Ao reportar um problema, inclua se possível: o que estava a fazer, mensagem de erro (se aparecer) e o e-mail da sua conta Arqia — assim o atendimento fica mais rápido."
   },
   "auth": {
     "login": "Entrar",

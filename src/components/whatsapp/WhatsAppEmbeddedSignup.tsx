@@ -22,7 +22,7 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
   const { isLoaded, error: sdkError } = useFacebookSDK({ appId: appId ?? '' })
   // Coexistência é o fluxo principal: 90% dos clientes usam o mesmo
   // número do dia a dia no WhatsApp Business e querem continuar
-  // falando com os clientes por ele, enquanto o Swiftwapdrive salva
+  // falando com os clientes por ele, enquanto a Arqia salva
   // os arquivos no Drive. Número novo é o caminho alternativo.
   const [choice, setChoice] = useState<'existing' | 'new'>('existing')
   const [pin, setPin] = useState('')
@@ -194,7 +194,7 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
         </Button>
         <Button type="button" variant={choice === 'new' ? 'default' : 'outline'} onClick={() => { setChoice('new'); setErrorMessage('') }} className="h-auto flex-col items-start gap-1 py-3 text-left">
           <span>Tenho um número novo</span>
-          <span className="text-xs font-normal opacity-80">Número só para o Swiftwapdrive</span>
+          <span className="text-xs font-normal opacity-80">Número só para a Arqia</span>
         </Button>
       </div>
     </div>
@@ -205,7 +205,7 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/30 p-4 text-sm space-y-2">
               <p className="font-medium">Você continua falando com seus clientes no mesmo número</p>
-              <p className="text-muted-foreground">Exemplo: o advogado pede documento, áudio, imagem ou vídeo ao cliente na conversa de sempre, e o Swiftwapdrive salva tudo organizado no Google Drive, sem trabalho manual.</p>
+              <p className="text-muted-foreground">Exemplo: o advogado pede documento, áudio, imagem ou vídeo ao cliente na conversa de sempre, e a Arqia salva tudo organizado no Google Drive, sem trabalho manual.</p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 <li>Tenha acesso à conta Meta da empresa e ao WhatsApp Business atualizado.</li>
                 <li>No celular, confirme a conexão e mantenha o aplicativo aberto durante a sincronização.</li>
@@ -221,7 +221,7 @@ export function WhatsAppEmbeddedSignup({ onSuccess, onError, className }: WhatsA
               <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
                 <li>Um número que possa receber SMS ou ligação.</li>
                 <li>Sua conta da Meta que administra a empresa.</li>
-                <li>Na janela da Meta, autorize o SwiftWapDrive e confirme o número.</li>
+                <li>Na janela da Meta, autorize a Arqia e confirme o número.</li>
               </ol>
             </div>
             <div className="space-y-2">

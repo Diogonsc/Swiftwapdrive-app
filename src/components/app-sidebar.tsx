@@ -37,7 +37,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       },
       teams: [
         {
-          name: "Swiftwapdrive",
+          name: "Arqia",
           logo: logo,
           plan: ` ${t('header.tagline')}`,
         },
