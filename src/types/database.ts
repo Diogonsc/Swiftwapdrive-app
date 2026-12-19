@@ -133,6 +133,7 @@ export interface Database {
           notification_on_success: boolean
           ai_extraction_enabled: boolean
           organizer_enabled: boolean
+          client_pages_enabled: boolean
           organizer_name_pattern: string
           created_at: string
           updated_at: string
@@ -151,6 +152,7 @@ export interface Database {
           notification_on_success?: boolean
           ai_extraction_enabled?: boolean
           organizer_enabled?: boolean
+          client_pages_enabled?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
@@ -169,6 +171,7 @@ export interface Database {
           notification_on_success?: boolean
           ai_extraction_enabled?: boolean
           organizer_enabled?: boolean
+          client_pages_enabled?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string

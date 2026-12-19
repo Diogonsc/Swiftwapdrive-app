@@ -13,6 +13,7 @@ import Settings from "./pages/Settings";
 import Logs from "./pages/Logs";
 import Connections from "./pages/Connections";
 import Files from "./pages/Files";
+import Clients from "./pages/Clients";
 import Help from "./pages/Help";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -60,6 +61,8 @@ const App = () => (
             <Route path="/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />
             <Route path="/connections" element={<ProtectedRoute><Connections /></ProtectedRoute>} />
             <Route path="/files" element={<ProtectedRoute><Files /></ProtectedRoute>} />
+            <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
+            <Route path="/clients/:clientKey" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
             <Route path="/help" element={<ProtectedRoute><Help /></ProtectedRoute>} />
 
             {/* Admin (role admin) */}
