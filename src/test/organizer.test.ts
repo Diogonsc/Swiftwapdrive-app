@@ -3,7 +3,10 @@ import {
   buildOrganizedFileName,
   clientFolderPath,
   decideOrganization,
+  isCachedFolderUsable,
   normalizePhone,
+  notApplicableSubfolder,
+  reviewFolderPath,
   slugifyName,
 } from '../../supabase/functions/_shared/organizer'
 
@@ -37,6 +40,32 @@ describe('organizador Etapa 1', () => {
     expect(decideOrganization({ organizerEnabled: true, confidenceScore: 0.5, alreadyOrganized: false })).toBe('pending_review')
     expect(decideOrganization({ organizerEnabled: false, confidenceScore: 0.9, alreadyOrganized: false })).toBe('skip')
     expect(decideOrganization({ organizerEnabled: true, confidenceScore: 0.9, alreadyOrganized: true })).toBe('skip')
+  })
+
+  it('revisão e não-aplicável ficam em subpasta do cliente', () => {
+    expect(reviewFolderPath('Diogo Nascimento')).toEqual(['Clientes', 'Diogo Nascimento', 'A revisar'])
+    expect(notApplicableSubfolder({ fileType: 'audio' })).toBe('Áudios')
+    // áudio enviado como documento: file_type/mime não denunciam, extensão sim
+    expect(notApplicableSubfolder({
+      fileType: 'document', mimeType: 'application/ogg',
+      fileName: 'document_2026-12-19_Diogo-Nascimento.ogg',
+    })).toBe('Áudios')
+    expect(notApplicableSubfolder({
+      fileType: 'document', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      fileName: 'document_2026-12-19_Diogo-Nascimento.xlsx',
+    })).toBe('Outros')
+  })
+
+  it('cache de pasta órfão não é reutilizável', () => {
+    const ok = {
+      id: 'abc', name: 'Imagens', trashed: false,
+      mimeType: 'application/vnd.google-apps.folder', parents: ['pai'],
+    }
+    expect(isCachedFolderUsable(ok, 'Imagens', 'pai')).toBe(true)
+    expect(isCachedFolderUsable({ ...ok, trashed: true }, 'Imagens', 'pai')).toBe(false)
+    expect(isCachedFolderUsable({ ...ok, parents: ['outra-arvore'] }, 'Imagens', 'pai')).toBe(false)
+    expect(isCachedFolderUsable({ ...ok, name: 'Outra' }, 'Imagens', 'pai')).toBe(false)
+    expect(isCachedFolderUsable(null, 'Imagens', 'pai')).toBe(false)
   })
 
   it('normaliza telefone', () => {

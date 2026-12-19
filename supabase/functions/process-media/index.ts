@@ -4,6 +4,7 @@ import Stripe from 'https://esm.sh/stripe@14.21.0?target=deno'
 import { assertAutomationAllowed } from '../_shared/automationPolicy.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { extensionFromMime } from '../_shared/mediaExtension.ts'
+import { isCachedFolderUsable } from '../_shared/organizer.ts'
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -211,31 +212,74 @@ async function ensureDriveFolder(
   return createJson.id as string;
 }
 
+async function resolveDriveRootId(token: string): Promise<string> {
+  const res = await fetch("https://www.googleapis.com/drive/v3/files/root?fields=id", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`Erro ao resolver raiz do Drive: HTTP ${res.status}`);
+  const json = await res.json();
+  if (!json?.id) throw new Error("Raiz do Drive sem ID");
+  return json.id as string;
+}
+
+/**
+ * Cache de pasta não é verdade: a árvore cacheada pode ter ido para a
+ * lixeira ou ser duplicata antiga, e upload para pasta na lixeira é
+ * aceito pela API mas fica invisível no Drive (bug 2026-12-19, 4 arquivos
+ * "sumidos"). Valida existência/lixeira/nome/pai antes de reutilizar.
+ * Erro transitório (5xx/401/403) aborta em vez de recriar duplicada.
+ */
+async function validateCachedFolder(
+  token: string,
+  folderId: string,
+  expectedName: string,
+  expectedParentId: string,
+): Promise<boolean> {
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed,parents`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`Erro ao validar pasta cacheada no Drive: HTTP ${res.status}`);
+  const metadata = await res.json();
+  return isCachedFolderUsable(metadata, expectedName, expectedParentId);
+}
+
 async function ensureDrivePath(
   token: string,
   fullPath: string,
   userId: string,
   googleAccountId: string,
-): Promise<string> {
+  basePath: string,
+): Promise<{ folderId: string; rootFolderId: string | null }> {
   const parts = fullPath
     .split("/")
     .map((p) => p.trim())
     .filter(Boolean);
+  const normalizedBase = normalizeFolder(basePath).replace(/\/$/, "");
 
   let parentId = "root";
   let currentPath = "";
+  let rootFolderId: string | null = null;
 
   for (const part of parts) {
     currentPath = currentPath ? `${currentPath}/${part}` : `/${part}`;
 
-    // Verifica cache para este nível
+    // Cache só vale depois de validar no Drive; órfão é removido e o
+    // nível é buscado por nome (trashed=false) ou recriado.
     const cached = await getCachedFolderId(userId, googleAccountId, currentPath);
     if (cached) {
-      parentId = cached;
-      continue;
+      const expectedParentId = parentId === "root" ? await resolveDriveRootId(token) : parentId;
+      if (await validateCachedFolder(token, cached, part, expectedParentId)) {
+        parentId = cached;
+        if (currentPath === normalizedBase) rootFolderId = parentId;
+        continue;
+      }
+      console.warn(`[DRIVE] Cache órfão removido: ${currentPath}`);
+      await deleteCachedFolderId(userId, googleAccountId, currentPath);
     }
 
-    // Não está no cache — cria e salva
+    // Não está no cache (ou era órfão) — busca por nome/cria e salva
     let lastError: Error | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -252,9 +296,10 @@ async function ensureDrivePath(
 
     // Salva este nível no cache
     await cacheFolderId(userId, googleAccountId, currentPath, parentId);
+    if (currentPath === normalizedBase) rootFolderId = parentId;
   }
 
-  return parentId;
+  return { folderId: parentId, rootFolderId };
 }
 
 async function acquireUserLock(userId: string): Promise<void> {
@@ -309,6 +354,20 @@ async function cacheFolderId(
       updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id,google_account_id,folder_path' })
     .select()
+}
+
+// Remove entrada órfã do cache (pasta na lixeira, duplicada ou de outra árvore)
+async function deleteCachedFolderId(
+  userId: string,
+  googleAccountId: string,
+  folderPath: string,
+): Promise<void> {
+  await supabase
+    .from('drive_folder_cache')
+    .delete()
+    .eq('user_id', userId)
+    .eq('google_account_id', googleAccountId)
+    .eq('folder_path', folderPath)
 }
 
 function buildFileName(params: {
@@ -831,22 +890,20 @@ Deno.serve(async (req) => {
       ? (accountRow.id as string) 
       : 'legacy'
     
-    // Adquire lock exclusivo por usuário para evitar criação paralela de pastas
+    // Adquire lock exclusivo por usuário para evitar criação paralela de pastas.
+    // Sem atalho de cache: ensureDrivePath valida cada nível no Drive,
+    // senão pasta órfã na lixeira recebe o upload e o arquivo "some".
     await acquireUserLock(userId)
     let targetFolderId: string
+    let rootFolderId: string | null
     try {
-      // Busca no cache dentro do lock (outro processo pode ter criado enquanto aguardava)
-      const cachedAfterLock = await getCachedFolderId(userId, googleAccountId, targetPath)
-      if (cachedAfterLock) {
-        targetFolderId = cachedAfterLock
-      } else {
-        targetFolderId = await ensureDrivePath(
-          googleToken!,
-          targetPath,
-          userId,
-          googleAccountId,
-        )
-      }
+      ({ folderId: targetFolderId, rootFolderId } = await ensureDrivePath(
+        googleToken!,
+        targetPath,
+        userId,
+        googleAccountId,
+        baseFolderPath,
+      ))
     } finally {
       // Sempre libera o lock, mesmo em caso de erro
       await releaseUserLock(userId)
@@ -889,13 +946,15 @@ Deno.serve(async (req) => {
     if (completionError) throw completionError;
     claimed = false;
 
-    // Atualiza root_folder_id na google_drive_accounts se ainda não estiver salvo
-    if (googleAccount.source === "multi" && accountRow.id && !accountRow.root_folder_id) {
+    // root_folder_id é a pasta raiz configurada (baseFolderPath), não a
+    // pasta-folha do arquivo — gravar a folha quebrava o link "abrir no
+    // Drive" e escondia a árvore real. Corrige também valor antigo errado.
+    if (googleAccount.source === "multi" && accountRow.id && rootFolderId &&
+        accountRow.root_folder_id !== rootFolderId) {
       await supabase
         .from("google_drive_accounts")
-        .update({ root_folder_id: targetFolderId })
+        .update({ root_folder_id: rootFolderId })
         .eq("id", accountRow.id as string)
-        .is("root_folder_id", null)
     }
 
     await registerPlanUsage(userId, mediaFileId, planState.usedBefore, planState.limit, planState.planName);
