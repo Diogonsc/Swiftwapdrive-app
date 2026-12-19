@@ -325,6 +325,69 @@
         "saleOrLeaseContract": "Contrato de compra/venda ou locação",
         "paymentReceipt": "Comprovante de pagamento"
       }
+    },
+    "billing": {
+      "title": "Cobranças",
+      "subtitle": "Honorários por cliente: a receber, vencidas e baixas — junto dos documentos",
+      "manualHint": "Pagamento pelo Stripe, no mesmo sistema: gere o link da cobrança e envie do seu jeito. Sem conta Stripe conectada, registre o Pix copia-e-cola ou link que você gerou e dê baixa manual. Nada é enviado automaticamente ao cliente.",
+      "newCharge": "Nova cobrança",
+      "client": "Cliente",
+      "manualClient": "Informar telefone manualmente",
+      "phone": "Telefone (WhatsApp)",
+      "clientName": "Nome do cliente",
+      "description": "Descrição",
+      "descriptionPlaceholder": "Ex.: Honorários — processo 123",
+      "amount": "Valor (R$)",
+      "dueDate": "Vencimento",
+      "pixCopyPaste": "Pix copia-e-cola (opcional)",
+      "paymentLink": "Link de pagamento (opcional)",
+      "optional": "Opcional",
+      "saveCharge": "Salvar cobrança",
+      "cancel": "Cancelar",
+      "created": "Cobrança criada",
+      "loadError": "Erro ao carregar cobranças",
+      "saveError": "Erro ao salvar",
+      "invalidPhone": "Informe um telefone válido (8–15 dígitos)",
+      "missingFields": "Informe cliente e descrição",
+      "invalidAmount": "Informe um valor válido (ex.: 1.500,00)",
+      "invalidDueDate": "Informe a data de vencimento",
+      "invalidLink": "Link de pagamento inválido (use http/https)",
+      "empty": "Nenhuma cobrança ainda. Cadastre o primeiro honorário.",
+      "chargeCount_one": "{{count}} cobrança",
+      "chargeCount_other": "{{count}} cobranças",
+      "summaryOpen": "A receber",
+      "summaryOverdue": "Vencidas",
+      "summaryDueSoon": "Vence em 7 dias",
+      "summaryPaidMonth": "Recebido no mês",
+      "status": {
+        "pending": "Pendente",
+        "overdue": "Vencida",
+        "paid": "Paga",
+        "cancelled": "Cancelada"
+      },
+      "dueToday": "vence hoje ({{date}})",
+      "dueIn_one": "vence em {{count}} dia ({{date}})",
+      "dueIn_other": "vence em {{count}} dias ({{date}})",
+      "overdueSince_one": "vencida há {{count}} dia ({{date}})",
+      "overdueSince_other": "vencida há {{count}} dias ({{date}})",
+      "paidAt": "paga em {{date}}",
+      "copyPix": "Copiar Pix",
+      "pixCopied": "Pix copia-e-cola copiado",
+      "copyLink": "Copiar link",
+      "linkCopied": "Link copiado",
+      "openLink": "Abrir link",
+      "copyError": "Não foi possível copiar",
+      "markPaid": "Dar baixa (pago)",
+      "markedPaid": "Baixa registrada",
+      "cancelCharge": "Cancelar cobrança",
+      "markedCancelled": "Cobrança cancelada",
+      "reopen": "Reabrir",
+      "reopened": "Cobrança reaberta",
+      "generateStripeLink": "Gerar link Stripe",
+      "regenerateStripeLink": "Gerar novo link Stripe",
+      "stripeLinkCreated": "Link Stripe criado — copie e envie ao cliente",
+      "stripeLinkError": "Não foi possível gerar o link Stripe",
+      "stripeNotConfigured": "Stripe Connect ainda não configurado para cobranças: use o modo manual por enquanto"
     }
   },
   "logs": {
@@ -558,12 +621,20 @@
         "testButton": "Enviar aviso de teste",
         "testSent": "Aviso de teste enviado. Confira a notificação neste aparelho.",
         "testNoDevice": "Nenhum aparelho inscrito ainda. Ative \"Receber neste aparelho\" primeiro.",
-        "testFailed": "Não foi possível enviar o teste. Tente de novo."
+        "testFailed": "Não foi possível enviar o teste. Tente de novo.",
+        "prefBilling": "Cobranças vencendo/vencidas",
+        "prefBillingHint": "Resumo diário às 9h, só se houver cobrança vencida ou vencendo em até 3 dias."
       },
       "billingPortalButton": "Gerenciar assinatura / cancelar",
       "billingPortalHint": "Você gerencia e cancela sozinho no portal seguro do Stripe. Ao cancelar, a sincronização para no fim do período já pago e os arquivos salvos continuam no seu Google Drive, sempre.",
       "billingPortalError": "Não foi possível abrir o portal da assinatura. Tente de novo.",
-      "billingPortalNotConfigured": "O portal de cancelamento ainda está sendo ativado. Fale com o suporte para cancelar por enquanto."
+      "billingPortalNotConfigured": "O portal de cancelamento ainda está sendo ativado. Fale com o suporte para cancelar por enquanto.",
+      "officePackage": {
+        "enable": "Pacote escritório (cobranças)",
+        "enableHint": "Honorários por cliente na página Clientes, com link Stripe ou modo manual e aviso de vencimento no aparelho.",
+        "enabledToast": "Pacote escritório ligado",
+        "disabledToast": "Pacote escritório desligado"
+      }
     }
   },
   "help": {

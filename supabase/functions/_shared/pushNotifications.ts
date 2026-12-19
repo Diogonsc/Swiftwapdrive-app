@@ -14,6 +14,7 @@ export const PUSH_EVENT_TYPES = [
   "review_queue",
   "checklist_completed",
   "missing_docs_daily",
+  "billing_due",
   "test",
   "legacy_file_saved",
 ] as const;
@@ -31,6 +32,7 @@ export const PUSH_PREF_COLUMN: Record<PushEventType, string | null> = {
   review_queue: "push_pref_review_queue",
   checklist_completed: "push_pref_checklist_completed",
   missing_docs_daily: "push_pref_missing_docs_daily",
+  billing_due: "push_pref_billing",
   test: null,
   legacy_file_saved: null,
 };
@@ -45,6 +47,7 @@ export const PUSH_COOLDOWN_MS: Record<PushEventType, number> = {
   review_queue: 15 * 60 * 1000,
   checklist_completed: 0,
   missing_docs_daily: 0, // 1x/dia via cron + dedupe por data
+  billing_due: 0, // 1x/dia via cron + dedupe por data
   test: 0,
   legacy_file_saved: 0,
 };
@@ -79,6 +82,9 @@ export interface PushEventData {
   /** Resumo diário: clientes com pendência e itens faltantes. */
   pendingClients?: number;
   pendingItems?: number;
+  /** Resumo de cobrança: vencidas e vencendo em até 3 dias. */
+  overdueCount?: number;
+  dueSoonCount?: number;
 }
 
 export interface PushMessage {
@@ -153,6 +159,19 @@ export function buildPushMessage(
           : `Faltam ${items} documento(s) de ${clients} cliente(s). Toque para ver quem deve o quê.`,
         url: "/clients",
         tag: "swiftwapdrive-missing-docs-daily",
+        renotify: false,
+      };
+    }
+    case "billing_due": {
+      const overdue = Math.max(0, Math.floor(data.overdueCount ?? 0));
+      const dueSoon = Math.max(0, Math.floor(data.dueSoonCount ?? 0));
+      return {
+        title: en ? "Charges need attention" : "Cobranças pedindo atenção",
+        body: en
+          ? `${overdue} overdue and ${dueSoon} due within 3 days. Tap to review.`
+          : `${overdue} vencida(s) e ${dueSoon} vencendo em até 3 dias. Toque para revisar.`,
+        url: "/clients",
+        tag: "swiftwapdrive-billing-due",
         renotify: false,
       };
     }

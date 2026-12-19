@@ -91,6 +91,7 @@ interface GeneralConfigState {
   organizerNamePattern: string;
   clientPagesEnabled: boolean;
   missingDocsEnabled: boolean;
+  officePackageEnabled: boolean;
 }
 
 export default function Settings() {
@@ -155,6 +156,7 @@ export default function Settings() {
     organizerNamePattern: "date_type_client",
     clientPagesEnabled: false,
     missingDocsEnabled: false,
+    officePackageEnabled: false,
   });
   const [newRule, setNewRule] = useState<{
     whatsappConnectionId: string;
@@ -228,6 +230,7 @@ export default function Settings() {
           organizerNamePattern: settingsData.organizer_name_pattern ?? "date_type_client",
           clientPagesEnabled: settingsData.client_pages_enabled ?? false,
           missingDocsEnabled: settingsData.missing_docs_enabled ?? false,
+          officePackageEnabled: settingsData.pacote_escritorio_enabled ?? false,
         });
       }
 
@@ -1206,6 +1209,34 @@ export default function Settings() {
                     toast.success(t(checked
                       ? 'settings.general.missingDocs.enabledToast'
                       : 'settings.general.missingDocs.disabledToast'));
+                  }}
+                />
+              </div>
+              {/* Etapa 5: pacote escritório; update imediato fora do
+                  upsert geral para não quebrar antes da migration 049. */}
+              <div className="flex items-center justify-between gap-4 border-t pt-4">
+                <div className="space-y-0.5">
+                  <Label>{t('settings.general.officePackage.enable')}</Label>
+                  <p className="text-xs text-muted-foreground max-w-prose">
+                    {t('settings.general.officePackage.enableHint')}
+                  </p>
+                </div>
+                <Switch
+                  checked={generalConfig.officePackageEnabled}
+                  onCheckedChange={async (checked) => {
+                    setGeneralConfig((prev) => ({ ...prev, officePackageEnabled: checked }));
+                    const { error } = await supabase
+                      .from('user_settings')
+                      .update({ pacote_escritorio_enabled: checked })
+                      .eq('user_id', user?.id);
+                    if (error) {
+                      toast.error(t('settings.toast.saveError'));
+                      setGeneralConfig((prev) => ({ ...prev, officePackageEnabled: !checked }));
+                      return;
+                    }
+                    toast.success(t(checked
+                      ? 'settings.general.officePackage.enabledToast'
+                      : 'settings.general.officePackage.disabledToast'));
                   }}
                 />
               </div>
