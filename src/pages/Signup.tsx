@@ -251,7 +251,7 @@ export default function Signup() {
         <div className={cn("w-full", step === 1 ? "max-w-3xl" : "max-w-5xl")}>
           <div className="lg:hidden flex flex-col items-center text-center mb-5">
             <div className="flex items-center justify-center rounded-lg">
-              <img src={logo} alt="Swiftwapdrive" className="h-9 w-9 rounded-lg text-primary-foreground" />
+              <img src={logo} alt="Arqia" className="h-9 w-9 rounded-lg text-primary-foreground" />
             </div>
             <h1 className="text-lg font-bold">{t("common.appName")}</h1>
             <p className="text-xs text-muted-foreground">{t('header.tagline')}</p>

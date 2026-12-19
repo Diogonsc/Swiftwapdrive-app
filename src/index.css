@@ -7,7 +7,7 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 45 33% 95%;
     --foreground: 220 20% 10%;
 
     --card: 0 0% 100%;
@@ -16,7 +16,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 220 20% 10%;
 
-    --primary: 173 80% 40%;
+    --primary: 181 67% 14%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 96%;
@@ -25,8 +25,8 @@
     --muted: 220 14% 96%;
     --muted-foreground: 220 10% 46%;
 
-    --accent: 173 60% 94%;
-    --accent-foreground: 173 80% 25%;
+    --accent: 38 81% 90%;
+    --accent-foreground: 38 70% 28%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -34,44 +34,44 @@
     --success: 142 76% 36%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 38 81% 53%;
+    --warning-foreground: 181 67% 14%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 173 80% 40%;
+    --ring: 171 80% 27%;
 
     --radius: 0.75rem;
 
     /* Custom tokens */
-    --gradient-primary: linear-gradient(135deg, hsl(173 80% 40%), hsl(190 80% 45%));
+    --gradient-primary: linear-gradient(135deg, hsl(181 67% 14%), hsl(171 80% 27%));
     --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(210 20% 99%));
     --shadow-soft: 0 1px 3px 0 hsl(220 20% 10% / 0.04), 0 1px 2px -1px hsl(220 20% 10% / 0.04);
     --shadow-medium: 0 4px 6px -1px hsl(220 20% 10% / 0.05), 0 2px 4px -2px hsl(220 20% 10% / 0.05);
     --shadow-elevated: 0 10px 15px -3px hsl(220 20% 10% / 0.05), 0 4px 6px -4px hsl(220 20% 10% / 0.05);
-    --shadow-glow: 0 0 20px hsl(173 80% 40% / 0.15);
+    --shadow-glow: 0 0 20px hsl(171 80% 27% / 0.18);
 
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 220 20% 20%;
-    --sidebar-primary: 173 80% 40%;
+    --sidebar-primary: 181 67% 14%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 173 60% 94%;
-    --sidebar-accent-foreground: 173 80% 25%;
+    --sidebar-accent: 38 81% 90%;
+    --sidebar-accent-foreground: 38 70% 28%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 173 80% 40%;
+    --sidebar-ring: 171 80% 27%;
   }
 
   .dark {
-    --background: 222 47% 8%;
+    --background: 181 55% 7%;
     --foreground: 210 40% 98%;
 
-    --card: 222 47% 11%;
+    --card: 181 45% 10%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 222 47% 11%;
+    --popover: 181 45% 10%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 173 80% 45%;
+    --primary: 171 65% 42%;
     --primary-foreground: 222 47% 8%;
 
     --secondary: 222 30% 18%;
@@ -80,8 +80,8 @@
     --muted: 222 30% 18%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 173 50% 20%;
-    --accent-foreground: 173 80% 70%;
+    --accent: 38 60% 20%;
+    --accent-foreground: 38 85% 70%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 210 40% 98%;
@@ -94,23 +94,23 @@
 
     --border: 222 30% 20%;
     --input: 222 30% 20%;
-    --ring: 173 80% 45%;
+    --ring: 171 65% 42%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(173 80% 45%), hsl(190 80% 50%));
+    --gradient-primary: linear-gradient(135deg, hsl(171 65% 42%), hsl(181 60% 30%));
     --gradient-card: linear-gradient(180deg, hsl(222 47% 11%), hsl(222 47% 9%));
     --shadow-soft: 0 1px 3px 0 hsl(0 0% 0% / 0.2);
     --shadow-medium: 0 4px 6px -1px hsl(0 0% 0% / 0.25);
     --shadow-elevated: 0 10px 15px -3px hsl(0 0% 0% / 0.3);
-    --shadow-glow: 0 0 25px hsl(173 80% 45% / 0.2);
+    --shadow-glow: 0 0 25px hsl(171 65% 42% / 0.2);
 
-    --sidebar-background: 222 47% 11%;
+    --sidebar-background: 181 45% 10%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 173 80% 45%;
+    --sidebar-primary: 171 65% 42%;
     --sidebar-primary-foreground: 222 47% 8%;
-    --sidebar-accent: 173 50% 20%;
-    --sidebar-accent-foreground: 173 80% 70%;
+    --sidebar-accent: 38 60% 20%;
+    --sidebar-accent-foreground: 38 85% 70%;
     --sidebar-border: 222 30% 20%;
-    --sidebar-ring: 173 80% 45%;
+    --sidebar-ring: 171 65% 42%;
   }
 }
 

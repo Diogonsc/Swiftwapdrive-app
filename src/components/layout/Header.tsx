@@ -44,13 +44,13 @@ export function Header({ onMenuClick }: HeaderProps) {
             <div className="flex items-center justify-center rounded-lg">
               <img
                 src={logo}
-                alt="Swiftwapdrive"
+                alt="Arqia"
                 className="h-10 w-10 rounded-lg text-primary-foreground"
               />
             </div>
             <div className="hidden sm:block">
               <h1 className="text-lg font-bold tracking-tight text-foreground">
-                Swiftwapdrive
+                Arqia
               </h1>
               <p className="text-xs text-muted-foreground -mt-0.5">
                 {t('header.tagline')}

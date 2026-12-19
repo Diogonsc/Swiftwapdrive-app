@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 const steps = [
-  { title: 'Meta e número — coexistência', description: 'Use o mesmo número do dia a dia no WhatsApp Business. Autorize o SwiftWapDrive na janela da Meta, confirme no celular e mantenha o aplicativo aberto durante a sincronização. Você continua falando com seus clientes por esse número.' },
+  { title: 'Meta e número — coexistência', description: 'Use o mesmo número do dia a dia no WhatsApp Business. Autorize a Arqia na janela da Meta, confirme no celular e mantenha o aplicativo aberto durante a sincronização. Você continua falando com seus clientes por esse número.' },
   { title: 'Google Drive', description: 'Autorize a conta Google onde os arquivos serão salvos.' },
   { title: 'Envio de teste', description: 'Peça a um cliente, ou envie de outro número, uma imagem para o WhatsApp conectado e confira se ela aparece em Arquivos e na pasta do Drive. Para um número novo, ele precisa receber SMS ou ligação e você guarda um PIN de seis dígitos.' },
 ]

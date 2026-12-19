@@ -18,11 +18,11 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data.json();
   } catch {
-    data = { title: "SwiftWapDrive", body: event.data.text() };
+    data = { title: "Arqia", body: event.data.text() };
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || "SwiftWapDrive", {
+    self.registration.showNotification(data.title || "Arqia", {
       body: data.body || "Arquivo salvo no Drive",
       icon: "/android-chrome-192x192.png",
       badge: "/favicon-32x32.png",

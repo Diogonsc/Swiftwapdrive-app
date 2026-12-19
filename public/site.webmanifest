@@ -1,9 +1,9 @@
 {
-  "name": "Swiftwapdrive - WhatsApp to Google Drive",
-  "short_name": "Swiftwapdrive",
-  "description": "Sincronize mídias do WhatsApp direto para o Google Drive",
-  "theme_color": "#24b59f",
-  "background_color": "#24b59f",
+  "name": "Arqia — Entrou no WhatsApp. Caiu no lugar certo.",
+  "short_name": "Arqia",
+  "description": "Documentos do WhatsApp organizados automaticamente no Google Drive",
+  "theme_color": "#0C3B3C",
+  "background_color": "#0C3B3C",
   "display": "standalone",
   "start_url": "/",
   "icons": [
