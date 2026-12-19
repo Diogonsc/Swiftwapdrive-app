@@ -71,8 +71,61 @@ export function buildOrganizedFileName(input: OrganizedNameInput): string {
 }
 
 /** Pasta do cliente dentro da raiz já existente no Drive. */
-export function clientFolderPath(clientName: string): string[] {
-  return ["Clientes", clientName.trim() || "Cliente", "Documentos"];
+export function clientFolderPath(clientName: string, subfolder = "Documentos"): string[] {
+  return ["Clientes", clientName.trim() || "Cliente", subfolder];
+}
+
+/** Baixa confiança: visível junto do cliente, sem renomear (bug 2026-12-19:
+ *  arquivo em revisão ficava numa árvore antiga invisível no Drive). */
+export function reviewFolderPath(clientName: string): string[] {
+  return clientFolderPath(clientName, "A revisar");
+}
+
+const AUDIO_EXTENSIONS = new Set(["ogg", "opus", "mp3", "m4a", "wav", "aac", "flac", "amr"]);
+
+/**
+ * Subpasta do cliente para mídia que a classificação não lê
+ * (extraction_status = not_applicable): áudio -> Áudios, resto -> Outros.
+ * Áudio enviado como documento chega com file_type=document e mime
+ * application/ogg, por isso a extensão do nome também decide.
+ */
+export function notApplicableSubfolder(args: {
+  fileType?: string | null;
+  mimeType?: string | null;
+  fileName?: string | null;
+}): "Áudios" | "Outros" {
+  if (args.fileType === "audio") return "Áudios";
+  if ((args.mimeType ?? "").startsWith("audio/")) return "Áudios";
+  const ext = args.fileName?.match(/\.([A-Za-z0-9]{1,10})$/)?.[1]?.toLowerCase();
+  if (ext && AUDIO_EXTENSIONS.has(ext)) return "Áudios";
+  return "Outros";
+}
+
+export interface DriveFolderMetadata {
+  id?: string | null;
+  name?: string | null;
+  mimeType?: string | null;
+  trashed?: boolean | null;
+  parents?: string[] | null;
+}
+
+/**
+ * Pasta cacheada só é reutilizável se ainda existe, não está na lixeira,
+ * tem o nome esperado e continua filha do pai esperado. Cache órfão
+ * (árvore antiga/duplicada) fazia o upload cair numa pasta invisível
+ * no Drive, embora a API aceitasse (bug 2026-12-19).
+ */
+export function isCachedFolderUsable(
+  metadata: DriveFolderMetadata | null | undefined,
+  expectedName: string,
+  expectedParentId: string,
+): boolean {
+  if (!metadata?.id) return false;
+  if (metadata.trashed) return false;
+  if (metadata.mimeType !== "application/vnd.google-apps.folder") return false;
+  if (metadata.name !== expectedName) return false;
+  if (!(metadata.parents ?? []).includes(expectedParentId)) return false;
+  return true;
 }
 
 export type OrganizerDecision = "organize" | "pending_review" | "skip";

@@ -532,6 +532,28 @@ async function markExtractionFailed(
   await supabase.from("media_files").update({ extraction_status: "failed" }).eq("id", mediaFileId);
 }
 
+// Etapa 1: organização visível no Drive (flag organizer_enabled decide
+// dentro da função; desligada = no-op). Falha aqui não invalida a
+// classificação já salva. Também roda no not_applicable, senão áudio/
+// planilha ficam na árvore antiga invisível (bug 2026-12-19).
+async function invokeOrganizeMedia(mediaFileId: string, userId: string): Promise<void> {
+  try {
+    await fetch(`${SUPABASE_URL}/functions/v1/organize-media`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        ...(Deno.env.get("INTERNAL_FUNCTION_SECRET")
+          ? { "x-internal-secret": Deno.env.get("INTERNAL_FUNCTION_SECRET")! }
+          : {}),
+      },
+      body: JSON.stringify({ media_file_id: mediaFileId, user_id: userId }),
+    });
+  } catch (err) {
+    console.warn("[extract-media-data] organize-media:", err);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------
@@ -647,6 +669,7 @@ Deno.serve(async (req) => {
         document_category: null,
         extraction_status: "not_applicable",
       }).eq("id", mediaFileId);
+      await invokeOrganizeMedia(mediaFileId, userId);
       return new Response(
         JSON.stringify({ success: true, skipped: true, reason: "unsupported_media_type" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -682,24 +705,7 @@ Deno.serve(async (req) => {
       extraction_status: finalStatus,
     }).eq("id", mediaFileId);
 
-    // Etapa 1: organização visível no Drive (flag organizer_enabled decide
-    // dentro da função; desligada = no-op). Falha aqui não invalida a
-    // classificação já salva.
-    try {
-      await fetch(`${SUPABASE_URL}/functions/v1/organize-media`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          ...(Deno.env.get("INTERNAL_FUNCTION_SECRET")
-            ? { "x-internal-secret": Deno.env.get("INTERNAL_FUNCTION_SECRET")! }
-            : {}),
-        },
-        body: JSON.stringify({ media_file_id: mediaFileId, user_id: userId }),
-      });
-    } catch (err) {
-      console.warn("[extract-media-data] organize-media:", err);
-    }
+    await invokeOrganizeMedia(mediaFileId, userId);
 
     const { error: incrementError } = await supabase.rpc("increment_extractions_used", {
       p_user_id: userId,
