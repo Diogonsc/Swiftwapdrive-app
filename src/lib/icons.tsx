@@ -88,6 +88,8 @@ import {
   LuZap,
   LuMoon,
   LuSun,
+  LuPencil,
+  LuListChecks,
 } from "react-icons/lu";
 
 export { FaWhatsapp };
@@ -173,6 +175,8 @@ export const GripVertical = LuGripVertical;
 export const Plus = LuPlus;
 export const MessageCircle = LuMessageCircle;
 export const Zap = LuZap;
+export const Pencil = LuPencil;
+export const ListChecks = LuListChecks;
 export const FolderTree = LuFolderTree;
 export const Calendar = LuCalendar;
 export const Wallet = LuWallet;

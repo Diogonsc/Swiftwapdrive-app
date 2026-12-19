@@ -134,6 +134,7 @@ export interface Database {
           ai_extraction_enabled: boolean
           organizer_enabled: boolean
           client_pages_enabled: boolean
+          missing_docs_enabled: boolean
           organizer_name_pattern: string
           created_at: string
           updated_at: string
@@ -153,6 +154,7 @@ export interface Database {
           ai_extraction_enabled?: boolean
           organizer_enabled?: boolean
           client_pages_enabled?: boolean
+          missing_docs_enabled?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
@@ -172,6 +174,7 @@ export interface Database {
           ai_extraction_enabled?: boolean
           organizer_enabled?: boolean
           client_pages_enabled?: boolean
+          missing_docs_enabled?: boolean
           organizer_name_pattern?: string
           created_at?: string
           updated_at?: string
@@ -519,6 +522,9 @@ export interface Database {
           required_categories: DocumentCategory[]
           whatsapp_reminder_enabled: boolean
           last_reminder_at: string | null
+          template_key: string | null
+          items: Json
+          completed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -531,6 +537,9 @@ export interface Database {
           required_categories: DocumentCategory[]
           whatsapp_reminder_enabled?: boolean
           last_reminder_at?: string | null
+          template_key?: string | null
+          items?: Json
+          completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -543,8 +552,92 @@ export interface Database {
           required_categories?: DocumentCategory[]
           whatsapp_reminder_enabled?: boolean
           last_reminder_at?: string | null
+          template_key?: string | null
+          items?: Json
+          completed_at?: string | null
           created_at?: string
           updated_at?: string
+        }
+      }
+      checklist_templates: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          items: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          items?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          items?: Json
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      whatsapp_contact_activity: {
+        Row: {
+          user_id: string
+          sender_phone_normalized: string
+          last_inbound_at: string
+        }
+        Insert: {
+          user_id: string
+          sender_phone_normalized: string
+          last_inbound_at?: string
+        }
+        Update: {
+          user_id?: string
+          sender_phone_normalized?: string
+          last_inbound_at?: string
+        }
+      }
+      checklist_reminder_log: {
+        Row: {
+          id: string
+          user_id: string
+          checklist_id: string | null
+          channel: string
+          status: string
+          sent_by: string
+          missing_items: Json
+          message_text: string | null
+          error_message: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          checklist_id?: string | null
+          channel: string
+          status: string
+          sent_by?: string
+          missing_items?: Json
+          message_text?: string | null
+          error_message?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          checklist_id?: string | null
+          channel?: string
+          status?: string
+          sent_by?: string
+          missing_items?: Json
+          message_text?: string | null
+          error_message?: string | null
+          created_at?: string
         }
       }
       subscriptions: {
