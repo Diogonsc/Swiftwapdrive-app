@@ -482,8 +482,10 @@ async function classifyDocument(
   return classifyWithAnthropic(buffer, mimeType);
 }
 
-function isSupportedForClassification(fileType: string, mimeType: string): boolean {
-  if (fileType === "image" || fileType === "document") return true;
+function isSupportedForClassification(_fileType: string, mimeType: string): boolean {
+  // Só imagem e PDF são legíveis pelo classificador. Áudio, planilha e
+  // outros documentos viram not_applicable em vez de erro da IA
+  // (casos 18/19 do teste Etapa 1, 2026-12-19).
   return mimeType.startsWith("image/") || mimeType === "application/pdf";
 }
 
