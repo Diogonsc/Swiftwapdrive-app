@@ -1,3 +1,5 @@
+import { matchesDocumentSearch } from "@/lib/clientPages";
+
 export type DocumentCategory =
   | "identification"
   | "financial_receipt"
@@ -233,19 +235,9 @@ export function matchesFileSearch(
   },
   query: string,
 ): boolean {
-  const q = query.toLowerCase();
-  const fields = parseExtractedFields(file.document_category, file.extracted_fields);
-  const fieldBlob = fields ? JSON.stringify(fields).toLowerCase() : "";
-  const haystack = [
-    file.file_name,
-    file.sender_name,
-    file.sender_phone,
-    fieldBlob,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(q);
+  // Etapa 2: busca por conteúdo extraído sem acento/caixa, vários termos
+  // (todos precisam casar), valor em formato pt-BR e data dd/mm/aaaa.
+  return matchesDocumentSearch(file, query);
 }
 
 export function canReprocessExtraction(status: string | null | undefined): boolean {

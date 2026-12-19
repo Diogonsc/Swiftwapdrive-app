@@ -3,6 +3,7 @@
     "dashboard": "Dashboard",
     "connections": "Connections",
     "files": "Files",
+    "clients": "Clients",
     "logs": "Logs",
     "settings": "Settings",
     "help": "Help",
@@ -198,6 +199,30 @@
     "toast": {
       "loadError": "Failed to load files",
       "empty": "No Drive folder found yet"
+    }
+  },
+  "clients": {
+    "title": "Clients",
+    "subtitle": "Documents grouped by client, with search and a weekly summary",
+    "disabledHint": "Turn on the client pages in settings to see documents grouped by client.",
+    "back": "Back to clients",
+    "notFound": "Client not found among the loaded documents.",
+    "unknownSender": "Unknown sender",
+    "documentCount_one": "{{count}} document",
+    "documentCount_other": "{{count}} documents",
+    "pendingReview_one": "{{count}} pending review",
+    "pendingReview_other": "{{count}} pending review",
+    "lastDocument": "last on {{date}}",
+    "searchPlaceholder": "Search by client, file, amount, name in the document…",
+    "empty": "No documents received yet.",
+    "emptySearch": "No results for this search.",
+    "uncategorized": "Uncategorized",
+    "weeklySummary": {
+      "title": "Weekly summary",
+      "period": "Last 7 days ({{from}} to {{to}})",
+      "total_one": "{{count}} document received this week",
+      "total_other": "{{count}} documents received this week",
+      "noPending": "nothing pending review"
     }
   },
   "logs": {
@@ -396,6 +421,12 @@
         "categoryContract": "Contract",
         "categoryInvoice": "Invoice",
         "categoryOther": "Other"
+      },
+      "clientPages": {
+        "enable": "Client pages and weekly summary",
+        "enableHint": "Shows documents grouped by client, search over extracted content and the last 7 days summary. Read-only: it never moves or renames files.",
+        "enabledToast": "Client pages enabled",
+        "disabledToast": "Client pages disabled"
       }
     }
   },

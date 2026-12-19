@@ -3,6 +3,7 @@
     "dashboard": "Dashboard",
     "connections": "Conexões",
     "files": "Arquivos",
+    "clients": "Clientes",
     "logs": "Logs",
     "settings": "Configurações",
     "help": "Ajuda",
@@ -198,6 +199,30 @@
     "toast": {
       "loadError": "Erro ao carregar arquivos",
       "empty": "Nenhuma pasta do Drive encontrada ainda"
+    }
+  },
+  "clients": {
+    "title": "Clientes",
+    "subtitle": "Documentos agrupados por cliente, com busca e resumo da semana",
+    "disabledHint": "Ative a página de clientes nas configurações para ver os documentos agrupados por cliente.",
+    "back": "Voltar para clientes",
+    "notFound": "Cliente não encontrado nos documentos carregados.",
+    "unknownSender": "Remetente desconhecido",
+    "documentCount_one": "{{count}} documento",
+    "documentCount_other": "{{count}} documentos",
+    "pendingReview_one": "{{count}} pendente de revisão",
+    "pendingReview_other": "{{count}} pendentes de revisão",
+    "lastDocument": "último em {{date}}",
+    "searchPlaceholder": "Buscar por cliente, arquivo, valor, nome no documento…",
+    "empty": "Nenhum documento recebido ainda.",
+    "emptySearch": "Nenhum resultado para essa busca.",
+    "uncategorized": "Sem categoria",
+    "weeklySummary": {
+      "title": "Resumo da semana",
+      "period": "Últimos 7 dias ({{from}} a {{to}})",
+      "total_one": "{{count}} documento recebido na semana",
+      "total_other": "{{count}} documentos recebidos na semana",
+      "noPending": "nada pendente de revisão"
     }
   },
   "logs": {
@@ -396,6 +421,12 @@
         "categoryContract": "Contrato",
         "categoryInvoice": "Nota fiscal",
         "categoryOther": "Outro"
+      },
+      "clientPages": {
+        "enable": "Página de clientes e resumo semanal",
+        "enableHint": "Mostra os documentos agrupados por cliente, busca por conteúdo extraído e o resumo dos últimos 7 dias. Só leitura: não move nem renomeia arquivos.",
+        "enabledToast": "Página de clientes ativada",
+        "disabledToast": "Página de clientes desativada"
       }
     }
   },

@@ -87,6 +87,7 @@ interface GeneralConfigState {
   aiExtractionEnabled: boolean;
   organizerEnabled: boolean;
   organizerNamePattern: string;
+  clientPagesEnabled: boolean;
 }
 
 export default function Settings() {
@@ -149,6 +150,7 @@ export default function Settings() {
     aiExtractionEnabled: false,
     organizerEnabled: false,
     organizerNamePattern: "date_type_client",
+    clientPagesEnabled: false,
   });
   const [newRule, setNewRule] = useState<{
     whatsappConnectionId: string;
@@ -218,6 +220,7 @@ export default function Settings() {
           aiExtractionEnabled: settingsData.ai_extraction_enabled ?? false,
           organizerEnabled: settingsData.organizer_enabled ?? false,
           organizerNamePattern: settingsData.organizer_name_pattern ?? "date_type_client",
+          clientPagesEnabled: settingsData.client_pages_enabled ?? false,
         });
       }
 
@@ -1101,6 +1104,34 @@ export default function Settings() {
                     <SelectItem value="type_client_date">{t('settings.general.organizer.patternTypeClientDate')}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              {/* Etapa 2: flag própria (só leitura); update imediato fora do
+                  upsert geral para não quebrar o salvar antes da migration 045. */}
+              <div className="flex items-center justify-between gap-4 border-t pt-4">
+                <div className="space-y-0.5">
+                  <Label>{t('settings.general.clientPages.enable')}</Label>
+                  <p className="text-xs text-muted-foreground max-w-prose">
+                    {t('settings.general.clientPages.enableHint')}
+                  </p>
+                </div>
+                <Switch
+                  checked={generalConfig.clientPagesEnabled}
+                  onCheckedChange={async (checked) => {
+                    setGeneralConfig((prev) => ({ ...prev, clientPagesEnabled: checked }));
+                    const { error } = await supabase
+                      .from('user_settings')
+                      .update({ client_pages_enabled: checked })
+                      .eq('user_id', user?.id);
+                    if (error) {
+                      toast.error(t('settings.toast.saveError'));
+                      setGeneralConfig((prev) => ({ ...prev, clientPagesEnabled: !checked }));
+                      return;
+                    }
+                    toast.success(t(checked
+                      ? 'settings.general.clientPages.enabledToast'
+                      : 'settings.general.clientPages.disabledToast'));
+                  }}
+                />
               </div>
             </CardContent>
           </Card>
